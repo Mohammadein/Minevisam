@@ -26,3 +26,5 @@ Word errors in %, file mode. Marks, spelling variants of letters, joined or sepa
 
 Limits: no spontaneous conversation with several people in the tests, one text model tried, nothing measured on a phone, colloquial
 references are the prompts (about 2% off what was read).
+
+What came of it: `SPEC.md` (Persian model for files, doubtful words) with reference code in `doubt/`, for the apps.

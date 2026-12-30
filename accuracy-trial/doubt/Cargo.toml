@@ -1,0 +1,8 @@
+[package]
+name = "doubt"
+version = "0.1.0"
+edition = "2024"
+license = "GPL-3.0-only"
+description = "Reference: which words of a text are doubtful, by comparing what two recognizers wrote."
+
+[workspace]
