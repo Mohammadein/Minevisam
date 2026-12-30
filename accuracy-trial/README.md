@@ -2,7 +2,7 @@
 
 Nothing here is part of the apps. Test speech, all public and none of it the user's: 95 clips of colloquial Persian read from phones
 (shenasa/persian-colloquial-read-speech, CC BY 4.0), 300 radio clips (shenasa/persian-radio-verified-asr, MIT) and 120 clips of
-FLEURS test (CC BY 4.0). 70 minutes or so. The clips and models are not in the repository; `get.py` and `prep.py` fetch and convert them.
+FLEURS test (CC BY 4.0). About 80 minutes. The clips and models are not in the repository; `get.py` and `prep.py` fetch and convert them.
 
 Word errors in %, file mode. Marks, spelling variants of letters, joined or separate می/ها and digits against number words do not count.
 
