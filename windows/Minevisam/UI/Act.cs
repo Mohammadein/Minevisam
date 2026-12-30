@@ -18,11 +18,7 @@ internal readonly record struct Pose()
     public double Right { get; init; } = 1;
     /// <summary>The eyes smile, as two arcs.</summary>
     public double Glad { get; init; }
-    /// <summary>The size of the smile; then how far it opens to a grin, how round it is for a yawn, and how crooked.</summary>
-    public double Smile { get; init; } = 1;
-    public double Grin { get; init; }
     public double Mouth { get; init; }
-    public double Smirk { get; init; }
     /// <summary>The arms, the cradle's own ends: 0 is down, 1 is up; then how far the hands are from there.</summary>
     public double LeftArm { get; init; }
     public double RightArm { get; init; }
@@ -49,7 +45,7 @@ internal sealed record Act(string Name, double Time, Func<double, Pose> At)
         var swing = up * Swing(t, 0.16, 0.84, 3) * Smooth((t - 0.12) / 0.1);
         var look = up * (1 - Smooth((t - 0.45) / 0.12));
         var o = Blink(t, 0.66);
-        return new() { LookX = 1.5 * look, LookY = -1.3 * look, Left = o, Right = o, Smile = 1 + 0.25 * up, Grin = 0.75 * During(t, 0.1, 0.9, 0.12), RightArm = up, RightX = 2.6 * swing, HandsY = 0.5 * Math.Abs(swing), Lean = 3 * up };
+        return new() { LookX = 1.5 * look, LookY = -1.3 * look, Left = o, Right = o, RightArm = up, RightX = 2.6 * swing, HandsY = 0.5 * Math.Abs(swing), Lean = 3 * up };
     });
 
     public static readonly Act[] All =
@@ -59,7 +55,7 @@ internal sealed record Act(string Name, double Time, Func<double, Pose> At)
         {
             var x = -1.9 * During(t, 0.06, 0.4, 0.07) + 1.9 * During(t, 0.4, 0.76, 0.07);
             var o = Blink(t, 0.07) * Blink(t, 0.4) * Blink(t, 0.85);
-            return new() { LookX = x, LookY = -0.5 * Math.Abs(x) / 1.9, Left = o, Right = o, Smile = 1 - 0.35 * Math.Abs(x) / 1.9 };
+            return new() { LookX = x, LookY = -0.5 * Math.Abs(x) / 1.9, Left = o, Right = o };
         }),
         Wave,
         // waves both, glad to see somebody
@@ -67,7 +63,7 @@ internal sealed record Act(string Name, double Time, Func<double, Pose> At)
         {
             var up = During(t, 0, 1, 0.15);
             var swing = up * Swing(t, 0.14, 0.86, 4) * Smooth((t - 0.1) / 0.1);
-            return new() { Glad = During(t, 0.1, 0.9, 0.08), Smile = 1 + 0.4 * up, Grin = During(t, 0.08, 0.92, 0.1), LeftArm = up, RightArm = up, LeftX = -2.4 * swing, RightX = 2.4 * swing, HandsY = 0.5 * Math.Abs(swing), Rise = 1.2 * up * Math.Abs(swing) };
+            return new() { Glad = During(t, 0.1, 0.9, 0.08), LeftArm = up, RightArm = up, LeftX = -2.4 * swing, RightX = 2.4 * swing, HandsY = 0.5 * Math.Abs(swing), Rise = 1.2 * up * Math.Abs(swing) };
         }),
         // stretches, with a yawn
         new("Yawn", 2.8, t =>
@@ -82,19 +78,19 @@ internal sealed record Act(string Name, double Time, Func<double, Pose> At)
             double Hop(double a) => (t - a) / 0.26 is >= 0 and <= 1 and var u ? 4 * u * (1 - u) : 0;
             var h = Math.Max(Hop(0.16), Hop(0.52));
             var low = Math.Max(Math.Max(During(t, 0.02, 0.18, 0.08), During(t, 0.4, 0.54, 0.06)), During(t, 0.77, 0.95, 0.08));
-            return new() { LookY = -h, Left = 1 + 0.2 * h, Right = 1 + 0.2 * h, Smile = 1 + 0.2 * h, Grin = h, LeftArm = 0.75 * h, RightArm = 0.75 * h, Rise = 4 * h, Tall = 1 + 0.05 * h - 0.13 * low };
+            return new() { LookY = -h, Left = 1 + 0.2 * h, Right = 1 + 0.2 * h, LeftArm = 0.75 * h, RightArm = 0.75 * h, Rise = 4 * h, Tall = 1 + 0.05 * h - 0.13 * low };
         }),
         // sways from side to side, one hand up and then the other
         new("Dance", 2.6, t =>
         {
             var s = During(t, 0, 1, 0.12) * Swing(t, 0.04, 0.96, 3);
-            return new() { LookX = s, Glad = During(t, 0.08, 0.92, 0.06), Smile = 1 + 0.3 * During(t, 0.08, 0.92, 0.1), Grin = 0.7 * Math.Abs(s), LeftArm = Smooth(-s), RightArm = Smooth(s), Lean = 10 * s, Rise = 0.9 * Math.Abs(s) };
+            return new() { LookX = s, Glad = During(t, 0.08, 0.92, 0.06), LeftArm = Smooth(-s), RightArm = Smooth(s), Lean = 10 * s, Rise = 0.9 * Math.Abs(s) };
         }),
         // leans over and winks
         new("Wink", 1.5, t =>
         {
             var on = During(t, 0.04, 0.94, 0.18);
-            return new() { LookX = 0.7 * on, Right = 1 - 0.88 * During(t, 0.36, 0.66, 0.07), Left = 1 + 0.12 * on, Smile = 1 + 0.15 * on, Smirk = on, RightArm = 0.55 * on, Lean = 9 * on };
+            return new() { LookX = 0.7 * on, Right = 1 - 0.88 * During(t, 0.36, 0.66, 0.07), Left = 1 + 0.12 * on, RightArm = 0.55 * on, Lean = 9 * on };
         }),
         // nods off, and wakes with a start
         new("Doze", 3.2, t =>
@@ -102,7 +98,7 @@ internal sealed record Act(string Name, double Time, Func<double, Pose> At)
             var sleepy = Smooth(t / 0.4) * (1 - Smooth((t - 0.66) / 0.03));
             var awake = During(t, 0.67, 0.94, 0.06);
             var o = (1 - 0.88 * sleepy + 0.3 * awake) * Blink(t, 0.9);
-            return new() { LookX = 1.9 * During(t, 0.76, 0.88, 0.03), LookY = 1.6 * sleepy, Left = o, Right = o, Smile = 1 - 0.75 * sleepy, Mouth = 0.6 * During(t, 0.67, 0.84, 0.04), LeftArm = 0.35 * awake, RightArm = 0.35 * awake, Lean = -11 * sleepy, Tall = 1 - 0.05 * sleepy, Rise = 2 * During(t, 0.66, 0.76, 0.05) };
+            return new() { LookX = 1.9 * During(t, 0.76, 0.88, 0.03), LookY = 1.6 * sleepy, Left = o, Right = o, LeftArm = 0.35 * awake, RightArm = 0.35 * awake, Lean = -11 * sleepy, Tall = 1 - 0.05 * sleepy, Rise = 2 * During(t, 0.66, 0.76, 0.05) };
         }),
     ];
 

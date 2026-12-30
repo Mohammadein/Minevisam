@@ -133,8 +133,8 @@ internal static class Line
         d.Pop();
     }
 
-    private static readonly Brush GreenBrush = Frozen(Green);
-    private static readonly Pen RedPen = Round(RedBrush, 2.6), GladPen = Round(GreenBrush, 1.4), LipPen = Round(GreenBrush, 1.3);
+    private static readonly Brush GreenBrush = Frozen(Green), DarkBrush = Frozen(Color.FromRgb(0x0E, 0x15, 0x12));
+    private static readonly Pen RedPen = Round(RedBrush, 2.6), GladPen = Round(GreenBrush, 1.3);
     private static readonly Geometry Foot = Frozen(Geometry.Parse("M0,7.6 V12.4 M-4.6,12.6 H4.6"));
     private static T Frozen<T>(T x) where T : Freezable { x.Freeze(); return x; }
     private static Pen Round(Brush b, double width) => Frozen(new Pen(b, width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round, LineJoin = PenLineJoin.Round });
@@ -147,7 +147,7 @@ internal static class Line
     }
 
     /// <summary>
-    /// The microphone of the floating button, 28 high: white with green eyes and a green smile, red below; as in design/mascot.js.
+    /// The microphone of the floating button, 28 high: white with two green eyes, red below; as in design/mascot.js.
     /// </summary>
     /// <param name="g">How far it has become a wheel, while the menu is open; the face stays.</param>
     public static void Mic(DrawingContext d, double cx, double cy, double size, double alpha, Pose p, double g = 0)
@@ -183,29 +183,16 @@ internal static class Line
             if (up > 0.3) { var k = Mix(1.3, 2.3, Act.Smooth(up * 2 - 0.6)); d.DrawEllipse(RedBrush, null, hand, k, k); }
         foreach (var side in new[] { -1, 1 })
         {
-            double ex = side * 2.75 + p.LookX * 0.8, ey = Mix(-6.4, -2.2, g) + p.LookY, open = Math.Max(side < 0 ? p.Left : p.Right, 0.24); // a shut eye is still a line
-            if (p.Glad < 1) { d.PushOpacity(1 - p.Glad); d.DrawEllipse(GreenBrush, null, new Point(ex, ey), 1.95, 1.95 * open); d.Pop(); }
+            double ex = side * 2.7 + p.LookX, ey = Mix(-5.8, 0, g) + p.LookY, open = Math.Max(side < 0 ? p.Left : p.Right, 0.28); // a shut eye is still a line
+            if (p.Glad < 1) { d.PushOpacity(1 - p.Glad); d.DrawEllipse(GreenBrush, null, new Point(ex, ey), 1.6, 1.6 * open); d.Pop(); }
             if (p.Glad <= 0) continue;
             d.PushOpacity(p.Glad);
-            d.DrawGeometry(null, GladPen, Shaped(new Point(ex - 2, ey - 0.05), false, c => c.ArcTo(new Point(ex + 2, ey - 0.05), new Size(2.15, 2.1), 0, false, SweepDirection.Clockwise, true, true)));
+            d.DrawGeometry(null, GladPen, Shaped(new Point(ex - 1.6, ey - 0.02), false, c => c.ArcTo(new Point(ex + 1.6, ey - 0.02), new Size(1.7, 1.8), 0, false, SweepDirection.Clockwise, true, true)));
             d.Pop();
         }
-        d.DrawGeometry(GreenBrush, LipPen, Mouth(p, 4.6 * g));
+        if (p.Mouth > 0) d.DrawEllipse(DarkBrush, null, new Point(0, -1.4), 1.7 * p.Mouth, 1.9 * p.Mouth);
         d.Pop();
         d.Pop();
-    }
-
-    /// <summary>One shape for all of it: a smile has its two lips in one place, a grin opens them, a yawn makes them round.</summary>
-    private static Geometry Mouth(Pose p, double lower)
-    {
-        double m = p.Mouth, x = p.LookX * 0.4, y = Mix(-2, -0.7, m) + p.LookY * 0.3 + lower;
-        double w = Mix(2.5 * (0.72 + 0.28 * p.Smile) + 0.3 * p.Grin, 1.35, m), k = w * Mix(0.55, 1, m);
-        double up = Mix(Mix(1.75 * p.Smile, 0.5, p.Grin), -2.1, m), low = Mix(Mix(1.75 * p.Smile, 3.9, p.Grin), 2.1, m), l = y + 0.3 * p.Smirk, r = y - 1.1 * p.Smirk;
-        return Shaped(new Point(x - w, l), true, c =>
-        {
-            c.BezierTo(new Point(x - k, l + up), new Point(x + k, r + up), new Point(x + w, r), true, true);
-            c.BezierTo(new Point(x + k, r + low), new Point(x - k, l + low), new Point(x - w, l), true, true);
-        });
     }
 
     /// <summary>From the capsule of the microphone (0) to a wheel with eight teeth (1).</summary>
@@ -253,21 +240,14 @@ internal static class Line
         d.DrawRoundedRectangle(Brushes.White, null, new Rect(
             new Point(Mix(cx - 6.6, Math.Min(On(0.28), On(0.68)), go), cy + Mix(-14, -2, go)), new Point(Mix(cx + 6.6, Math.Max(On(0.28), On(0.68)), go), cy + Mix(4.6, 2, go))), half, half);
         var far = end < start ? 1 : -1; // the eye that is nearer to the green end
-        var y = cy + Mix(-6.4, 0, go);
-        Point a = new(Mix(cx + far * 2.75, On(0.03), go), y), b = new(Mix(cx - far * 2.75, On(0.24), go), y);
-        d.DrawEllipse(GreenBrush, null, a, 1.95, 1.95);
-        d.DrawEllipse(GreenBrush, null, b, 1.95, 1.95);
+        var y = cy + Mix(-5.8, 0, go);
+        Point a = new(Mix(cx + far * 2.7, On(0.03), go), y), b = new(Mix(cx - far * 2.7, On(0.24), go), y);
+        var eye = Mix(1.6, 1.95, go);
+        d.DrawEllipse(GreenBrush, null, a, eye, eye);
+        d.DrawEllipse(GreenBrush, null, b, eye, eye);
         d.PushOpacity(Act.Smooth(go * 2 - 0.7));
         d.DrawLine(Round(GreenBrush, 3.9), a, b);
         d.Pop();
-        if (go < 1 / 3.0)
-        {
-            d.PushOpacity(1 - go * 3);
-            d.PushTransform(new TranslateTransform(cx, cy));
-            d.DrawGeometry(GreenBrush, LipPen, Mouth(Act.Still, 0));
-            d.Pop();
-            d.Pop();
-        }
         d.Pop();
     }
 

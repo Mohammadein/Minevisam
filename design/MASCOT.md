@@ -5,21 +5,21 @@
 ## Shape
 - viewBox `-22 -22 44 44`: its dark disc is the circle of radius 22 around the origin, `#0E1512`, in light and dark. On a dark page (`#0E1512`) the disc takes the colour of the talk button there, `#1A2520`. The other colours never change: body white, arms, stand and hands red `#E0393E`, eyes green `#1FA35B`.
 - Always on its disc: the body is white and would vanish on a white page. Everything it does stays inside the disc, hands and hop included, so its room is just the disc: 44 : 44. On the website 64 to 72 px on phones, up to 100 to 130 on computers.
-- Body: rounded rectangle 13.2 x 18.6 at (-6.6, -14), radius 6.6. Eyes: circles of radius 1.95 at (±2.75, -6.4). A shut eye is still a line (0.24 of the height). Glad eyes are two arcs. Smile: green like the eyes, at (0, -2), always there; one shape with an upper and a lower lip (`mouth` in `mascot.js`), which lie on each other for a smile, open for a grin and become round for a yawn. (Bigger eyes and the smile: the user's wish, 2026-12-30.)
+- Body: rounded rectangle 13.2 x 18.6 at (-6.6, -14), radius 6.6. Eyes: circles of radius 1.6 at (-2.7, -5.8) and (2.7, -5.8). A shut eye is still a line (0.28 of the height). Glad eyes are two arcs.
 - Arms are the two ends of the cradle itself: from (±9.6, -2) to the hand, down at (±9.6, -3), up at (±13.2, -10.5). The hand (radius 2.3) grows when the arm goes up.
 - Lean and stretch turn around the foot, (0, 12.6).
 
 ## Acts
 | | ms | |
 |---|---|---|
-| look | 2200 | to one side, the other, blinks; the smile goes along, a bit smaller |
-| wave | 2000 | one hand, three times; looks at the hand, then at you, with an open smile |
-| waveBoth | 2000 | both hands, glad eyes, laughs |
-| yawn | 2800 | arms and body stretch, eyes shut, the mouth round and open |
-| hop | 1500 | two small hops with a squash before and after; laughs in the air |
-| dance | 2600 | sways, one hand and then the other, glad eyes, the mouth opens with each swing |
-| wink | 1500 | leans over and winks, with a crooked smile |
-| doze | 3200 | nods off and the smile goes flat, wakes with a start and a small round mouth, looks around |
+| look | 2200 | to one side, the other, blinks |
+| wave | 2000 | one hand, three times; looks at the hand, then at you |
+| waveBoth | 2000 | both hands, glad eyes |
+| yawn | 2800 | arms and body stretch, eyes shut, mouth open |
+| hop | 1500 | two small hops with a squash before and after |
+| dance | 2600 | sways, one hand and then the other, glad eyes |
+| wink | 1500 | leans over and winks |
+| doze | 3200 | nods off, wakes with a start, looks around |
 
 Easing is inside the functions (smoothstep ramps); play `t` evenly from 0 to 1. Every act begins and ends standing still. 30 frames a second is enough; skip a frame when the pose has not changed.
 
@@ -34,4 +34,4 @@ Easing is inside the functions (smoothstep ramps); play `t` evenly from 0 to 1. 
 
 ## Changes of shape (floating button of the apps)
 - **To the line of the voice**, on a tap: the capsule shrinks and its parts become the red, white and green of the line, which then moves with the voice. Recording begins with the tap, not after it. `Line.melt` (Android), `Line.Melt` (Windows).
-- **To a wheel**, while the menu around the button is open: a white wheel with eight teeth, the same eyes and smile; the cradle goes away. `Line.wheel`, `Line.Wheel`.
+- **To a wheel**, while the menu around the button is open: a white wheel with eight teeth, the same eyes in its middle; the cradle goes away. `Line.wheel`, `Line.Wheel`.

@@ -99,7 +99,7 @@ object Line {
     private val shape = Path()
 
     /**
-     * The microphone of the floating button, 28 high: white with green eyes and a green smile, red below; as in design/mascot.js.
+     * The microphone of the floating button, 28 high: white with two green eyes, red below; as in design/mascot.js.
      * [gear]: how far it has become a wheel, while the menu is open; the face stays.
      */
     fun mic(c: Canvas, cx: Float, cy: Float, size: Float, alpha: Float, p: Pose = Act.STILL, gear: Float = 0f) {
@@ -138,40 +138,23 @@ object Line {
             c.drawCircle(x, y, mix(1.3f, 2.3f, smooth(up * 2 - 0.6f)), pen)
         }
         for (side in intArrayOf(-1, 1)) {
-            val ex = side * 2.75f + p.lookX * 0.8f
-            val ey = mix(-6.4f, -2.2f, g) + p.lookY
-            val open = maxOf(if (side < 0) p.left else p.right, 0.24f) // a shut eye is still a line
+            val ex = side * 2.7f + p.lookX
+            val ey = mix(-5.8f, 0f, g) + p.lookY
+            val open = maxOf(if (side < 0) p.left else p.right, 0.28f) // a shut eye is still a line
             pen.color = shade(GREEN, alpha * (1 - p.glad))
-            if (p.glad < 1) c.drawOval(ex - 1.95f, ey - 1.95f * open, ex + 1.95f, ey + 1.95f * open, pen)
+            if (p.glad < 1) c.drawOval(ex - 1.6f, ey - 1.6f * open, ex + 1.6f, ey + 1.6f * open, pen)
             if (p.glad > 0) {
                 pen.color = shade(GREEN, alpha * p.glad)
                 pen.style = Paint.Style.STROKE
-                pen.strokeWidth = 1.4f
-                c.drawArc(ex - 2.1f, ey - 1.45f, ex + 2.1f, ey + 2.55f, 200f, 140f, false, pen)
+                pen.strokeWidth = 1.3f
+                c.drawArc(ex - 1.7f, ey - 1.2f, ex + 1.7f, ey + 2.4f, 200f, 140f, false, pen)
                 pen.style = Paint.Style.FILL
             }
         }
-        // the mouth is one shape: a smile has its two lips in one place, a grin opens them, a yawn makes them round
-        val m = p.mouth
-        val x = p.lookX * 0.4f
-        val y = mix(-2f, -0.7f, m) + p.lookY * 0.3f + 4.6f * g
-        val w = mix(2.5f * (0.72f + 0.28f * p.smile) + 0.3f * p.grin, 1.35f, m)
-        val k = w * mix(0.55f, 1f, m)
-        val up = mix(mix(1.75f * p.smile, 0.5f, p.grin), -2.1f, m)
-        val low = mix(mix(1.75f * p.smile, 3.9f, p.grin), 2.1f, m)
-        val l = y + 0.3f * p.smirk
-        val r = y - 1.1f * p.smirk
-        shape.rewind()
-        shape.moveTo(x - w, l)
-        shape.cubicTo(x - k, l + up, x + k, r + up, x + w, r)
-        shape.cubicTo(x + k, r + low, x - k, l + low, x - w, l)
-        shape.close()
-        pen.color = shade(GREEN, alpha)
-        pen.strokeWidth = 1.3f
-        pen.strokeJoin = Paint.Join.ROUND
-        pen.style = if (alpha < 1) Paint.Style.STROKE else Paint.Style.FILL_AND_STROKE
-        c.drawPath(shape, pen)
-        pen.style = Paint.Style.FILL
+        if (p.mouth > 0) {
+            pen.color = shade(0x0E1512, alpha)
+            c.drawOval(-1.7f * p.mouth, -1.4f - 1.9f * p.mouth, 1.7f * p.mouth, -1.4f + 1.9f * p.mouth, pen)
+        }
         c.restore()
     }
 
@@ -228,25 +211,14 @@ object Line {
         c.drawRoundRect(mix(cx - 6.6f, minOf(on(0.28f), on(0.68f)), go), cy + mix(-14f, -2f, go), mix(cx + 6.6f, maxOf(on(0.28f), on(0.68f)), go), cy + mix(4.6f, 2f, go), half, half, pen)
         pen.color = shade(GREEN, a)
         val far = if (end < start) 1 else -1 // the eye that is nearer to the green end
-        val x1 = mix(cx + far * 2.75f, on(0.03f), go)
-        val x2 = mix(cx - far * 2.75f, on(0.24f), go)
-        val y = cy + mix(-6.4f, 0f, go)
-        c.drawCircle(x1, y, 1.95f, pen)
-        c.drawCircle(x2, y, 1.95f, pen)
+        val x1 = mix(cx + far * 2.7f, on(0.03f), go)
+        val x2 = mix(cx - far * 2.7f, on(0.24f), go)
+        val y = cy + mix(-5.8f, 0f, go)
+        c.drawCircle(x1, y, mix(1.6f, 1.95f, go), pen)
+        c.drawCircle(x2, y, mix(1.6f, 1.95f, go), pen)
         pen.color = shade(GREEN, a * smooth(go * 2 - 0.7f))
         pen.strokeWidth = 3.9f
         c.drawLine(x1, y, x2, y, pen)
-        val smile = 1 - go * 3
-        if (smile > 0) {
-            pen.color = shade(GREEN, a * smile)
-            pen.style = Paint.Style.STROKE
-            pen.strokeWidth = 1.3f
-            shape.rewind()
-            shape.moveTo(cx - 2.5f, cy - 2)
-            shape.cubicTo(cx - 1.4f, cy - 0.25f, cx + 1.4f, cy - 0.25f, cx + 2.5f, cy - 2)
-            c.drawPath(shape, pen)
-            pen.style = Paint.Style.FILL
-        }
     }
 
     /** The white stop square, growing in as [show] goes from 0 to 1. */
