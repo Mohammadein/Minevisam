@@ -1,0 +1,84 @@
+--- a/tinyasr/src/model.rs
++++ b/tinyasr/src/model.rs
+@@ -2350,6 +2350,7 @@
+                 h.logp += cg.finalize(h.ctx);
+             }
+         }
++        LAST.with(|l| *l.borrow_mut() = done.clone());
+         Model::best(&done)
+     }
+ 
+@@ -2764,3 +2765,40 @@
+         assert!(Model::from_bytes(&bad).is_err());
+     }
+ }
++
++impl Model {
++    pub fn nbest(&self, audio: &[f32], lang: usize, beam: usize) -> Vec<(f32, Vec<(String, f32, f32)>)> {
++        let Some((enc, te)) = self.encode_audio(audio, lang) else { return Vec::new() };
++        let mut hyps = self.start_beam(lang);
++        if let Some(dur) = &self.dur {
++            self.beam_tdt(dur, &enc, te, lang, beam, None);
++            hyps = LAST.with(|l| l.take());
++        } else {
++            self.beam_rnnt(&enc, te, lang, &mut hyps, 0, beam, None);
++        }
++        hyps.sort_by(|a, b| b.logp.total_cmp(&a.logp));
++        hyps.iter()
++            .map(|h| {
++                let mut ws: Vec<(String, f32, f32)> = Vec::new();
++                for t in h.toks.iter().filter(|t| t.id != crate::text::EOU_TOKEN) {
++                    let p = self.pieces[t.id as usize].as_str();
++                    if p.starts_with('▁') || ws.is_empty() {
++                        ws.push((p.replace('▁', ""), t.logp, t.logp));
++                    } else {
++                        let l = ws.last_mut().unwrap();
++                        l.0.push_str(p);
++                        // marks do not count for how sure the word is
++                        if p.chars().any(char::is_alphanumeric) {
++                            l.1 += t.logp;
++                            l.2 = l.2.min(t.logp);
++                        }
++                    }
++                }
++                ws.retain(|w| !w.0.is_empty());
++                (h.logp, ws)
++            })
++            .collect()
++    }
++}
++
++std::thread_local! { static LAST: core::cell::RefCell<Vec<Hyp>> = const { core::cell::RefCell::new(Vec::new()) }; }
+--- a/tinyasr/src/lib.rs
++++ b/tinyasr/src/lib.rs
+@@ -306,3 +306,10 @@
+         }
+     }
+ }
++
++impl Models {
++    /// Trial only: the whole clip in one piece, all hypotheses: (score, words with their summed and lowest token logp).
++    pub fn nbest(&self, lang: usize, pcm: &[f32], beam: usize) -> Vec<(f32, Vec<(String, f32, f32)>)> {
++        self.with_threads(|| self.asr.nbest(pcm, lang, beam))
++    }
++}
+--- a/core/src/lib.rs
++++ b/core/src/lib.rs
+@@ -37,7 +37,7 @@
+     /// text comes a sentence or more at a time, and nothing is partial.
+     pub fn dictate(&self, lang: &str, low_cpu: bool, english: bool, words: &str, style: &str) -> Result<Dictation<'_>, String> {
+         let mut s = if style.split_whitespace().any(|k| k == "file") {
+-            Source::File(Box::new(Transcription::new(&self.models, lang, if low_cpu { 1 } else { DEFAULT_BEAM })?))
++            Source::File(Box::new(Transcription::new(&self.models, lang, std::env::var("BEAM").ok().and_then(|b| b.parse().ok()).unwrap_or(if low_cpu { 1 } else { DEFAULT_BEAM }))?))
+         } else {
+             Source::Live(Box::new(Session::new(&self.models, lang, Options { low_cpu, ..Options::default() })?))
+         };
+@@ -150,3 +150,8 @@
+     }
+     o
+ }
++impl Engine {
++    pub fn models(&self) -> &Models {
++        &self.models
++    }
++}
