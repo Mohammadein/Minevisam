@@ -17,11 +17,12 @@
     },
     {
       "id": "menu",
-      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چند تا گزینه دورش باز بشه: کپی، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "می‌تونی بزنی روشون، یا انگشتت رو بکشی تا روی یکی و ول کنی. اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
-      "en": ["The menu around the button", "Hold the floating button and a few choices open around it: copy, change the language, translate and share.", "Tap one, or slide your finger to it and let go. If you translated and changed your mind, open the menu again and bring your own text back.", "Turn off the ones you do not want in the settings of the floating button."]
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چرخ‌دنده بشه و چند تا گزینه دورش باز بشه: کپی، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "می‌تونی بزنی روشون، یا انگشتت رو بکشی تا روی یکی و ول کنی. اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
+      "en": ["The menu around the button", "Hold the floating button: it turns into a gear, and a few choices open around it: copy, your phrases, change the language, translate and share.", "Tap one, or slide your finger to it and let go. If you translated and changed your mind, open the menu again and bring your own text back.", "Turn off the ones you do not want in the settings of the floating button."]
     },
     {
-      "id": "phrases", "hide": true,
+      "id": "phrases",
+      "hide": true,
       "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌گی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد دکمه‌ی شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی اضافه می‌شه.", "از «سابقه‌ی گفته‌ها» هم می‌تونی با زدن ستاره، یه گفته رو عبارت پرکاربرد کنی."],
       "en": ["Phrases you use a lot", "Write what you say often, like “Hi, how are you?”, once in the settings. There is room for 5.", "Then hold the floating button, tap the star and choose one; it is added where you are writing.", "In “What I said”, the star makes a phrase of something you said."]
     },
@@ -93,14 +94,16 @@
       "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "If another app uses this shortcut, choose another one in the window of the app."]
     },
     {
-      "id": "menu", "hide": true,
-      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چند تا گزینه دورش باز بشه: کپی، عوض کردن زبان و ترجمه.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
-      "en": ["The menu around the button", "Hold the floating button and a few choices open around it: copy, change the language and translate.", "Turn off the ones you do not want in the settings of the floating button."]
+      "id": "menu",
+      "hide": true,
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو با موس نگه دار تا چرخ‌دنده بشه و چند تا گزینه دورش باز بشه: کپی، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون. توی Word و Excel متن عوض نمی‌شه؛ ترجمه فقط کپی می‌شه.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
+      "en": ["The menu around the button", "Hold the floating button with the mouse: it turns into a gear, and a few choices open around it: copy, your phrases, change the language, translate and share.", "If you translated and changed your mind, open the menu again and bring your own text back. In Word and Excel the text is not changed; the translation is only copied.", "Turn off the ones you do not want in the settings of the floating button."]
     },
     {
-      "id": "phrases", "hide": true,
-      "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌گی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد دکمه‌ی شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی اضافه می‌شه."],
-      "en": ["Phrases you use a lot", "Write what you say often, like “Hi, how are you?”, once in the settings. There is room for 5.", "Then hold the floating button, click the star and choose one; it is added where you are writing."]
+      "id": "phrases",
+      "hide": true,
+      "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌گی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد دکمه‌ی شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی اضافه می‌شه.", "از «سابقه‌ی گفته‌ها» هم می‌تونی با زدن ستاره، یه گفته رو عبارت پرکاربرد کنی."],
+      "en": ["Phrases you use a lot", "Write what you say often, like “Hi, how are you?”, once in the settings. There is room for 5.", "Then hold the floating button, click the star and choose one; it is added where you are writing.", "In “What I said”, the star makes a phrase of something you said."]
     },
     {
       "id": "language",
@@ -139,8 +142,8 @@
     },
     {
       "id": "look",
-      "fa": ["شکل دکمه و اجرای خودکار", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه می‌خوای هر بار با ویندوز بیاد، «با روشن شدن ویندوز باز بشه» رو روشن کن."],
-      "en": ["The button and starting with Windows", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "To have it every time, turn on “Open when Windows starts”."]
+      "fa": ["شکل دکمه و اجرای خودکار", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه می‌خوای هر بار با ویندوز بیاد، «با روشن شدن ویندوز باز بشه» رو روشن کن.", "میکروفون گاهی بازیگوشی می‌کنه؛ اون هم از همون‌جا خاموش می‌شه."],
+      "en": ["The button and starting with Windows", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "To have it every time, turn on “Open when Windows starts”.", "The microphone is playful now and then; that can be turned off there, too."]
     }
   ],
   "web": [

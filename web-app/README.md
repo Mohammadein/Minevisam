@@ -7,6 +7,10 @@
 - متن و ظاهر: `site/js/*.js` و `site/app.css`. صفحه‌ی اصلی از `index.src.html` ساخته می‌شود.
 - بعد از تغییر `index.src.html`، مدل، موتور یا مجوزها: `node build.mjs`
 - ترجمه: `engine/translate` همان کد ترجمه‌ی اپ‌ها (`../engine/core`) را برای مرورگر می‌سازد؛ `site/js/translate.js` طرف صفحه است و `translator.js` طرف کارگر. مدل هر جهت (حدود ۱۵ مگابایت) اولین بار که لازم شود دانلود می‌شود.
+- میکروفون بامزه: `site/js/mic.js`؛ شکل و حرکت‌هایش از `../design/mascot.js` می‌آید (`../design/MASCOT.md`).
+- راهنما: متن‌ها در `../design/help.json`، ویدیوها در `videos/` با اسم `android-menu.mp4` و مانند آن (`../design/HELP.md`). بعد از هر تغییر: `build.mjs`، `release.mjs`، `publish.py`. برای ویدیو `ffmpeg` لازم است.
+- عبارت‌های پرکاربرد: `site/js/often.js`
+- در گیت، چیزهایی که `build.mjs` می‌سازد نیست (`.gitignore`).
 - انیمیشن‌ها: آخر `site/app.css`؛ `glide` و `melt` در `common.js`.
 - بعد از تغییر موتور (Rust): `engine/build.sh` و بعد `node build.mjs`
 - روی گوشی، با کابل و USB debugging: `adb reverse tcp:8790 tcp:8790` و بعد همان نشانی در Chrome گوشی. میکروفون بیرون از localhost فقط با https کار می‌کند.

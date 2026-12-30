@@ -1,0 +1,41 @@
+// The help: one topic for each ability of the Android app, the Windows app and the site. Texts: ../../../design/help.json; addresses: design/HELP.md
+import { $, tr, esc, DOWN } from './common.js'
+import topics from './topics.js' // written by build.mjs
+
+const PLAY = '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32"/><path d="M26 21.500v21l17-10.500z"/></svg>'
+const at = () => location.hash.slice(1).split('/')
+const here = () => topics[at()[1]] ? at()[1] : 'web'
+
+export const show = () => {
+  const app = here(), names = { web: tr('سایت', 'Website'), android: tr('اندروید', 'Android'), windows: tr('ویندوز', 'Windows') }
+  return `<p>${tr('روی هر کدوم بزن تا بگم چطوری کار می‌کنه.', 'Tap one to see how it works.')}</p>
+    <nav class="tabs" aria-label="${tr('راهنمای', 'Help for')}">${Object.entries(names).map(([k, n]) => `<a href="#help/${k}"${k == app ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>`
+    + topics[app].map(o => {
+      const [t, ...all] = tr(o.fa, o.en), v = o.video
+      return `<details class="topic" data-topic="${o.id}"${o.id == at()[2] ? ' open' : ''}><summary class="row"><b>${esc(t)}</b>${v ? `<em>${tr('ویدیو', 'Video')}</em>` : ''}${DOWN}</summary><div class="in">`
+        + (v ? `<button class="play" data-play="${v.src}" style="--w:${v.w};--h:${v.h}" aria-label="${tr('پخش ویدیوی', 'Play the video of')} ${esc(t)}"><img src="${v.poster}" alt="" loading="lazy" width="${v.w}" height="${v.h}">${PLAY}</button>` : '')
+        + all.map(p => `<p>${esc(p)}</p>`).join('') + '</div></details>'
+    }).join('')
+}
+/** Brings the topic of the address into sight. */
+export function reach() {
+  const id = at()[2], el = id && $(`[data-topic="${CSS.escape(id)}"]`)
+  if (el) el.scrollIntoView({ block: 'start', behavior: 'instant' })
+}
+// the address is always that of the topic opened last, to send it to somebody
+document.addEventListener('toggle', e => {
+  const id = e.target.dataset?.topic
+  if (!id || at()[0] != 'help') return
+  if (e.target.open) history.replaceState(null, '', `#help/${here()}/${id}`)
+  else { $('video', e.target)?.pause(); if (at()[2] == id) history.replaceState(null, '', `#help/${here()}`) }
+}, true)
+// a video is fetched only when it is played
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-play]')
+  if (!b) return
+  const v = Object.assign(document.createElement('video'), { src: b.dataset.play, controls: true, autoplay: true, playsInline: true, className: 'play' })
+  v.style.cssText = b.style.cssText
+  v.onerror = () => { const p = Object.assign(document.createElement('p'), { textContent: tr('ویدیو باز نشد. اینترنتت رو ببین و دوباره بزن.', 'The video did not open. Check your internet and try again.') }); p.setAttribute('role', 'status'); b.parentElement.querySelector('[role=status]')?.remove(); v.replaceWith(b, p) }
+  b.replaceWith(v)
+  v.focus({ preventScroll: true })
+})
