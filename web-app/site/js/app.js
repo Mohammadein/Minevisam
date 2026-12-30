@@ -17,7 +17,7 @@ const canTab = !phone && !!navigator.mediaDevices?.getDisplayMedia && !!window.c
 // ------------------------------------------------ one recording
 /** phase: idle, get (the engine is downloading for it), ask (the browser asks for the microphone), rec, busy (the last words are coming). from: mic, tab. */
 const D = { phase: 'idle', from: '', id: 0, base: '', final: '', part: '' }
-const voice = new Voice(), line = new Line($('#talk'), voice), text = $('#said')
+const voice = new Voice(), line = new Line($('#talk'), voice), text = $('#said'), sheet = $('#paper')
 const mic = new Mic($('#mic'), () => D.phase == 'idle' && !Files.busy())
 let message = '', sound = null, lastWord = 0, clock = 0, awake = null
 
@@ -129,7 +129,7 @@ function paint() {
   if (fin.textContent != t.slice(0, k)) fin.textContent = t.slice(0, k)
   fresh(t.slice(k))
   long(t)
-  if (follow) { const over = text.lastChild.getBoundingClientRect().bottom - ($('#bar').getBoundingClientRect().top - 24); if (over > 0) scrollBy({ top: over, behavior: calm.matches ? 'instant' : 'smooth' }) }
+  if (follow) { const over = text.lastChild.getBoundingClientRect().bottom - ($('#bar').getBoundingClientRect().top - 24); if (over > 0) sheet.scrollBy({ top: over, behavior: calm.matches ? 'instant' : 'smooth' }) }
 }
 /** What may still change, word by word: only a word that was not there yet appears softly. */
 function fresh(t) {
@@ -163,12 +163,12 @@ function turn() {
   show()
   // it stands under the text, which may be longer than the window
   const el = other?.el, y = el && el.getBoundingClientRect().top
-  if (el && y > $('#bar').getBoundingClientRect().top - 90) scrollBy({ top: y - innerHeight * .4, behavior: calm.matches ? 'instant' : 'smooth' })
+  if (el && y > $('#bar').getBoundingClientRect().top - 90) sheet.scrollBy({ top: y - sheet.getBoundingClientRect().top - sheet.clientHeight * .3, behavior: calm.matches ? 'instant' : 'smooth' })
 }
 const long = t => text.classList.toggle('long', t.length > 260)
 // whoever scrolls back to read is left alone, until the end is in sight again
 let still = 0
-for (const e of ['wheel', 'touchmove']) addEventListener(e, () => { follow = false; clearTimeout(still); still = setTimeout(() => { follow = !text.lastElementChild || text.lastElementChild.getBoundingClientRect().top < innerHeight }, 400) }, { passive: true })
+for (const e of ['wheel', 'touchmove']) addEventListener(e, () => { follow = false; clearTimeout(still); still = setTimeout(() => { follow = !text.lastElementChild || text.lastElementChild.getBoundingClientRect().top < sheet.getBoundingClientRect().bottom }, 400) }, { passive: true })
 
 function note(t) { message = t; status() }
 function status() {
@@ -178,7 +178,7 @@ function status() {
   el.classList.toggle('bad', !!message)
   const t = message || (p == 'get' ? loading() : p == 'busy' ? tr('یه لحظه…', 'One moment…')
     : p == 'rec' ? D.from == 'tab' ? tr('دارم صدای تب رو می‌نویسم. تموم شد، بزن.', 'Writing the sound of the tab. Tap to finish.') : tr('گوش می‌دم. حرفت تموم شد، بزن.', 'Listening. Tap to finish.')
-      : E.state == 'no' ? tr(`بار اول حدود ${megabytes()} مگابایت دانلود می‌شه و توی همین مرورگر می‌مونه. صدات از این دستگاه بیرون نمی‌ره.`, `The first time, about ${megabytes()} MB is downloaded and kept in this browser. Your voice never leaves this device.`)
+      : E.state == 'no' ? tr(`بار اول حدود ${megabytes()} مگابایت دانلود می‌شه. صدات از این دستگاه بیرون نمی‌ره.`, `The first time downloads about ${megabytes()} MB. Your voice stays on this device.`)
         : tr('صدات از این دستگاه بیرون نمی‌ره.', 'Your voice never leaves this device.'))
   const h = (message || p != 'idle' ? '' : `<b class="tap" aria-hidden="true">${tr('بزن روش و حرف بزن', 'Tap it and speak')}</b>${LOCK}`) + `<span>${esc(t)}</span>`
   if (el.dataset.h != h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle('runs', p == 'get') }
@@ -190,11 +190,12 @@ function show() {
   const edit = !going && !!t, look = () => {
     $('#hero').hidden = going || !!t
     text.hidden = !going && !t
+    sheet.hidden = text.hidden
     // with a page they are simply there; after speaking they come one by one
     if ($('#acts').hidden && edit) $('#acts').classList.toggle('come', document.body.dataset.page == 'home' && !$('#home').classList.contains('enter'))
     $('#acts').hidden = !edit
     $('#more').hidden = going
-    $('#hello').hidden = S.helped || !!t
+    $('#hello').hidden = S.helped || !!t || Often.count() > 0
     $('[data-do=turn]').hidden = !!other && other.state != 'bad'
     text.classList.toggle('over', !!other)
     if (!going) long(t)
@@ -238,7 +239,7 @@ const row = {
   sw: (k, t, s = '', on = S[k]) => `<button class="row" role="switch" aria-checked="${!!on}" data-sw="${k}"><b>${t}${s && `<small>${s}</small>`}</b><i class="sw"></i></button>`,
   pick: (k, t, all, s = '') => `<label class="row"><b>${t}${s && `<small>${s}</small>`}</b><select data-pick="${k}">${all.map(([v, n]) => `<option value="${v}"${String(S[k]) == String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>${DOWN}</label>`,
 }
-const speech = () => row.pick('lang', tr('زبان گفتار', 'Speech language'), [['fa', tr('فارسی', 'Persian')], ['en', tr('انگلیسی', 'English')]])
+const speech = () => row.pick('lang', tr('<span>زبان</span> گفتار', '<span>Speech</span> language'), [['fa', tr('فارسی', 'Persian')], ['en', tr('انگلیسی', 'English')]])
 const title = t => `<div class="title"><a class="back" href="#" aria-label="${tr('برگشت', 'Back')}">${BACK}</a><h2 tabindex="-1">${t}</h2></div>`
 
 const PAGES = {
@@ -309,7 +310,7 @@ function rows() {
     + row.go('files', tr('فایل به متن', 'Files to text'), '', tr('ویس، جلسه، ویدیو؛ چند تا با هم', 'Voice, meetings, videos, many at once'))
     + (canTab ? `<button class="row" data-way="tab"><b>${tr('صدای یه تب مرورگر', 'The sound of a browser tab')}<small>${tr('ویدیو یا جلسه‌ای که توی یه تب دیگه پخش می‌شه.', 'A video or a meeting that plays in another tab.')}</small></b>${GO}</button>` : '')
     + speech() + (S.lang == 'fa' ? row.go('words', tr('کلمه‌های من', 'My words'), S.words.length ? num(S.words.length) : '') : '')
-    + row.go('history', tr('سابقه‌ی گفته‌ها', 'What I said')) + row.go('settings', tr('تنظیمات', 'Settings')) + row.go('help', tr('راهنما', 'Help')) + row.go('download', tr('دانلود و لینک‌ها', 'Downloads and links'), '', tr('اپ ویندوز و اندروید، و گیت‌هاب', 'The Windows and Android apps, and GitHub'))
+    + row.go('history', tr('سابقه‌ی گفته‌ها', 'What I said')) + row.go('settings', tr('تنظیمات', 'Settings')) + row.go('help', tr('راهنما', 'Help')) + row.go('download', tr('دانلود و لینک‌ها', 'Downloads and links'), '', tr('اپ ویندوز و اندروید، و گیت‌هاب', 'The Windows and Android apps, and GitHub')).replace('"row"', '"row down"')
   const at = page()
   $(at == 'home' ? '#rows .home' : `#rows [href="#${at}"]`)?.setAttribute('aria-current', 'page')
   going()
@@ -450,7 +451,7 @@ function speak() {
   root.lang = S.ui
   root.dir = S.ui == 'en' ? 'ltr' : 'rtl'
   document.title = tr('می‌نویسم: تو حرف بزن، من می‌نویسم', 'Minevisam: you talk, I write')
-  const T = { maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
+  const T = { links: tr('دانلود و لینک‌ها', 'Downloads'), maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
   for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t]
   text.setAttribute('aria-label', tr('متن', 'Text'))
   $('#hello a').innerHTML = tr('تازه اومدی؟ <u>راهنما رو ببین</u>', 'New here? <u>See how it works</u>')

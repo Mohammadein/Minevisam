@@ -13,8 +13,7 @@ export const has = t => places().includes(t.trim())
 export function paint() {
   const el = $('#often'), list = all()
   el.hidden = !list.length
-  el.innerHTML = list.length ? `<div class="how"><p id="oh">${tr('عبارت‌های پرکاربرد؛ بزنی کپی می‌شه.', 'Phrases you use a lot; tap to copy.')}</p><a class="ic" href="#phrases" aria-label="${tr('ویرایش عبارت‌ها', 'Edit the phrases')}">${EDIT}</a></div>
-    <ul aria-labelledby="oh">${list.map((t, i) => `<li><button data-often="${i}">${COPY}<bdi>${esc(t.replace(/\s+/g, ' '))}</bdi></button></li>`).join('')}</ul>` : ''
+  el.innerHTML = list.length ? `<p id="oh">${tr('عبارت‌های پرکاربرد؛ بزنی کپی می‌شه.', 'Phrases you use a lot; tap to copy.')}</p><div class="how"><ul aria-labelledby="oh">${list.map((t, i) => `<li><button data-often="${i}" title="${esc(t)}">${COPY}<bdi>${esc(t.replace(/\s+/g, ' '))}</bdi></button></li>`).join('')}</ul><a class="ic" href="#phrases" aria-label="${tr('ویرایش عبارت‌ها', 'Edit the phrases')}">${EDIT}</a></div>` : ''
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-often]')
