@@ -9,6 +9,7 @@ using System.Windows.Media.Effects;
 using System.Windows.Shapes;
 using System.Windows.Threading;
 using Minevisam.Core;
+using Path = System.Windows.Shapes.Path;
 
 namespace Minevisam.UI;
 
@@ -108,10 +109,10 @@ internal sealed class Ring : Beside
     public Ring(Point middle, double scale, Rect room, IReadOnlyList<Entry> all, bool held) : base(5, held)
     {
         _scale = scale;
-        var side = (Radius + Size / 2 + Room) * 2 * scale;
+        var places = Places(all.Count, new Rect(room.X / scale, room.Y / scale, room.Width / scale, room.Height / scale), Lang.En);
+        var side = (places.Max(p => ((Vector)p).Length) + Size / 2 + Room) * 2 * scale;
         (Width, Height, Left, Top) = (side, side, middle.X - side / 2, middle.Y - side / 2);
         var canvas = new Canvas { FlowDirection = FlowDirection.LeftToRight };
-        var places = Places(all.Count, new Rect(room.X / scale, room.Y / scale, room.Width / scale, room.Height / scale), Lang.En);
         for (var i = 0; i < all.Count; i++)
         {
             var (e, p) = (all[i], places[i]);
@@ -128,19 +129,25 @@ internal sealed class Ring : Beside
     }
 
     /// <summary>
-    /// In an arc over the button if the screen has the room, else turned as little as possible; from the side where reading begins, or from
-    /// the top when they stand at the side of it.
+    /// In an arc over the button if the screen has the room, else turned as little as possible; and in a corner, where only a quarter of
+    /// the circle is on the screen, wider. From the side where reading begins, or from the top when they stand at the side of it.
     /// </summary>
     internal static Point[] Places(int n, Rect room, bool leftToRight)
     {
-        double step = n < 4 ? 58 : n == 4 ? 48 : 45, half = step * (n - 1) / 2;
-        Point[] At(double turn) => [.. Enumerable.Range(0, n).Select(i => (turn - half + i * step) * Math.PI / 180).Select(a => new Point(Radius * Math.Sin(a), -Radius * Math.Cos(a)))];
-        bool Fits(double turn) => At(turn).All(p => p.X - Face / 2 >= room.Left && p.X + Face / 2 <= room.Right && p.Y - Face / 2 >= room.Top && p.Y + Face / 2 <= room.Bottom);
-        var inward = room.Left + room.Right < 0 ? -1 : 1; // to where there is more of the screen
-        var turns = Enumerable.Range(0, 37).SelectMany(i => new[] { i * 5.0 * inward, -i * 5.0 * inward });
-        var turn = turns.Cast<double?>().FirstOrDefault(t => Fits(t!.Value)) ?? 0;
-        var all = At(turn);
-        return Math.Abs(turn) is > 50 and < 130 ? [.. all.OrderBy(p => p.Y)] : leftToRight ? [.. all.OrderBy(p => p.X)] : [.. all.OrderByDescending(p => p.X)];
+        Point[]? last = null;
+        foreach (var radius in new[] { Radius, 84, 104, 124, 146 })
+        {
+            double step = radius > Radius ? 2 * Math.Asin(24 / radius) * 180 / Math.PI : n < 4 ? 58 : n == 4 ? 48 : 45, half = step * (n - 1) / 2;
+            Point[] At(double turn) => [.. Enumerable.Range(0, n).Select(i => (turn - half + i * step) * Math.PI / 180).Select(a => new Point(radius * Math.Sin(a), -radius * Math.Cos(a)))];
+            bool Fits(double turn) => At(turn).All(p => p.X - Face / 2 >= room.Left && p.X + Face / 2 <= room.Right && p.Y - Face / 2 >= room.Top && p.Y + Face / 2 <= room.Bottom);
+            var inward = room.Left + room.Right < 0 ? -1 : 1; // to where there is more of the screen
+            var turn = Enumerable.Range(0, 91).SelectMany(i => new[] { i * 2.0 * inward, -i * 2.0 * inward }).Cast<double?>().FirstOrDefault(t => Fits(t!.Value));
+            var all = At(turn ?? 0);
+            last ??= all;
+            if (turn is not { } to) continue;
+            return Math.Abs(to) is > 50 and < 130 ? [.. all.OrderBy(p => p.Y)] : leftToRight ? [.. all.OrderBy(p => p.X)] : [.. all.OrderByDescending(p => p.X)];
+        }
+        return last!;
     }
 
     protected override bool Over => _discs.Any(d => d.IsMouseOver);
@@ -192,10 +199,11 @@ internal sealed class Ring : Beside
             if (e.Word.Length > 0) Children.Add(new TextBlock { Text = e.Word, Foreground = Brushes.White, FontSize = 15 * scale, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, IsHitTestVisible = false });
             else Children.Add(new Path
             {
-                // all shapes are on a square of 24
-                Data = Geometry.Parse("M0,0 M24,24 " + e.Shape), Stroke = Brushes.White, StrokeThickness = 2 * scale * 20 / 24, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
-                LayoutTransform = Transform.Identity, Width = 20 * scale, Height = 20 * scale, Stretch = Stretch.None, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
-            }.Sized(scale * 20 / 24));
+                // all shapes are on a square of 24, and shown on one of 20
+                Stroke = Brushes.White, StrokeThickness = 2 * scale * 20 / 24,
+                StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round,
+                Width = 20 * scale, Height = 20 * scale, IsHitTestVisible = false, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+            }.Of(e.Shape, scale * 20 / 24));
             MouseEnter += (_, _) => Paint();
             MouseLeave += (_, _) => Paint();
             Paint();
@@ -228,9 +236,9 @@ internal sealed class Ring : Beside
 internal static class Shapes
 {
     /// <summary>A shape drawn on a square of 24, smaller or larger.</summary>
-    public static Path Sized(this Path p, double by)
+    public static Path Of(this Path p, string shape, double by)
     {
-        var g = Geometry.Parse(p.Data.ToString(System.Globalization.CultureInfo.InvariantCulture)).Clone();
+        var g = Geometry.Parse(shape).Clone();
         g.Transform = new ScaleTransform(by, by);
         p.Data = g;
         return p;

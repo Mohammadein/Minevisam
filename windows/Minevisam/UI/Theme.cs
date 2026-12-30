@@ -10,9 +10,10 @@ internal static class Theme
     private static readonly (string Name, string Light, string Dark)[] Colors =
     [
         ("Bg", "#FFFFFF", "#0E1512"), ("Fg", "#0E1512", "#F3F7F4"), ("Mut", "#55635C", "#A3B1A9"), ("Rule", "#DCE4DF", "#26332C"),
-        ("Off", "#7F8D85", "#6F7E76"), ("Pill", "#0E1512", "#1A2520"), ("Hover", "#EDF2EF", "#1A2520"), ("Bad", "#B3261E", "#FF8A80"),
+        ("Off", "#7F8D85", "#6F7E76"), ("Pill", "#0E1512", "#1A2520"), ("Hover", "#EDF2EF", "#1A2520"), ("Bad", "#B3261E", "#FF8A80"), ("Done", "#158347", "#3CC27A"),
     ];
 
+    public static bool IsDark { get; private set; }
     private static string _wanted = "";
 
     /// <param name="wanted">light, dark, or "" as Windows is.</param>
@@ -43,6 +44,7 @@ internal static class Theme
 
     public static void Apply(bool dark)
     {
+        IsDark = dark;
         foreach (var (name, light, night) in Colors) Application.Current.Resources[name] = Line.Frozen((Color)ColorConverter.ConvertFromString(dark ? night : light));
     }
 }

@@ -9,7 +9,7 @@ internal static class Field
     /// <summary>Longer texts are not a message but a document: their translation is copied, and nothing is replaced.</summary>
     private const int Most = 4000;
     /// <summary>Where "select all" means a whole document or sheet.</summary>
-    private static readonly HashSet<string> Documents = new(StringComparer.OrdinalIgnoreCase) { "WINWORD", "EXCEL", "POWERPNT", "soffice", "soffice.bin", "wordpad", "devenv", "Code", "idea64", "studio64" };
+    private static readonly HashSet<string> Documents = new(StringComparer.OrdinalIgnoreCase) { "WINWORD", "EXCEL", "POWERPNT", "soffice", "soffice.bin", "wordpad", "devenv", "Code", "idea64", "studio64", "WindowsTerminal", "cmd", "powershell", "pwsh", "conhost", "OpenConsole", "mintty", "putty" };
 
     [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
 

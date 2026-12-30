@@ -15,7 +15,7 @@ public sealed class TalkButton : Button
     private readonly Frames _frames;
     private readonly ScaleTransform _press = new();
     private TalkState _state;
-    private static string Label => Lang.T("بزن و حرف بزن", "Tap and speak");
+    private static string Label => Lang.T("بزن روش و حرف بزن", "Click it and speak");
 
     public Voice? Voice { get; set; }
 
@@ -54,25 +54,49 @@ public sealed class TalkButton : Button
         _press.BeginAnimation(ScaleTransform.ScaleYProperty, a);
     }
 
+    private double _unfolds = double.NaN;
+
+    /// <summary>Not there until so many seconds; then it opens from the round mark in its middle, and its wave is drawn.</summary>
+    internal void Unfold(double after)
+    {
+        if (Line.Calm) return;
+        _unfolds = Voice.Now + after;
+        _frames.Wake();
+    }
+
     private bool Step(double dt)
     {
         var live = _state != TalkState.Idle;
         var moving = _open.Step(live ? 1 : 0, dt);
         InvalidateVisual();
-        return live || moving;
+        if (live || Voice.Now - _unfolds > 1.3) _unfolds = double.NaN;
+        return live || moving || !double.IsNaN(_unfolds);
     }
 
     protected override void OnRender(DrawingContext d)
     {
         double w = ActualWidth, h = ActualHeight, m = _open.X;
         if (w < 1) return;
+        var u = double.IsNaN(_unfolds) ? 1 : (Voice.Now - _unfolds) / 0.8;
+        if (u < 0) return;
+        if (u < 1)
+        {
+            var half = Line.Mix(h / 2, w / 2, Motion.Ease.GetSplineProgress(u));
+            d.PushClip(new RectangleGeometry(new Rect(w / 2 - half, 0, half * 2, h), h / 2, h / 2));
+            d.PushOpacity(Math.Min(1, u / 0.18));
+        }
         d.DrawRoundedRectangle(Fill, null, new Rect(0, 0, w, h), h / 2, h / 2);
         if (IsKeyboardFocused && InputByKeys) d.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(0x1F, 0xA3, 0x5B)), 3), new Rect(1.5, 1.5, w - 3, h - 3), h / 2 - 1.5, h / 2 - 1.5);
         var from = w / 2 - 39; // at rest, a short line in the middle
         // from the side where reading starts
         double At(double x) => Lang.En ? x : w - x;
+        // the wave is drawn from the side where reading begins
+        var wave = double.IsNaN(_unfolds) ? 1 : 1 - Math.Pow(1 - Math.Clamp((Voice.Now - _unfolds - 0.35) / 0.9, 0, 1), 3);
+        if (wave < 1) d.PushClip(new RectangleGeometry(new Rect(Lang.En ? from - 6 : from + 84 - 90 * wave, 0, 90 * wave, h)));
         Line.Draw(d, 1, At(Line.Mix(from + 78, w - 26, m)), At(Line.Mix(from, 62, m)), h / 2, h * 0.34, Line.Mix(3.5, 7, m), 3.5, _state == TalkState.Idle ? null : Voice, 0.55 * (1 - m));
+        if (wave < 1) d.Pop();
         Line.Stop(d, At(36), h / 2, 18, m * 2 - 1);
+        if (u < 1) { d.Pop(); d.Pop(); }
     }
 
     private static bool InputByKeys => System.Windows.Input.InputManager.Current.MostRecentInputDevice is System.Windows.Input.KeyboardDevice;

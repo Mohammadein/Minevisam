@@ -23,7 +23,8 @@ internal interface ITalk
 /// <summary>What is drawn in the floating button: a microphone, opening into the voice.</summary>
 public sealed class BubbleFace : FrameworkElement
 {
-    internal double Open, Shown = 1;
+    internal double Open, Shown = 1, Gear;
+    internal Pose Pose = Act.Still;
     internal Voice? Voice;
 
     public BubbleFace() => (FlowDirection, IsHitTestVisible) = (FlowDirection.LeftToRight, false);
@@ -33,12 +34,13 @@ public sealed class BubbleFace : FrameworkElement
         if (Shown <= 0) return;
         double w = ActualWidth, h = ActualHeight, a = w - 44;
         d.PushOpacity(Shown);
-        // the microphone goes, and the line grows out of its place
+        // the microphone becomes the line, which grows out of its place
         double m = Math.Clamp(Open, 0, 1), c = w - 22;
-        d.PushOpacity(Math.Min(1, m * 2));
-        Line.Draw(d, 1, Line.Mix(c, Math.Min(a, 17), m), Line.Mix(c, Math.Max(a, 17), m), h / 2, 14, 4, 3, Voice);
+        double end = Line.Mix(c, Math.Min(a, 17), m), start = Line.Mix(c, Math.Max(a, 17), m);
+        d.PushOpacity(Act.Smooth((m - 0.5) / 0.35));
+        Line.Draw(d, 1, end, start, h / 2, 14, 4, 3, Voice);
         d.Pop();
-        Line.Mic(d, c, h / 2, 1 - 0.4 * m, 1 - m * 2.2);
+        if (m > 0.001) Line.Melt(d, c, h / 2, start, end, m); else Line.Mic(d, c, h / 2, 1, 1, Pose, Gear);
         Line.Stop(d, w - 23, h / 2, 12, Open * 2 - 1);
         d.Pop();
     }
@@ -57,7 +59,7 @@ public partial class Bubble : Window, ITalk
     public event Action<double, double>? Moved;
 
     private readonly Voice _voice;
-    private readonly Spring _open = new(0, 260, 27), _wide = new(Round, 320, 31), _saying = new(0, 300, 34), _touched = new(0, 300, 34);
+    private readonly Spring _gear = new(0, 240, 22), _open = new(0, 170, 24), _wide = new(Round, 320, 31), _saying = new(0, 300, 34), _touched = new(0, 300, 34);
     private readonly Frames _frames;
     private bool _recording, _wanted;
     private Native.POINT _from;
@@ -66,7 +68,17 @@ public partial class Bubble : Window, ITalk
     private DispatcherTimer? _note;
     private readonly DispatcherTimer _hold = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private bool _brief, _english;
-    private string IdleName => _translates ? Lang.T("نوشتن ترجمهٔ حرف‌هات. برای عوض کردن زبان نگهش دار.", "Write the translation of what you say. Hold to switch the speech language.") : Lang.T("نوشتن با صدا. برای عوض کردن زبان نگهش دار.", "Write by voice. Hold to switch the speech language.");
+    private string IdleName => (_translates ? Lang.T("نوشتن ترجمهٔ حرف‌هات.", "Write the translation of what you say.") : Lang.T("نوشتن با صدا.", "Write by voice.")) + (HasMenu ? Lang.T(" برای منو نگهش دار.", " Hold for the menu.") : "");
+
+    /// <summary>Holding it opens a menu; without one it is a click like any other.</summary>
+    public bool HasMenu { get; set { field = value; if (_note == null && !_recording) AutomationProperties.SetName(this, IdleName); } } = true;
+
+    // what the microphone does by itself: first after 30 seconds without a touch
+    private readonly Performer _performer;
+    /// <summary>It does.</summary>
+    public bool Greets { get; set { if (field == value) return; field = value; Rest(true); } }
+    private bool Alone => IsVisible && !_recording && _note == null && _menu == null && _list == null;
+    private void Rest(bool anew = false) { if (Greets && Alone) _performer.Rest(anew); else _performer.Stop(); }
 
     /// <summary>English is spoken.</summary>
     public bool English { set { _english = value; _frames.Wake(); } }
@@ -90,6 +102,7 @@ public partial class Bubble : Window, ITalk
         _voice = voice;
         InitializeComponent();
         _frames = new Frames(Step);
+        _performer = new Performer(30, 20, 45, () => _frames.Wake(), () => Alone && !_down && !Pill.IsMouseOver);
         AutomationProperties.SetName(this, IdleName);
         _hold.Tick += (_, _) => Hold();
         Pill.MouseLeftButtonDown += Down;
@@ -97,7 +110,7 @@ public partial class Bubble : Window, ITalk
         Pill.MouseLeave += (_, _) => _frames.Wake();
         Pill.MouseMove += Drag;
         Pill.MouseLeftButtonUp += Up;
-        Pill.MouseRightButtonUp += (_, _) => MenuAsked?.Invoke();
+        Pill.MouseRightButtonUp += (_, _) => { _menu?.Leave(); _list?.Leave(); MenuAsked?.Invoke(); };
     }
 
     protected override void OnSourceInitialized(EventArgs e)
@@ -131,17 +144,21 @@ public partial class Bubble : Window, ITalk
 
     private void Down(object s, MouseButtonEventArgs e)
     {
+        // with the menu open, a click on the wheel closes it, and is not the start of a recording
+        if (_menu != null || _list != null || Voice.Now - _left < 0.3) { _menu?.Leave(); _list?.Leave(); return; }
+        Rest(true);
         Native.GetCursorPos(out _from);
         _at = new Point(Left, Top);
         (_down, _dragged) = (true, false);
         Pill.CaptureMouse();
-        _hold.Start();
+        if (HasMenu) _hold.Start();
     }
 
     private void Drag(object s, MouseEventArgs e)
     {
         if (!_down) return;
         Native.GetCursorPos(out var p);
+        if (_menu != null) { _menu.Slide(p); return; }
         var dpi = VisualTreeHelper.GetDpi(this);
         double dx = (p.X - _from.X) / dpi.DpiScaleX, dy = (p.Y - _from.Y) / dpi.DpiScaleY;
         if (!_dragged && Math.Abs(dx) + Math.Abs(dy) < 6) return;
@@ -154,10 +171,52 @@ public partial class Bubble : Window, ITalk
     {
         _hold.Stop();
         if (!_down || _recording) return;
-        _down = false;
-        Pill.ReleaseMouseCapture();
+        EndNote();
         Held?.Invoke();
     }
+
+    // ------------------------------------------------------------------ the menu around it, and the list beside it
+
+    private Ring? _menu;
+    private PhraseList? _list;
+    private double _left;
+
+    /// <summary>The middle of the button, and what its screen has around it, in WPF units.</summary>
+    private (Point Middle, Rect Room) Around()
+    {
+        var middle = new Point(Left + Width / 2 + Shift.X * Size.ScaleX, Top + Height / 2);
+        var p = Pill.PointToScreen(new Point(Pill.ActualWidth / 2, Pill.ActualHeight / 2));
+        var a = System.Windows.Forms.Screen.FromPoint(new System.Drawing.Point((int)p.X, (int)p.Y)).WorkingArea;
+        var dpi = VisualTreeHelper.GetDpi(this);
+        return (middle, new Rect((a.Left - p.X) / dpi.DpiScaleX, (a.Top - p.Y) / dpi.DpiScaleY, a.Width / dpi.DpiScaleX, a.Height / dpi.DpiScaleY));
+    }
+
+    /// <summary>The menu opens; the mouse that holds the button may slide to one of its parts.</summary>
+    internal void Open(IReadOnlyList<Ring.Entry> all)
+    {
+        if (all.Count == 0) return;
+        _menu?.Leave();
+        var (middle, room) = Around();
+        _menu = new Ring(middle, Size.ScaleX, room, all, _down);
+        _menu.Gone += () => { (_menu, _left) = (null, Voice.Now); Rest(); _frames.Wake(); };
+        Rest();
+        _frames.Wake();
+    }
+
+    /// <summary>One of these texts is to be chosen.</summary>
+    internal void List(IReadOnlyList<string> all, Action<string> act)
+    {
+        _list?.Leave();
+        var (middle, room) = Around();
+        _list = new PhraseList(middle, (Round / 2 + 8) * Size.ScaleX, room, all, act);
+        _list.Gone += () => { (_list, _left) = (null, Voice.Now); Rest(); _frames.Wake(); };
+        Rest();
+        _frames.Wake();
+    }
+
+    /// <summary>Tests.</summary>
+    internal (Ring?, PhraseList?) Beside => (_menu, _list);
+    internal void Perform(Act a) => _performer.Play(a);
 
     /// <summary>Tells for a moment what holding did; a click records already.</summary>
     public void Say(string text)
@@ -172,6 +231,7 @@ public partial class Bubble : Window, ITalk
         if (!_down) return;
         _down = false;
         Pill.ReleaseMouseCapture();
+        if (_menu != null) { _menu.Lift(); return; }
         if (_dragged) Moved?.Invoke(Left + Width / 2, Top + Height / 2);
         else if (_note != null && !_brief) EndNote();
         else { EndNote(); Clicked?.Invoke(); }
@@ -201,16 +261,18 @@ public partial class Bubble : Window, ITalk
         if (on && !IsVisible)
         {
             Show();
+            Rest(true);
             BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(140)));
             Dispatcher.BeginInvoke(Box, DispatcherPriority.Loaded);
         }
-        else if (!on && IsVisible && !_down && _open.X < 0.01 && _saying.X < 0.01) { Hide(); _box = Rect.Empty; }
+        else if (!on && IsVisible && !_down && _open.X < 0.01 && _saying.X < 0.01) { _menu?.Leave(); _list?.Leave(); Hide(); _box = Rect.Empty; _performer.Stop(); }
     }
 
     public void Recording(bool on)
     {
         _recording = on;
-        if (on) { _note?.Stop(); _note = null; }
+        if (on) { _note?.Stop(); _note = null; _menu?.Leave(); _list?.Leave(); }
+        Rest(true);
         AutomationProperties.SetName(this, on ? Lang.T("تموم شد، بنویس", "Done, write it") : IdleName);
         Refresh();
         _frames.Wake();
@@ -232,6 +294,7 @@ public partial class Bubble : Window, ITalk
         _note = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
         _note.Tick += (_, _) => EndNote();
         _note.Start();
+        Rest();
         Refresh();
         _frames.Wake();
     }
@@ -242,6 +305,7 @@ public partial class Bubble : Window, ITalk
         _note?.Stop();
         _note = null;
         AutomationProperties.SetName(this, IdleName);
+        Rest();
         _frames.Wake();
     }
 
@@ -249,17 +313,17 @@ public partial class Bubble : Window, ITalk
     {
         var note = _note != null;
         var width = note ? Math.Min((Width - 30) / Size.ScaleX, Words.DesiredSize.Width + 34) : _recording ? 138 : Round;
-        var moving = _open.Step(_recording ? 1 : 0, dt) | _wide.Step(width, dt) | _saying.Step(note ? 1 : 0, dt) | _touched.Step(_down || Pill.IsMouseOver ? 1 : 0, dt);
+        var moving = _gear.Step(_menu != null || _list != null ? 1 : 0, dt) | _open.Step(_recording ? 1 : 0, dt) | _wide.Step(width, dt) | _saying.Step(note ? 1 : 0, dt) | _touched.Step(_down || Pill.IsMouseOver ? 1 : 0, dt);
         Pill.Width = _wide.X;
         // it widens from its centre, but not out of the screen
         double half = (_wide.X / 2 + 6) * Size.ScaleX, centre = Left + Width / 2, l = SystemParameters.VirtualScreenLeft, r = l + SystemParameters.VirtualScreenWidth;
         Shift.X = _wide.X <= Round + 1 || centre < l || centre > r ? 0 : (Math.Max(0, l + half - centre) + Math.Min(0, r - half - centre)) / Size.ScaleX;
         Words.Opacity = Math.Clamp(_saying.X, 0, 1);
         // see-through only while nothing happens; the microphone stays clear on any background
-        Disc.Opacity = Line.Mix(_opacity, 1, Math.Clamp(Math.Max(Math.Max(_open.X, _saying.X), _touched.X), 0, 1));
+        Disc.Opacity = Line.Mix(_opacity, 1, Math.Clamp(Math.Max(Math.Max(_open.X, _saying.X), Math.Max(_touched.X, _gear.X)), 0, 1));
         Pill.Opacity = Line.Mix(Disc.Opacity, 1, 0.6);
         MarkAt.X = Shift.X + _wide.X / 2 - Round / 2;
-        (Face.Open, Face.Shown, Face.Voice) = (_open.X, 1 - Words.Opacity, _recording ? _voice : null);
+        (Face.Open, Face.Shown, Face.Voice, Face.Pose, Face.Gear) = (_open.X, 1 - Words.Opacity, _recording ? _voice : null, _performer.Pose, _gear.X);
         Face.InvalidateVisual();
         Mark.Opacity = _translates ? Face.Shown : 0;
         MarkText.Text = _english ? "EN→FA" : "FA→EN";

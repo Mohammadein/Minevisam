@@ -23,6 +23,14 @@ public sealed class Settings
     public double Scale { get; set; } = 1;                 // of the button
     public double Opacity { get; set; } = 0.5;           // while nothing happens
     public bool Translate { get; set; }                    // the button writes in the other language
+    // the menu around the button: what is off is not there, and with nothing on there is no menu
+    public bool MenuCopy { get; set; } = true;
+    public bool MenuPhrases { get; set; } = true;
+    public bool MenuLanguage { get; set; } = true;
+    public bool MenuTranslate { get; set; } = true;
+    public bool MenuShare { get; set; } = true;
+    public List<string> Phrases { get; set; } = [];        // that the user says a lot; "" is a free place
+    public bool Greets { get; set; } = true;               // the microphone does something by itself now and then
     public List<string> HiddenApps { get; set; } = [];     // process names
     public string Shortcut { get; set; } = "Ctrl+Shift+Space";
     public int StopAfterSilence { get; set; } = 30;        // seconds; 0: never
@@ -30,6 +38,19 @@ public sealed class Settings
     public double? Y { get; set; }
     public bool Welcomed { get; set; }
     public int Since { get; set; }                         // the version (24: 2.4) whose defaults it has
+
+    public const int MostPhrases = 5;
+    /// <summary>Always so many, free ones too.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string[] AllPhrases
+    {
+        get => [.. (Phrases ?? []).Concat(Enumerable.Repeat("", MostPhrases)).Take(MostPhrases).Select(p => p ?? "")];
+        set => Phrases = [.. value];
+    }
+
+    /// <summary>There is something in the menu of the button.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public bool Menu => MenuCopy || MenuPhrases || MenuLanguage || MenuTranslate || MenuShare;
 
     public string Model => Accurate && Language == "fa" ? "fa" : "en-fa";
 

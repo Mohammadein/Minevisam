@@ -2,15 +2,16 @@
         Title="{x:Static app:App.Name}" Width="522" SizeToContent="Height" WindowStartupLocation="CenterScreen" Icon="pack://application:,,,/Assets/minevisam.ico">
   <Window.Resources>
     <Style x:Key="Row" TargetType="Button">
-      <Setter Property="MinHeight" Value="52"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="MinHeight" Value="50"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="B" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Background="Transparent">
-          <DockPanel>
+        <Grid x:Name="B" Background="Transparent">
+          <Rectangle x:Name="Line" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Rule}"/>
+          <DockPanel x:Name="Body" Margin="0,1,0,0">
             <Path x:Name="Go" DockPanel.Dock="Right" Width="20" Height="20" Data="M8,4.5 L13.4,10 L8,15.500 M20,20" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="15" Foreground="{DynamicResource Mut}" Margin="12,0" VerticalAlignment="Center"/>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
-        </Border>
+        </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
         </ControlTemplate.Triggers>
@@ -18,22 +19,24 @@
     </Style>
     <Style x:Key="KeyRow" TargetType="Button" BasedOn="{StaticResource Row}">
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-        <Border x:Name="B" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Background="Transparent">
-          <DockPanel>
+        <Grid x:Name="B" Background="Transparent">
+          <Rectangle x:Name="Line" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Rule}"/>
+          <DockPanel x:Name="Body" Margin="0,1,0,0">
             <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Rule}" BorderThickness="1" CornerRadius="8" Padding="12,3" VerticalAlignment="Center">
               <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="14"/>
             </Border>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
-        </Border>
+        </Grid>
         <ControlTemplate.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger></ControlTemplate.Triggers>
       </ControlTemplate></Setter.Value></Setter>
     </Style>
     <Style TargetType="CheckBox">
-      <Setter Property="MinHeight" Value="52"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
+      <Setter Property="MinHeight" Value="50"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="CheckBox">
-        <Border x:Name="B" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Background="Transparent">
-          <DockPanel>
+        <Grid x:Name="B" Background="Transparent">
+          <Rectangle x:Name="Line" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Rule}"/>
+          <DockPanel x:Name="Body" Margin="0,1,0,0">
             <Grid DockPanel.Dock="Right" Width="48" Height="28" VerticalAlignment="Center">
               <Border CornerRadius="14" Background="{DynamicResource Off}"/>
               <Border x:Name="Track" CornerRadius="14" Background="{StaticResource On}" Opacity="0"/>
@@ -41,7 +44,7 @@
             </Grid>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
-        </Border>
+        </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsChecked" Value="True">
             <Trigger.EnterActions><BeginStoryboard><Storyboard>
@@ -60,12 +63,13 @@
     <Style x:Key="Choice" TargetType="RadioButton">
       <Setter Property="MinHeight" Value="56"/><Setter Property="FontSize" Value="17"/><Setter Property="Cursor" Value="Hand"/><Setter Property="FocusVisualStyle" Value="{StaticResource Ring}"/><Setter Property="Foreground" Value="{DynamicResource Fg}"/>
       <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="RadioButton">
-        <Border x:Name="B" BorderBrush="{DynamicResource Rule}" BorderThickness="0,1,0,0" Background="Transparent">
-          <DockPanel>
+        <Grid x:Name="B" Background="Transparent">
+          <Rectangle x:Name="Line" Height="1" VerticalAlignment="Top" Fill="{DynamicResource Rule}"/>
+          <DockPanel x:Name="Body" Margin="0,1,0,0">
             <Ellipse x:Name="Dot" DockPanel.Dock="Right" Width="24" Height="24" Stroke="{DynamicResource Off}" StrokeThickness="2" VerticalAlignment="Center"/>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
-        </Border>
+        </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="IsChecked" Value="True"><Setter TargetName="Dot" Property="Stroke" Value="{StaticResource On}"/><Setter TargetName="Dot" Property="StrokeThickness" Value="7"/></Trigger>
           <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="B" Property="Background" Value="{DynamicResource Hover}"/></Trigger>
@@ -90,27 +94,38 @@
   </Window.Resources>
   <Grid ClipToBounds="True">
     <ScrollViewer x:Name="Home" VerticalScrollBarVisibility="Auto" Focusable="False">
-      <StackPanel Margin="24,10,24,18">
-        <TextBlock x:Name="Said" FontSize="25" FontWeight="Light" LineHeight="41" MinHeight="84" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-        <StackPanel x:Name="Under"/>
-        <WrapPanel x:Name="Tools" Visibility="Hidden" Margin="0,8,0,0">
-        <Button x:Name="Copy" Style="{StaticResource Outlined}" Margin="0,0,8,0">
-          <StackPanel Orientation="Horizontal">
-            <Path x:Name="CopyIcon" FlowDirection="LeftToRight" Width="20" Height="20" Stroke="{DynamicResource Fg}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,8,0"/>
-            <TextBlock x:Name="CopyText" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+      <StackPanel x:Name="HomeRows" Margin="24,10,24,18">
+        <Grid>
+          <StackPanel>
+            <TextBlock x:Name="Said" FontSize="25" FontWeight="Light" LineHeight="41" MinHeight="84" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <StackPanel x:Name="Under"/>
+            <WrapPanel x:Name="Tools" Visibility="Hidden" Margin="0,8,0,0">
+              <Button x:Name="Copy" Style="{StaticResource Outlined}" Margin="0,0,8,0">
+                <StackPanel Orientation="Horizontal">
+                  <Path x:Name="CopyIcon" FlowDirection="LeftToRight" Width="20" Height="20" Stroke="{DynamicResource Fg}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                  <TextBlock x:Name="CopyText" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite"/>
+                </StackPanel>
+              </Button>
+            </WrapPanel>
           </StackPanel>
-        </Button>
-        </WrapPanel>
-        <ui:TalkButton x:Name="Talk" Height="64" Margin="0,14,0,16" Fill="{DynamicResource Pill}"/>
+          <!-- until something is said -->
+          <Grid x:Name="Front">
+            <ui:Headline x:Name="Head" Ink="{DynamicResource Fg}" VerticalAlignment="Top" Margin="0,4,0,0"/>
+            <ui:Buddy x:Name="Mic" Width="72" Height="72" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,2,0" Fill="{DynamicResource Pill}"/>
+          </Grid>
+        </Grid>
+        <ui:TalkButton x:Name="Talk" Height="64" Margin="0,14,0,8" Fill="{DynamicResource Pill}"/>
+        <TextBlock x:Name="Tip" Text="{ui:T 'بزن روش و حرف بزن', 'Click it and speak'}" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource Mut}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
         <Button x:Name="Lang" Style="{StaticResource Row}" Content="{ui:T 'زبان گفتار', 'Speech language'}"/>
         <CheckBox x:Name="English" Content="{ui:T 'کلمه‌های انگلیسی وسط فارسی', 'English words inside Persian'}"/>
-        <TextBlock x:Name="EnglishNote" Text="{ui:T 'روشن: برنامه رو update کن&#10;خاموش: برنامه رو آپدیت کن', 'On: برنامه رو update کن&#10;Off: برنامه رو آپدیت کن'}" FontSize="14" LineHeight="23" Foreground="{DynamicResource Mut}" Margin="0,0,0,12"/>
+        <TextBlock x:Name="EnglishNote" Text="{ui:T 'روشن: برنامه رو update کن&#10;خاموش: برنامه رو آپدیت کن', 'On: ⁧برنامه رو update کن⁩&#10;Off: ⁧برنامه رو آپدیت کن⁩'}" FontSize="14" LineHeight="23" Foreground="{DynamicResource Mut}" Margin="0,0,0,12"/>
         <Button x:Name="WordsRow" Style="{StaticResource Row}" Content="{ui:T 'کلمه‌های من', 'My words'}"/>
         <Button x:Name="Keys" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر', 'Shortcut'}"/>
         <Button x:Name="FromSound" Style="{StaticResource Row}" Content="{ui:T 'صدا و فایل به متن', 'Sound and files to text'}"/>
         <Button x:Name="Before" Style="{StaticResource Row}" Content="{ui:T 'سابقهٔ گفته‌ها', 'What I said'}"/>
+        <Button x:Name="HelpRow" Style="{StaticResource Row}" Content="{ui:T 'راهنما', 'Help'}"/>
         <Button x:Name="More" Style="{StaticResource Row}" Content="{ui:T 'تنظیمات', 'Settings'}"/>
-        <DockPanel Margin="0,14,0,0">
+        <DockPanel x:Name="Promise" Margin="0,14,0,0">
           <Path FlowDirection="LeftToRight" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,2,10,0" VerticalAlignment="Top" Data="M6.2,8.7 h7.6 a2,2 0 0 1 2,2 v4.400 a2,2 0 0 1 -2,2 h-7.600 a2,2 0 0 1 -2,-2 v-4.400 a2,2 0 0 1 2,-2 z M6.700,8.700 V6.500 a3.300,3.300 0 0 1 6.600,0 v2.200" Stroke="{DynamicResource Mut}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           <TextBlock FontSize="14" LineHeight="23" TextWrapping="Wrap" Foreground="{DynamicResource Mut}" Text="{ui:T 'این نرم‌افزار بدون اینترنت کار می‌کنه و تمام پردازش‌ها روی کامپیوتر خودت انجام می‌شه و صدات به هیچ جا فرستاده نمی‌شه.', 'This app works without the internet. All processing happens on your own computer, and your voice is never sent anywhere.'}"/>
         </DockPanel>

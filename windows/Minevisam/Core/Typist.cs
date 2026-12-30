@@ -111,7 +111,7 @@ public sealed class Typist : IDisposable
     }
 
     /// <summary>With Ctrl or Alt down (the shortcut that started this) letters would be commands.</summary>
-    private static bool WaitForModifiers()
+    internal static bool WaitForModifiers()
     {
         for (var i = 0; i < 60; i++)
         {
@@ -132,7 +132,18 @@ public sealed class Typist : IDisposable
     private const uint KEYUP = 2, UNICODE = 4;
     private const ushort VK_BACK = 8, VK_RETURN = 0x0D, VK_SHIFT = 0x10;
 
-    private void Send(int back, string text)
+    private void Send(int back, string text) => Send(_target, back, text);
+
+    /// <summary>A key, with another one held down before it: Ctrl and A, for one.</summary>
+    internal static void Press(params ushort[] keys)
+    {
+        INPUT Key(ushort k, uint flags) => new() { Type = 1, Ki = new KEYBDINPUT { Vk = k, Flags = flags } };
+        INPUT[] all = [.. keys.Select(k => Key(k, 0)), .. keys.Reverse().Select(k => Key(k, KEYUP))];
+        SendInput((uint)all.Length, all, Marshal.SizeOf<INPUT>());
+    }
+
+    /// <summary>Types into this window, as long as it is in front.</summary>
+    internal static void Send(IntPtr target, int back, string text)
     {
         var keys = new List<INPUT>((back + text.Length) * 2);
         void Key(ushort vk, ushort scan, uint flags)
@@ -152,7 +163,7 @@ public sealed class Typist : IDisposable
         // small portions: some apps lose keys when hundreds arrive at once
         for (var i = 0; i < keys.Count; i += 40)
         {
-            if (Native.GetForegroundWindow() != _target) return;
+            if (Native.GetForegroundWindow() != target) return;
             var part = keys.GetRange(i, Math.Min(40, keys.Count - i)).ToArray();
             SendInput((uint)part.Length, part, Marshal.SizeOf<INPUT>());
             if (i + 40 < keys.Count) Thread.Sleep(4);

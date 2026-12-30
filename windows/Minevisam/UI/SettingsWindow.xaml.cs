@@ -18,8 +18,6 @@ public partial class SettingsWindow : AppWindow, ITalk
     private static (string Code, string Name)[] Languages => [("fa", T("فارسی", "Persian")), ("en", T("انگلیسی", "English"))];
     /// <summary>Each in its own language, for whoever cannot read the other.</summary>
     private static readonly (string Code, string Name)[] AppLanguages = [("fa", "فارسی"), ("en", "English")];
-    private static string Hint => T("یه جمله بگو تا همین‌جا بنویسمش.", "Say a sentence and it is written right here.");
-
     private readonly Settings _s;
     private readonly Action _changed;
     private List<Word> _words;
@@ -44,7 +42,8 @@ public partial class SettingsWindow : AppWindow, ITalk
         _translate = translate;
         English.IsChecked = s.English;
         Fit();
-        Put(Hint, "Mut");
+        Idle();
+        Loaded += (_, _) => Arrive();
 
         English.Click += (_, _) => { s.English = English.IsChecked == true; Save(); };
         this.Lang.Click += (_, _) => Ask(T("به چه زبانی حرف می‌زنی؟", "Which language do you speak?"), Languages.Select(l => l.Name).ToArray(), Array.FindIndex(Languages, l => l.Code == s.Language), i =>
@@ -62,6 +61,7 @@ public partial class SettingsWindow : AppWindow, ITalk
         More.Click += (_, _) => ShowMore(true);
         FromSound.Click += (_, _) => Open(Page.Sound);
         Before.Click += (_, _) => Open(Page.History);
+        HelpRow.Click += (_, _) => Open(Page.Help);
         MoreBack.Click += (_, _) => GoBack();
         Copy.Click += (_, _) =>
         {
@@ -103,6 +103,7 @@ public partial class SettingsWindow : AppWindow, ITalk
     /// <summary>Brings the values up to date.</summary>
     internal void Fit()
     {
+        Mic.Greets = _s.Greets;
         this.Lang.Tag = Languages.FirstOrDefault(l => l.Code == _s.Language, Languages[0]).Name;
         Keys.Tag = KeyName(_s.Shortcut);
         WordsRow.Tag = En ? _words.Count.ToString() : string.Concat(_words.Count.ToString().Select(c => (char)(c - '0' + '۰')));
@@ -128,7 +129,8 @@ public partial class SettingsWindow : AppWindow, ITalk
         Below(Under, null);
         _translateIt.Visibility = Visibility.Visible;
         if (on) { _text = ""; Put("", "Fg"); Said.Inlines.Add(Caret()); }
-        else Put(_text.Length > 0 ? _text : Hint, _text.Length > 0 ? "Fg" : "Mut");
+        else Idle();
+        Tip.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 0 : 1, Ms(180)));
     }
 
     public void Finishing() => Talk.State = TalkState.Finishing;
@@ -151,7 +153,7 @@ public partial class SettingsWindow : AppWindow, ITalk
         Put(text, "Mut");
         _note?.Stop();
         _note = new DispatcherTimer { Interval = TimeSpan.FromSeconds(seconds) };
-        _note.Tick += (_, _) => { _note.Stop(); Put(_text.Length > 0 ? _text : Hint, _text.Length > 0 ? "Fg" : "Mut"); };
+        _note.Tick += (_, _) => { _note.Stop(); Idle(); };
         _note.Start();
     }
 
@@ -159,10 +161,55 @@ public partial class SettingsWindow : AppWindow, ITalk
 
     private void Put(string t, string color)
     {
+        Front.Visibility = Visibility.Collapsed;
         Said.Inlines.Clear();
         Said.Inlines.Add(new Run(t));
         Said.SetResourceReference(ForegroundProperty, color);
         Said.FlowDirection = IsPersian(t) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+    }
+
+    /// <summary>What was said; or the headline and the microphone, when nothing was.</summary>
+    private void Idle()
+    {
+        Put(_text, "Fg");
+        Front.Visibility = Seen(_text.Length == 0);
+    }
+
+    /// <summary>The first look: what is on the page comes as if it were written (web-app/MOTION.md).</summary>
+    private void Arrive()
+    {
+        if (Line.Calm || !Home.IsVisible) return;
+        Head.Write();
+        Talk.Unfold(Headline.Written);
+        Mic.Arrive(Headline.Written);
+        Motion.Come(Tip, OpacityProperty, 0, 1, Headline.Written + 0.5, 0.5, Motion.Out);
+        Come(HomeRows.Children.OfType<FrameworkElement>().SkipWhile(x => x != this.Lang), 0.35, 0.9, 0.05, 0.6);
+    }
+
+    private static readonly double[] Steps = [0.05, 0.09, 0.13, 0.16, 0.19, 0.21, 0.23, 0.24];
+
+    /// <summary>Row by row: its line is drawn from where reading begins, and what is on it slides into its place.</summary>
+    private static void Come(IEnumerable<FrameworkElement> rows, double after, double line, double then, double time)
+    {
+        if (Line.Calm) return;
+        var i = 0;
+        foreach (var r in rows.Where(r => r.Visibility == Visibility.Visible))
+        {
+            var d = after + Steps[Math.Min(i++, Steps.Length - 1)];
+            FrameworkElement body = r;
+            (r as Control)?.ApplyTemplate();
+            if (r is Control { Template: { } look } c && look.FindName("Line", c) is FrameworkElement rule)
+            {
+                body = (FrameworkElement)look.FindName("Body", c);
+                var s = new ScaleTransform();
+                rule.RenderTransform = s;
+                Motion.Come(s, ScaleTransform.ScaleXProperty, 0, 1, d, line, Motion.Out);
+            }
+            var x = new TranslateTransform();
+            body.RenderTransform = x;
+            Motion.Come(x, TranslateTransform.XProperty, -18, 0, d + then, time, Motion.Out);
+            Motion.Come(body, OpacityProperty, 0, 1, d + then, time, Motion.Out);
+        }
     }
 
     private static InlineUIContainer Caret()
@@ -271,6 +318,7 @@ public partial class SettingsWindow : AppWindow, ITalk
         SizeToContent = SizeToContent.Manual;
         (from.Visibility, to.Visibility) = (Visibility.Collapsed, Visibility.Visible);
         if (!Line.Calm) to.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, Ms(220)));
+        if (to == MorePage) Come(Rows.Children.OfType<FrameworkElement>(), 0, 0.5, 0, 0.38);
     }
 
     internal void ShowWords(bool on)

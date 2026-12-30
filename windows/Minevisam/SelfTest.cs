@@ -34,12 +34,16 @@ internal sealed class SelfTest(App app, string wav, string folder)
         }
         var s = Core.Settings.Load();
         s.Words = "figma = فیگما\nGitHub = گیت‌هاب";
+        s.AllPhrases = ["سلام، چطوری؟ خوبی؟", "The meeting is at ten tomorrow.", "", "", ""];
         var bubble = app.Windows.OfType<UI.Bubble>().First();
         bubble.Left = -5000;
         UI.Theme.Apply(false);
         var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
+        foreach (var ms in new[] { 300, 700, 1200, 1900, 2150, 2500 }) After(ms, () => Picture(w, $"home-arrives-{ms}.png"));
         var about = Hidden(new UI.AboutWindow());
-        void Pictures(string theme, Action then) => After(700, () =>
+        Strips();
+        Rings(bubble);
+        void Pictures(string theme, Action then) => After(theme == "light" ? 3700 : 700, () =>
         {
             Picture(w, $"home-{theme}.png");
             Picture(about, $"about-{theme}.png");
@@ -63,7 +67,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
                     After(2200, () => { Picture(w, "home-language-dark.png"); w.CloseSheet(); w.ShowWords(true); });
                     After(2900, () => { Picture(w, "words-dark.png"); w.ShowWords(false); w.ShowMore(true); bubble.English = true; bubble.Say("English"); });
                     After(3700, () => { Picture(w, "settings-dark.png"); Picture(bubble, "button-switched.png"); Pages(w, "dark"); });
-                    After(16000, () =>
+                    After(18500, () =>
                     {
                         Picture(bubble, "button-english.png");
                         bubble.Translates = true;
@@ -76,9 +80,9 @@ internal sealed class SelfTest(App app, string wav, string folder)
                         var a = Hidden(new UI.AboutWindow());
                         e.Text("The meeting is at ten tomorrow.", "");
                         e.Recording(false);
-                        After(600, () => { Picture(e, "home-english.png"); Picture(a, "about-english.png"); e.ShowMore(true); });
-                        After(1300, () => { Picture(e, "settings-english.png"); Pages(e, "english"); });
-                        After(14000, app.Shutdown);
+                        After(3600, () => { Picture(e, "home-english.png"); Picture(a, "about-english.png"); e.ShowMore(true); });
+                        After(4300, () => { Picture(e, "settings-english.png"); Pages(e, "english"); });
+                        After(19000, app.Shutdown);
                     });
                 };
                 app.Toggle();
@@ -96,6 +100,52 @@ internal sealed class SelfTest(App app, string wav, string folder)
         After(120000, () => app.Shutdown(3));
     }
 
+    /// <summary>Every act of the microphone, and its changes of shape, moment by moment.</summary>
+    private void Strips()
+    {
+        void Strip(string name, int rows, int wide, Action<DrawingContext, int, double> draw)
+        {
+            var v = new DrawingVisual();
+            using (var d = v.RenderOpen())
+                for (var y = 0; y < rows; y++)
+                    for (var i = 0; i < 12; i++)
+                    {
+                        d.PushTransform(new MatrixTransform(2, 0, 0, 2, 24 + i * wide * 2, 48 + y * 96));
+                        draw(d, y, i / 11.0);
+                        d.Pop();
+                    }
+            var b = new RenderTargetBitmap(12 * wide * 2, rows * 96, 96, 96, PixelFormats.Pbgra32);
+            b.Render(v);
+            var e = new PngBitmapEncoder();
+            e.Frames.Add(BitmapFrame.Create(b));
+            using var f = File.Create(Path.Combine(folder, name));
+            e.Save(f);
+        }
+        var dark = UI.Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12));
+        Strip("acts.png", UI.Act.All.Length, 48, (d, y, t) => { d.DrawEllipse(dark, null, new Point(12, 0), 22, 22); UI.Line.Mic(d, 12, 0, 1, 1, UI.Act.All[y].At(t)); });
+        Strip("shape-wheel.png", 1, 48, (d, _, t) => { d.DrawEllipse(dark, null, new Point(12, 0), 22, 22); UI.Line.Mic(d, 12, 0, 1, 1, UI.Act.Still, t); });
+        Strip("shape-line.png", 1, 110, (d, _, t) => { d.DrawRoundedRectangle(dark, null, new Rect(-10, -22, 104, 44), 22, 22); UI.Line.Melt(d, 72, 0, UI.Line.Mix(72, 77, t), UI.Line.Mix(72, 2, t), t); });
+    }
+
+    /// <summary>The menu around the button, in the middle, at a side and in a corner; and the phrases.</summary>
+    private void Rings(UI.Bubble bubble)
+    {
+        void None() { }
+        UI.Ring.Entry[] all = [new("a", UI.Ring.CopyShape, "", None), new("b", UI.Ring.StarShape, "", None), new("c", "", "EN", None), new("d", UI.Ring.TranslateShape, "", None), new("e", UI.Ring.ShareShape, "", None)];
+        foreach (var (name, room, n) in new[] { ("middle", new Rect(-900, -900, 1800, 946), 5), ("three", new Rect(-900, -900, 1800, 946), 3), ("side", new Rect(-1800, -500, 1830, 1000), 5), ("corner", new Rect(-1800, -900, 1830, 930), 5), ("top", new Rect(-30, -30, 1800, 1000), 5) })
+        {
+            var r = new UI.Ring(new Point(-5000, 300), 1, room, all[..n], false);
+            After(400, () => { Picture(r, $"menu-{name}.png", "#E7EAEE"); r.Leave(); });
+        }
+        var l = new UI.PhraseList(new Point(-5000, 600), 31, new Rect(-900, -900, 1800, 946), ["سلام، چطوری؟ خوبی؟", "چند دقیقه دیگه بهت زنگ می‌زنم.", "آدرس: تهران، خیابان آزادی، نرسیده به میدان، کوچهٔ سوم، پلاک ۱۲، واحد ۴، زنگ دوم", "Thanks, see you tomorrow!", "دمت گرم"], _ => { });
+        After(500, () => { Picture(l, "phrases-list.png", "#E7EAEE"); l.Leave(); });
+        After(900, () => bubble.Open(all));
+        foreach (var ms in new[] { 80, 180, 450 }) After(900 + ms, () => Picture(bubble, $"button-wheel-{ms}.png"));
+        After(1500, () => bubble.Beside.Item1?.Leave());
+        After(2300, () => { Picture(bubble, "button-after-menu.png"); bubble.Perform(UI.Act.Wave); });
+        After(3200, () => Picture(bubble, "button-waves.png"));
+    }
+
     /// <summary>Every page of the settings, one after the other.</summary>
     private void Pages(UI.SettingsWindow w, string name)
     {
@@ -103,7 +153,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         var ms = 0;
         foreach (var p in Enum.GetValues<UI.SettingsWindow.Page>())
         {
-            After(ms += 100, () => w.Open(p));
+            After(ms += 100, () => { if (p == UI.SettingsWindow.Page.Topic) w.Topic("menu"); else w.Open(p); });
             After(ms += 600, () => Picture(w, $"settings-{p}-{name}.png".ToLowerInvariant()));
         }
         // the last page, in its other states
@@ -192,6 +242,25 @@ internal sealed class SelfTest(App app, string wav, string folder)
         Same("style", "nopunct lines marks fa", s.Style);
         s.Language = "en";
         Same("style in English", "nopunct lines marks", s.Style);
+        // the menu of the button: everything on the screen, and nothing on top of another
+        foreach (var n in new[] { 1, 2, 3, 4, 5 })
+        {
+            var bad = 0;
+            foreach (var x in new[] { 30, 60, 100, 960, 1820, 1860, 1890 }) foreach (var y in new[] { 30, 60, 100, 500, 940, 980, 1010 })
+            {
+                var room = new Rect(-x, -y, 1920, 1040);
+                var p = UI.Ring.Places(n, room, false);
+                if (p.Any(q => q.X - 21 < room.Left || q.X + 21 > room.Right || q.Y - 21 < room.Top || q.Y + 21 > room.Bottom)) bad++;
+                if (p.Any(q => ((Vector)q).Length < 60) || p.SelectMany((q, i) => p.Skip(i + 1).Select(o => (q - o).Length)).Any(d => d < 44)) bad++;
+            }
+            Same($"menu of {n}", "0", $"{bad}");
+        }
+        s.AllPhrases = ["a", "", "c", "", ""];
+        Same("phrases", "a||c||", string.Join('|', new Core.Settings { Phrases = [.. s.Phrases, "more"] }.AllPhrases));
+        Same("phrases of an old version", "||||", string.Join('|', new Core.Settings().AllPhrases));
+        Same("same words", "True False", $"{Core.Field.Same("سلام\r\nخوبی؟ ", "سلام\nخوبی؟")} {Core.Field.Same("a b", "a c")}");
+        try { Same("share", "Title", Core.Share.Try("متن", "Title")); } catch (Exception e) { r.AppendLine("WRONG share: " + e); }
+        Same("help", "0", $"{UI.Help.All.Count(h => h.Title.Length == 0 || h.Paragraphs.Length == 0)}");
         // only looks: nothing is paused
         try { var n = 0; Task.Run(() => Core.Hush.Sessions((_, k) => { if (k is < 0 or > 5) throw new InvalidDataException(); n++; })).Wait(); r.AppendLine($"ok media controls answer, {n} players"); }
         catch (Exception e) { r.AppendLine("WRONG media controls: " + e); }

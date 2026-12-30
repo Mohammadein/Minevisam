@@ -13,7 +13,7 @@ namespace Minevisam.UI;
 /// <summary>What is set once: a short list, and behind it a page for each subject. And what was said before.</summary>
 public partial class SettingsWindow
 {
-    internal enum Page { All, Speech, Button, Writing, Apps, History, Text, Sound }
+    internal enum Page { All, Speech, Button, Phrases, Writing, Apps, History, Text, Help, Topic, Sound }
 
     private Page _page;
     private int _most = 30;
@@ -32,6 +32,8 @@ public partial class SettingsWindow
             case Page.Sound: Turn(MorePage, Home); FromSound.Focus(); break;
             case Page.Text: Open(_one != null ? Page.Sound : Page.History); break;
             case Page.Apps: Open(Page.Button); break;
+            case Page.Help: Turn(MorePage, Home); HelpRow.Focus(); break;
+            case Page.Topic: Open(Page.Help); break;
             default: Open(Page.All); break;
         }
     }
@@ -53,6 +55,9 @@ public partial class SettingsWindow
         {
             Page.Speech => T("گفتار", "Speech"),
             Page.Button => T("دکمهٔ شناور", "Floating button"),
+            Page.Phrases => T("عبارت‌های پرکاربرد", "Phrases I use a lot"),
+            Page.Help => T("راهنما", "Help"),
+            Page.Topic => _topic.Title,
             Page.Writing => T("نوشتن", "Writing"),
             Page.Apps => T("توی این برنامه‌ها نباشه", "Hide in these apps"),
             Page.Sound => T("صدا و فایل به متن", "Sound and files to text"),
@@ -66,6 +71,9 @@ public partial class SettingsWindow
             case Page.Speech: Speech(); break;
             case Page.Button: Floating(); break;
             case Page.Writing: Writing(); break;
+            case Page.Phrases: Often(); break;
+            case Page.Help: Topics(); break;
+            case Page.Topic: OneTopic(); break;
             case Page.Apps: Apps(); break;
             case Page.History: Past(); break;
             case Page.Text: Whole(); break;
@@ -122,6 +130,7 @@ public partial class SettingsWindow
         Pick(T("ظاهر", "Appearance"), [("", T("مثل ویندوز", "As Windows")), ("light", T("روشن", "Light")), ("dark", T("تیره", "Dark"))], _s.Theme, v => _s.Theme = v);
         Go(T("گفتار", "Speech"), () => Open(Page.Speech));
         Go(T("دکمهٔ شناور", "Floating button"), () => Open(Page.Button));
+        Go(T("عبارت‌های پرکاربرد", "Phrases I use a lot"), () => Open(Page.Phrases));
         Go(T("نوشتن", "Writing"), () => Open(Page.Writing));
         Flag(T("نگه داشتن سابقهٔ گفته‌ها", "Keep a history of what I say"), _s.History, v =>
         {
@@ -158,6 +167,15 @@ public partial class SettingsWindow
         Pick(T("کی دیده بشه", "When to show it"), [(false, T("موقع نوشتن", "While writing")), (true, T("همیشه", "Always"))], _s.AlwaysShow, v => _s.AlwaysShow = v);
         Pick(T("اندازه", "Size"), [(0.85, T("کوچیک", "Small")), (1.0, T("معمولی", "Normal")), (1.25, T("بزرگ", "Large"))], _s.Scale, v => _s.Scale = v);
         Pick(T("پررنگی دکمه", "Opacity"), [(1.0, T("کامل", "Full")), (0.75, T("یه کم شفاف", "Slightly see-through")), (0.5, T("شفاف", "See-through"))], _s.Opacity, v => _s.Opacity = v);
+        Flag(T("بازیگوشی میکروفون", "Playful microphone"), _s.Greets, v => _s.Greets = v);
+        Note(T("اگه نیم دقیقه نزنی روش، یه کاری می‌کنه: دست تکون می‌ده، خمیازه می‌کشه، می‌رقصه. خرجش خیلی کمه. اگه حواست رو پرت می‌کنه، خاموشش کن.", "When you leave it alone for half a minute, it does something: it waves, yawns or dances. It costs very little. Turn it off if it distracts you."));
+        Flag(T("کپی توی منو", "Copy in the menu"), _s.MenuCopy, v => _s.MenuCopy = v);
+        Flag(T("عبارت‌های پرکاربرد توی منو", "Phrases in the menu"), _s.MenuPhrases, v => _s.MenuPhrases = v);
+        Flag(T("تغییر زبان توی منو", "Language in the menu"), _s.MenuLanguage, v => _s.MenuLanguage = v);
+        Flag(T("ترجمه توی منو", "Translate in the menu"), _s.MenuTranslate, v => _s.MenuTranslate = v);
+        Flag(T("اشتراک‌گذاری توی منو", "Share in the menu"), _s.MenuShare, v => _s.MenuShare = v);
+        Note(T("دکمه رو نگه دار تا این‌ها دورش باز بشن. کپی و ترجمه و اشتراک‌گذاری با متنی کار می‌کنن که همون موقع توی کادر نوشتنه. ستاره هم عبارت‌های پرکاربردته. هر کدوم رو خاموش کنی دیگه نمیاد؛ همه رو خاموش کنی، منو هم نمیاد.",
+            "Hold the button, and these open around it. Copy, translate and share work with the text that is in the field. The star has your phrases. What you turn off is not shown; with all of them off there is no menu."));
         Go(T("توی این برنامه‌ها نباشه", "Hide in these apps"), () => Open(Page.Apps), _s.HiddenApps.Count == 0 ? T("هیچ‌کدام", "None") : Digits(_s.HiddenApps.Count.ToString()));
         Note(T("راه سریع‌تر: توی همون برنامه روی دکمه راست‌کلیک کن و «توی این برنامه نباشه» رو بزن. میان‌بر هنوز کار می‌کنه.", "Quicker: right-click the button while in that app, and choose “Hide in this app”. The shortcut still works there."));
     }
@@ -168,6 +186,78 @@ public partial class SettingsWindow
         Note(T("کلمه‌ها همون موقع میان و شاید یه کم عوض بشن. اگه خاموش باشه، هر جمله وقتی تموم شد نوشته می‌شه.", "Words appear at once, and may still change a little. When off, each sentence is written once it is complete."));
         Flag(T("قطع شدن آهنگ موقع حرف زدن", "Pause music"), _s.Hush, v => _s.Hush = v);
         Note(T("تا وقتی حرف می‌زنی آهنگ یا ویدیو وایمیسته، بعدش خودش ادامه پیدا می‌کنه.", "Music or a video stops while you speak, and goes on afterwards."));
+    }
+
+    private void Often()
+    {
+        Note(T("چیزهایی رو که زیاد می‌گی اینجا بنویس، تا ۵ تا. بعد دکمهٔ شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی میاد.", "Write what you say often here, up to 5. Then hold the floating button, click the star and choose one; it is written where you are."));
+        var all = _s.AllPhrases;
+        string[] examples = [T("سلام، چطوری؟ خوبی؟", "Hi, how are you?"), T("چند دقیقه دیگه بهت زنگ می‌زنم.", "I'll call you back in a minute."), "", "", ""];
+        for (var i = 0; i < all.Length; i++)
+        {
+            var k = i;
+            var n = Digits($"{i + 1}");
+            var number = new TextBlock { Text = n, Width = 24, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+            number.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+            var field = new TextBox { Text = all[i], Tag = examples[i], TextWrapping = TextWrapping.Wrap, Height = double.NaN, MinHeight = 48, MaxHeight = 96, Padding = new Thickness(0, 9, 0, 9), VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
+            void Way() => field.FlowDirection = field.Text.Length == 0 ? Flow : IsPersian(field.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+            Way();
+            AutomationProperties.SetName(field, T("عبارت ", "Phrase ") + n);
+            field.TextChanged += (_, _) => { Way(); all[k] = field.Text.Trim(); _s.AllPhrases = all; _s.Save(); };
+            Rows.Children.Add(new DockPanel { Margin = new Thickness(0, 0, 0, 10), Children = { number, field } });
+        }
+        Note(T("از «سابقهٔ گفته‌ها» هم می‌تونی با زدن ستاره، یه گفته رو بیاری اینجا.", "In “What I said”, the star brings something you said here, too."));
+    }
+
+    /// <summary>Makes it one of the phrases of the button, or takes it back from them.</summary>
+    private void Star(string t)
+    {
+        var was = _s.AllPhrases;
+        void Put(int i, string now, string said)
+        {
+            var all = was.ToArray();
+            all[i] = now;
+            _s.AllPhrases = all;
+            _s.Save();
+            Dispatcher.BeginInvoke(Fill);
+            Offer(said, () => { _s.AllPhrases = was; _s.Save(); if (_page == Page.History) Fill(); });
+        }
+        int at = Array.IndexOf(was, t), free = Array.IndexOf(was, "");
+        var added = T("شد عبارت پرکاربرد", "Added to your phrases");
+        if (at >= 0) Put(at, "", T("از عبارت‌های پرکاربرد برداشته شد", "Removed from your phrases"));
+        else if (free >= 0) Put(free, t, added);
+        else Ask(T("هر ۵ تا جا پره. جای کدوم بذارمش؟", "All 5 places are taken. Which one should it replace?"), [.. was.Select(p => p.ReplaceLineEndings(" ") is { Length: > 45 } p2 ? p2[..45] + "…" : p.ReplaceLineEndings(" "))], -1, i => { Put(i, t, added); return null; });
+    }
+
+    // ------------------------------------------------------------------ help
+
+    private Help _topic = new("", "", []);
+
+    private void Topics()
+    {
+        Note(T("هر چی این برنامه بلده، کوتاه و ساده. ویدیوها توی سایتن.", "Everything this app can do, short and simple. The videos are on the website."));
+        foreach (var t in Help.All) Go(t.Title, () => { _topic = t; Open(Page.Topic); });
+    }
+
+    internal void Topic(string id) { _topic = Help.All.First(t => t.Id == id); Open(Page.Topic); }
+
+    private void OneTopic()
+    {
+        foreach (var p in _topic.Paragraphs) Rows.Children.Add(new TextBlock { Text = p, FontSize = 16, LineHeight = 28, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
+        Rows.Children.Add(Plain(T("ویدیوش رو ببین", "Watch the video"), () =>
+        {
+            try { Process.Start(new ProcessStartInfo(_topic.Address) { UseShellExecute = true }); }
+            catch (System.ComponentModel.Win32Exception) { Offer(T("مرورگر باز نشد.", "The browser did not open.")); }
+        }));
+        Note("");
+        Note(T("ویدیوها توی سایت باز می‌شن و برای دیدنشون اینترنت لازمه.", "The videos open on the website, and need the internet."));
+    }
+
+    /// <summary>To somebody new, once.</summary>
+    internal void OfferHelp()
+    {
+        if (Home.IsVisible && Home.IsEnabled && Talk.State == TalkState.Idle)
+            Confirm(T("می‌خوای اول ببینی چه کارهایی بلدم؟", "Would you like to see first what I can do?"), T("آره، نشونم بده", "Yes, show me"), T("نه، بعداً می‌بینم", "No, later"), () => Open(Page.Help));
     }
 
     private async void Apps()
@@ -258,6 +348,10 @@ public partial class SettingsWindow
         delete.Margin = new Thickness(0, 0, -14, 0);
         var copy = Small(CopyShape, T("کپی", "Copy"), "Fg", () => Take(s.Text));
         var open = Small(PageShape, T("باز کردن، و Word و PDF", "Open, and Word and PDF"), "Fg", () => { (_one, _past) = (null, Core.History.Read().Find(x => x.Time == s.Time) ?? s); Open(Page.Text); });
+        var often = _s.AllPhrases.Contains(s.Text.Trim());
+        var star = Small(StarShape, often ? T("دیگه عبارت پرکاربرد نباشه", "Remove from my phrases") : T("بشه عبارت پرکاربرد", "Add to my phrases"), often ? "Done" : "Fg", () => Star(s.Text.Trim()));
+        if (often) ((Shape)star.Content).SetResourceReference(Shape.FillProperty, "Done");
+        star.ToolTip = AutomationProperties.GetName(star);
         var under = new StackPanel();
         Button? translate = null;
         translate = Small(TranslateShape, T("ترجمه", "Translate"), "Fg", () => { var t = new Translated(s.Text); t.Start(() => { Below(under, t); translate!.Visibility = Seen(t.Failed); }); });
@@ -270,7 +364,7 @@ public partial class SettingsWindow
             Text = s.Text, FontSize = 16, LineHeight = 27, TextWrapping = TextWrapping.Wrap, FlowDirection = flow, MaxHeight = 27 * 5, TextTrimming = TextTrimming.CharacterEllipsis,
             TextAlignment = flow == Flow ? TextAlignment.Left : TextAlignment.Right, // at the side where the page begins
         };
-        var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 10, 0, 0), Child = new StackPanel { Children = { text, new DockPanel { Children = { delete, copy, translate, open, when } }, under } } };
+        var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 10, 0, 0), Child = new StackPanel { Children = { text, new DockPanel { Children = { delete, star, copy, translate, open, when } }, under } } };
         line.SetResourceReference(Border.BorderBrushProperty, "Rule");
         return line;
     }

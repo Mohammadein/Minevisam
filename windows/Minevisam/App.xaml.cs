@@ -71,7 +71,8 @@ public partial class App : Application
         _shown = _bubble;
         _bubble.Clicked += Toggle;
         (_bubble.English, _bubble.Translates) = (_s.Language == "en", _s.Translate);
-        _bubble.Held += () => Speak(_s.Language == "fa" ? "en" : "fa", true);
+        _bubble.Held += OpenMenu;
+        (_bubble.HasMenu, _bubble.Greets) = (_s.Menu, _s.Greets);
         _bubble.MenuAsked += () => _tray.ContextMenuStrip!.Show(Forms.Cursor.Position);
         _bubble.Moved += (x, y) => { (_s.X, _s.Y) = (x, y); _s.Save(); };
         _bubble.Look(_s.Scale, _s.Opacity);
@@ -94,6 +95,12 @@ public partial class App : Application
         if (test != null) { new SelfTest(this, test[0], test[1]).Run(); return; }
         if (!_keys.Set(_s.Shortcut)) _bubble.Note(Lang.T("میان‌بر رو یه برنامهٔ دیگه گرفته؛ توی برنامه عوضش کن.", "Another app has the shortcut; change it in the app."), 6);
         if (!_s.Welcomed || !e.Args.Contains("--background")) OpenSettings();
+        if (!_s.Welcomed)
+        {
+            var later = new DispatcherTimer { Interval = TimeSpan.FromSeconds(3.2) }; // when the page has come
+            later.Tick += (_, _) => { later.Stop(); _window?.OfferHelp(); };
+            later.Start();
+        }
         _s.Welcomed = true;
         _s.Save();
     }
@@ -161,6 +168,7 @@ public partial class App : Application
     {
         (_bubble.English, _bubble.Translates) = (_s.Language == "en", _s.Translate);
         _bubble.Look(_s.Scale, _s.Opacity);
+        (_bubble.HasMenu, _bubble.Greets) = (_s.Menu, _s.Greets);
         Theme.Set(_s.Theme);
         ShowOrHide();
     }
