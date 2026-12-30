@@ -413,6 +413,21 @@ class ScreensTest {
             }
             File(folder!!, "act-${a.name}.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        // the changes of shape: to the line of the voice, and to the wheel
+        val p = Bitmap.createBitmap(10 * 150, 9 * 145, Bitmap.Config.ARGB_8888)
+        for (i in 0..8) Canvas(p).run {
+            val m = i / 8f
+            translate(9f, i * 145f + 5); scale(3f, 3f)
+            val ink = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { color = 0xFF0E1512.toInt() }
+            val w = mix(44f, 136f, m)
+            drawRoundRect(0f, 0f, w, 44f, 22f, 22f, ink)
+            Line.draw(this, mix(22f, 17f, m), mix(22f, 92f, m), 22f, 14f, 4f, 3f, null, 0.3f, smooth((m - 0.5f) / 0.35f))
+            Line.melt(this, 22f, 22f, mix(22f, 92f, m), mix(22f, 17f, m), m, 1f)
+            translate(170f, 0f)
+            drawCircle(22f, 22f, 22f, ink)
+            Line.mic(this, 22f, 22f, 1f, 1f, gear = m)
+        }
+        File(folder!!, "shapes.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
         File(folder!!, "bubble-on-all.png").outputStream().use { o ->
             val p = Bitmap.createBitmap(b.width * 4, b.height, Bitmap.Config.ARGB_8888)
             for ((i, back) in listOf(0xFFFFFFFF, 0xFF7FB9A0, 0xFF808890, 0xFF0B141A).withIndex()) Canvas(p).run {
