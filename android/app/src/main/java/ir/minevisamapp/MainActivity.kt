@@ -97,7 +97,7 @@ class MainActivity : Access() {
         practice = p
         p.button.layoutParams = size(MATCH_PARENT, 64, top = 4, bottom = 4)
         p.button.setOnClickListener { p.toggle() }
-        val finish = go(tr("تموم شد، بریم", "Done, let's go")) { asked.edit().putBoolean("ready", true).apply(); home(true) }
+        val finish = go(tr("تموم شد، بریم", "Done, let's go")) { asked.edit().putBoolean("ready", true).apply(); home(true); welcome() }
         val again = link(tr("یه بار دیگه", "Once more")) { over = false; refresh(true); p.toggle() }
         val floating = tr("دکمهٔ شناور", "Floating button")
 
@@ -149,6 +149,14 @@ class MainActivity : Access() {
         }
         refresh(false)
     }
+
+    /** To somebody new, once, right after the setup. */
+    private fun welcome() = open(
+        tr("می‌خوای ببینی چه کارهایی بلدم؟", "Would you like to see what I can do?"),
+        label(tr("یه راهنمای کوتاهه. بعداً هم از «راهنما» توی همین صفحه بازش می‌کنی.", "It is a short guide. Later you will find it under “Help” on this page."), 15.5f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT) },
+        go(tr("آره، نشونم بده", "Yes, show me")) { close(); startActivity(Intent(this, HelpActivity::class.java)) },
+        quiet(tr("نه، بعداً می‌بینم", "No, later")) { close() },
+    )
 
     // ---- home
 
@@ -227,8 +235,9 @@ class MainActivity : Access() {
         val (keys, keysOn) = row(tr("کیبورد صوتی", "Voice keyboard")) { voiceKeyboard() }
         val (sound, _) = row(tr("صدا و فایل به متن", "Sound and files to text")) { startActivity(Intent(this, TranscriptActivity::class.java)) }
         val (before, _) = row(tr("سابقهٔ گفته‌ها", "What I said")) { startActivity(Intent(this, HistoryActivity::class.java)) }
+        val (helps, _) = row(tr("راهنما", "Help")) { startActivity(Intent(this, HelpActivity::class.java)) }
         val (more, _) = row(tr("تنظیمات", "Settings")) { startActivity(Intent(this, SettingsActivity::class.java)) }
-        val rows = listOf(language, english, words, sound, floating, keys, before, more).associateWith { ruled(it) }
+        val rows = listOf(language, english, words, sound, floating, keys, before, helps, more).associateWith { ruled(it) }
         (rows.getValue(english) as LinearLayout).addView(note(tr("روشن: برنامه رو update کن\nخاموش: برنامه رو آپدیت کن", "On: \u2067برنامه رو update کن\u2069\nOff: \u2067برنامه رو آپدیت کن\u2069")))
 
         show(column(

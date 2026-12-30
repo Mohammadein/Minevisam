@@ -115,7 +115,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         isHapticFeedbackEnabled = settings.vibrate
         setLayerType(LAYER_TYPE_SOFTWARE, null) // for the shadow
         setOnClickListener { tap() }
-        setOnLongClickListener { held = true; hold(); true }
+        setOnLongClickListener { if (!closing) { held = true; hold() }; true }
         isLongClickable = settings.menu
         defaultFocusHighlightEnabled = false // with a hardware keyboard it was a gray box around the disc
     }
@@ -171,6 +171,9 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     // ---- the menu around it
 
     private var menu: Menu? = null
+    /** When the menu or the list went away: the tap that closed it does nothing else. */
+    private var left = 0L
+    private var closing = false
 
     fun open(all: List<Menu.Entry>) {
         if (!attached || all.isEmpty()) return
@@ -179,7 +182,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         val at = IntArray(2).also { getLocationOnScreen(it) }
         val x = at[0] + if (settings.onLeft) (EDGE + SIZE / 2) * dp else width - (EDGE + SIZE / 2) * dp
         val high = if (Build.VERSION.SDK_INT >= 30) windows.maximumWindowMetrics.bounds.height() else resources.displayMetrics.heightPixels
-        menu = Menu(s, scale, settings.onLeft, settings.vibrate) { menu = null; rest(); wake() }.apply { open(x.toInt(), (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), 0, high, all) }
+        menu = Menu(s, scale, settings.onLeft, settings.vibrate) { menu = null; left = SystemClock.uptimeMillis(); rest(); wake() }.apply { open(x.toInt(), (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), 0, high, all) }
         wake()
     }
 
@@ -193,7 +196,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         val at = IntArray(2).also { getLocationOnScreen(it) }
         val screen = if (Build.VERSION.SDK_INT >= 30) windows.maximumWindowMetrics.bounds.let { Point(it.width(), it.height()) } else resources.displayMetrics.let { Point(it.widthPixels, it.heightPixels) }
         val away = ((EDGE + SIZE + 8) * dp).toInt() + if (settings.onLeft) at[0] else screen.x - at[0] - width
-        list = PhraseList(s, settings.onLeft) { list = null; rest(true); wake() }.apply { open(away, (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), screen.x, screen.y, all, act) }
+        list = PhraseList(s, settings.onLeft) { list = null; left = SystemClock.uptimeMillis(); rest(true); wake() }.apply { open(away, (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), screen.x, screen.y, all, act) }
         rest()
         wake()
     }
@@ -323,6 +326,8 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                closing = menu != null || list != null || SystemClock.uptimeMillis() - left < 250
+                menu?.close()
                 list?.close()
                 downX = e.rawX; downY = e.rawY
                 // where the window is now, even if it is still on its way to the edge
@@ -384,6 +389,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     }
 
     override fun performClick(): Boolean {
+        if (closing) { closing = false; return true }
         when (mode) {
             Mode.Busy -> return true
             Mode.Message -> { mode = Mode.Idle; return true }

@@ -31,3 +31,7 @@ Easing is inside the functions (smoothstep ramps); play `t` evenly from 0 to 1. 
 - Off when the user turned it off («بازیگوشی میکروفون» / "A playful microphone"), and with reduced motion or battery saver: then it just stands still.
 - First page, place: at the top on the left (at the right in the English page), beside the headline, never over it; the headline leaves room. It goes away with the headline when something is said.
 - For screen readers it does not exist (decorative).
+
+## Changes of shape (floating button of the apps)
+- **To the line of the voice**, on a tap: the capsule shrinks and its parts become the red, white and green of the line, which then moves with the voice. Recording begins with the tap, not after it. `Line.melt` (Android), `Line.Melt` (Windows).
+- **To a wheel**, while the menu around the button is open: a white wheel with eight teeth, the same eyes and smile; the cradle goes away. `Line.wheel`, `Line.Wheel`.

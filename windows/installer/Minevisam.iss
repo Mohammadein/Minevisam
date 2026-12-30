@@ -1,15 +1,16 @@
-; Builds dist\Minevisam-Setup.exe from the published app: ISCC /DAppFiles=<publish folder> Minevisam.iss
+﻿; Builds dist\Minevisam-Setup.exe from the published app: ISCC /DAppFiles=<publish folder> Minevisam.iss
 #ifndef AppFiles
   #define AppFiles "..\publish"
 #endif
 
-; the app's name, taken from the built app (app-name.txt)
-#define AppTitle GetStringFileInfo(AppFiles + "\Minevisam.exe", "ProductName")
+#define AppTitle "Minevisam"
 
 [Setup]
 AppId={{6C0B6E5C-6B1E-4E0B-9C36-5F1B7B6A0E11}
 AppName={#AppTitle}
-AppVersion=2.5.0
+AppVersion=2.7.0
+AppVerName={#AppTitle}
+VersionInfoVersion=2.7.0
 AppPublisher=Minevisam
 DefaultDirName={localappdata}\Programs\Minevisam
 UsePreviousAppDir=no
@@ -26,53 +27,39 @@ SetupIconFile=..\Minevisam\Assets\minevisam.ico
 UninstallDisplayIcon={app}\Minevisam.exe
 Compression=lzma2/max
 SolidCompression=yes
-WizardStyle=modern
+; the colours and the face of the app, light or dark as the user's Windows is
+WizardStyle=modern dynamic windows11 hidebevels
+WizardBackColor=#FFFFFF
+WizardBackColorDynamicDark=#0E1512
+WizardImageFile=art\side-light.png
+WizardImageFileDynamicDark=art\side-dark.png
+WizardSmallImageFile=art\small.png
+WizardSmallImageFileDynamicDark=art\small.png
+WizardSmallImageBackColor=#FFFFFF
+WizardSmallImageBackColorDynamicDark=#0E1512
 CloseApplications=force
 
-[LangOptions]
-LanguageName=فارسی
-LanguageID=$0429
-RightToLeft=yes
-DialogFontName=Tahoma
-
 [Messages]
-SetupAppTitle=نصب
-SetupWindowTitle=نصب %1
-UninstallAppTitle=حذف
-UninstallAppFullTitle=حذف %1
-ButtonNext=ادامه
-ButtonInstall=نصب
-ButtonBack=برگشت
-ButtonCancel=انصراف
-ButtonFinish=پایان
-ButtonYes=بله
-ButtonNo=نه
-WizardSelectTasks=انتخاب‌ها
-SelectTasksDesc=چه کارهای دیگری انجام شود؟
-SelectTasksLabel2=هرکدام را می‌خواهی انتخاب کن و «نصب» را بزن.
-WizardInstalling=در حال نصب
-InstallingLabel=کمی صبر کن تا [name] نصب شود.
-FinishedHeadingLabel=[name] نصب شد
-FinishedLabelNoIcons=آماده است.
-FinishedLabel=آماده است. دکمهٔ فیروزه‌ای را بزن و حرف بزن.
-ClickFinish=برای بستن این پنجره «پایان» را بزن.
-ExitSetupTitle=خروج از نصب
-ExitSetupMessage=نصب کامل نشده است. خارج می‌شوی؟
-StatusExtractFiles=در حال کپی فایل‌ها…
-StatusCreateIcons=در حال ساخت میان‌برها…
-StatusRunProgram=در حال پایان نصب…
-ConfirmUninstall=%1 از این کامپیوتر حذف شود؟
-UninstalledAll=%1 حذف شد.
-UninstallStatusLabel=کمی صبر کن تا %1 حذف شود.
-StatusUninstalling=در حال حذف %1…
+ButtonNext=&Install
+WizardSelectTasks=Almost there
+SelectTasksDesc=It takes less than a minute, and needs no internet.
+SelectTasksLabel2=Choose what you like, then click Install.
+WizardInstalling=Installing
+InstallingLabel=One moment, [name] is being installed.
+FinishedHeadingLabel=[name] is ready
+FinishedLabelNoIcons=Click into any text field, click the little microphone, and speak.
+FinishedLabel=Click into any text field, click the little microphone, and speak.
+ClickFinish=
 
 [Tasks]
-Name: autostart; Description: "با روشن شدن ویندوز اجرا شود"
-Name: desktop; Description: "میان‌بر روی دسکتاپ"
+Name: autostart; Description: "Start with Windows"
+Name: desktop; Description: "Put a shortcut on the desktop"
 
-; the app was called Benevis («بنویس») until 1.1 and Minevisim («می‌نویسیم») until 1.3: this replaces both. The app itself takes
+; its shortcuts had the Persian name until 2.5. The app was called Benevis («بنویس») until 1.1 and Minevisim («می‌نویسیم») until 1.3: this replaces both. The app itself takes
 ; over the old settings.
 [InstallDelete]
+Type: files; Name: "{autoprograms}\می‌نویسم.lnk"
+Type: files; Name: "{autodesktop}\می‌نویسم.lnk"
 Type: filesandordirs; Name: "{localappdata}\Programs\Benevis"
 Type: filesandordirs; Name: "{localappdata}\Programs\Minevisim"
 Type: files; Name: "{autoprograms}\می‌نویسیم.lnk"
@@ -94,7 +81,7 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: none; ValueName: "Minevisam"; Flags: uninsdeletevalue
 
 [Run]
-Filename: "{app}\Minevisam.exe"; Description: "همین حالا اجرا شود"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\Minevisam.exe"; Description: "Open Minevisam now"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{sys}\taskkill.exe"; Parameters: "/f /im Minevisam.exe"; Flags: runhidden; RunOnceId: "stop"
@@ -105,6 +92,15 @@ Type: filesandordirs; Name: "{userappdata}\Minevisim"
 Type: filesandordirs; Name: "{userappdata}\Benevis"
 
 [Code]
+procedure InitializeWizard;
+begin
+  WizardForm.PageNameLabel.Font.Size := 14;
+  WizardForm.PageNameLabel.Top := ScaleY(10);
+  WizardForm.PageNameLabel.Height := ScaleY(28);
+  WizardForm.PageDescriptionLabel.Left := WizardForm.PageNameLabel.Left;
+  WizardForm.PageDescriptionLabel.Top := ScaleY(38);
+end;
+
 function PrepareToInstall(var NeedsRestart: Boolean): String;
 var
   Code: Integer;

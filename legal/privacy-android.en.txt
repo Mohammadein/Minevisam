@@ -1,4 +1,4 @@
-The app has no permission to use the internet, so it cannot send your voice or your text anywhere. It has no accounts, no ads and no statistics.
+The app has no permission to use the internet, so it cannot send your voice or your text anywhere. The help videos are on the website; they open in the phone's browser, only when you tap for them. It has no accounts, no ads and no statistics.
 
 Voice: the microphone is on only after you tap the microphone button. Speech is turned into text on this phone and is not saved. If you say nothing for a while (normally 30 seconds), or the text field is closed, it turns itself off.
 
@@ -14,4 +14,4 @@ Accessibility: it is used only to show the floating button and to write the text
 
 List of apps: only when you open “Hide in these apps” are the names of the apps on the phone read, for you to choose from.
 
-What stays on the phone: the settings, “My words” and the history. They are deleted together with the app.
+What stays on the phone: the settings, “My words”, “Phrases I use a lot” and the history. They are deleted together with the app.

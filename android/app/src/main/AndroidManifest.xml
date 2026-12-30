@@ -44,6 +44,7 @@
         </receiver>
         <service android:name=".TranscriptService" android:exported="false" android:foregroundServiceType="mediaProjection|dataSync" />
         <activity android:name=".AboutActivity" android:exported="false" />
+        <activity android:name=".HelpActivity" android:exported="false" />
         <activity android:name=".WordsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".PhrasesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <service android:name=".ButtonService" android:exported="false" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">

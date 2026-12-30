@@ -1,3 +1,5 @@
+Minevisam is free, open-source software under the GPL-3.0 license, by Mohammadhossein Jadidi. Its code is at github.com/Mohammadein/Minevisam.
+
 This app is made with:
 
 • Speech recognition engine and models: TinyASR, under the Apache 2.0 license. We have changed the engine a little, among other things to write English words.

@@ -112,6 +112,24 @@ class ScreensTest {
         keyboards.setEnabledInputMethodInfoList(emptyList())
     }
 
+    /** Somebody who is ready is asked once whether they want to see the help. */
+    @Test fun welcome() = both {
+        assumeNotNull(folder)
+        shadowOf(app).grantPermissions(Manifest.permission.RECORD_AUDIO)
+        val keyboards = shadowOf(app.getSystemService(InputMethodManager::class.java))
+        keyboards.setEnabledInputMethodInfoList(listOf(InputMethodInfo(app.packageName, "VoiceKeyboard", "x", "x")))
+        val a = main(false)
+        val go = tr("تموم شد، بریم", "Done, let's go")
+        fun View.shown(): Boolean = visibility == View.VISIBLE && (parent as? View)?.shown() != false
+        // nothing is heard: after a while they may go on
+        for (i in 0 until 3) if (a.window.decorView.find(go)?.shown() != true) { a.window.decorView.all().filterIsInstance<TalkButton>().single().performClick(); pass(1200) }
+        press(a.window.decorView, go)
+        ShadowDialog.getLatestDialog()!!.window!!.decorView.save("welcome")
+        press(ShadowDialog.getLatestDialog()!!.window!!.decorView, tr("آره، نشونم بده", "Yes, show me"))
+        assertEquals(HelpActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
+        keyboards.setEnabledInputMethodInfoList(emptyList())
+    }
+
     /** Every text and button of the setup, on small and large phones of both languages. */
     @Test fun textsStayOffTheLine() {
         for (phone in listOf("en", "fa")) for (app in listOf("fa", "en")) for (w in listOf(280, 320, 360, 412, 600)) for (scale in listOf(1f, 1.5f, 2f)) {
@@ -173,6 +191,8 @@ class ScreensTest {
         History.write(app, listOf("فردا ساعت ده جلسه داریم، لطفاً فایل را برای همه بفرست.", "نان\nپنیر\nشیر", "The meeting is at ten tomorrow.").mapIndexed { i, t -> History.Said(now - i * 5_000_000L, t, if (i == 0) "We have a meeting tomorrow at ten, please send the file to everyone." else "") })
         val some = listOf("سلام، چطوری؟ خوبی؟", "نان\nپنیر\nشیر", "چند دقیقه دیگه بهت زنگ می‌زنم.", "آدرس: تهران، خیابان آزادی، نرسیده به میدان، کوچهٔ سوم، پلاک ۱۲، واحد ۴، زنگ دوم", "Thanks, see you tomorrow!")
         Settings(app).phrases = Phrases.write(some)
+        Robolectric.buildActivity(HelpActivity::class.java).setup().get().also { pass(600) }.save("help")
+        for (id in listOf("menu", "phrases")) Robolectric.buildActivity(HelpActivity::class.java, HelpActivity.of(app, id)).setup().get().also { pass(600) }.save("help-$id")
         val h = Robolectric.buildActivity(HistoryActivity::class.java).setup().get().also { pass(600) }
         h.save("history")
         press(h.window.decorView, tr("بشه عبارت پرکاربرد", "Add to my phrases"))

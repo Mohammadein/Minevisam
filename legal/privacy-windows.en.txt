@@ -1,4 +1,4 @@
-The app has no part that connects to the internet, and does not send your voice or your text anywhere. It has no accounts, no ads and no statistics.
+The app has no part that connects to the internet, and does not send your voice or your text anywhere. The help videos are on the website; they open in the browser, only when you click for them. It has no accounts, no ads and no statistics.
 
 Voice: the microphone is on only after you press the button or the shortcut. Speech is turned into text on this computer and is not saved. If you say nothing for a while (normally 30 seconds), it turns itself off.
 
@@ -10,8 +10,8 @@ Translation: this also happens on this computer, and the text is not sent anywhe
 
 History: the text of the last 300 things you said or had written down stays on this computer, in the app's folder, so that you can copy it again. Your voice is not kept. You can delete entries one by one or all at once, or turn the history off in the settings. The app does not write into password fields, so no password ends up in the history.
 
-Other windows: the app asks Windows whether you are in a text field, to show the button. Only while recording does it notice that you pressed a key or clicked, so that it does not spoil your own text. What you typed is not saved. It does not write where passwords are typed. If you hide the button in some apps, it looks which app is in front, and it reads the names of the open apps only when you open “Hide in these apps”.
+Other windows: the app asks Windows whether you are in a text field, to show the button. Only while recording does it notice that you pressed a key or clicked, so that it does not spoil your own text. What you typed is not saved. It does not write where passwords are typed. If you choose copy, translate or share in the menu around the button, the app reads the whole text of that field and does only that with it; when sharing, you choose the app that gets it in the window of Windows. The text from before a translation stays only in the working memory for a while, so that you can bring it back. If you hide the button in some apps, it looks which app is in front, and it reads the names of the open apps only when you open “Hide in these apps”.
 
 Music and video: while you speak it asks Windows to pause what is playing, and to go on afterwards. It does not read what is playing. You can turn this off in the settings.
 
-What stays on the computer: the settings, “My words”, the history and, if something goes wrong, a technical report of it. That report does not contain what you said. They are deleted together with the app.
+What stays on the computer: the settings, “My words”, “Phrases I use a lot”, the history and, if something goes wrong, a technical report of it. That report does not contain what you said. They are deleted together with the app.

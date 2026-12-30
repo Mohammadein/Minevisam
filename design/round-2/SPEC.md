@@ -1,6 +1,6 @@
 # «یک خط»: what the apps must match
 
-Approved by the user on 2026-12-30 as it is in the prototype. The prototype decides: `index.html` (readable source: `src.html`), private copy at https://claude.ai/artifact/Y24rik4tT23ZYGj1Cfk6z9. Pictures of every state in both themes: `ref/` (390 × 800 dp at 2×; `python shoot.py` makes them again). CSS px = dp on Android = DIP in WPF. Text sizes are sp on Android.
+Approved by the user on 2026-12-30 as it is in the prototype. The prototype decides: `index.html` (readable source: `src.html`). Pictures of every state in both themes: `ref/` (390 × 800 dp at 2×; `python shoot.py` makes them again). CSS px = dp on Android = DIP in WPF. Text sizes are sp on Android.
 
 The strip with the tabs, «تیره», «از اول» and «صدا نمایشی است» belongs to the demo, not to the app. So does the chat app around the button.
 
@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 2.6)
+## Changes since (user's wishes, 2.1 to 2.7)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -143,3 +143,8 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 2.6 (Android): the home page has no icon and name at the top; there stands the headline «تو حرف بزن، من می‌نویسم», the logo written as by a pen (1.25 s, then its dots), as on the website. What is said takes its place. The talk button comes when the headline is written and unfolds from its round mark, the rows come from the reading side (18 dp, 600 ms, cubic-bezier(.23,1,.32,1)), their lines are drawn. Only when the page is first opened, and not when animations are off in Android.
 - 2.6, holding the floating button opens a menu around it (discs of 42 dp, 62 dp from its middle, toward the inside of the screen): copy, language, translate (then: bring the text back), share. Each can be turned off; with all off nothing opens. Tapping an item, or sliding to it and letting go, both work. The button itself never moves or changes its size for this; the new language is shown for 1.3 s inside the disc.
 - 2.6, the microphone waves for 2 s after a minute without a touch, then after 2, 3, 4 and 5 minutes; can be turned off. Not while listening, in battery saver, with the screen off, or with animations off.
+- 2.7, the microphone has a face with bigger eyes and a green smile, and eight acts (`design/MASCOT.md`): the first after 30 s without a touch. It also stands at the top of the home page, opposite to where reading begins.
+- 2.7, a tap turns the microphone into the line of the voice and back (the spring `m`); while the menu or the list is open it is a white wheel with the same face (stiffness 240, damping 22). A tap on the wheel only closes the menu.
+- 2.7, fifth disc: a star, for up to five phrases, in a dark list beside the button. One is written at the cursor, followed by a space; nothing is replaced or sent. With five discs in a corner they stand on a wider circle (84 to 146 dp). In the history a star makes a phrase of what was said.
+- 2.7, under the talk button: «بزن روش و حرف بزن», hidden while listening. The help (`design/help.json`) is offered once after the setup and is a row on the home page; its videos are only on the website.
+- 2.7, Windows has all of this, and what came to Android with 2.6. Its setup is in English, in the colours of the app, light or dark as Windows is.
