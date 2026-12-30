@@ -37,6 +37,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         s.AllPhrases = ["سلام، چطوری؟ خوبی؟", "The meeting is at ten tomorrow.", "", "", ""];
         var bubble = app.Windows.OfType<UI.Bubble>().First();
         bubble.Left = -5000;
+        if (folder.EndsWith(".cost")) { Cost(bubble); return; }
         UI.Theme.Apply(false);
         var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
         foreach (var ms in new[] { 300, 700, 1200, 1900, 2150, 2500 }) After(ms, () => Picture(w, $"home-arrives-{ms}.png"));
@@ -98,6 +99,24 @@ internal sealed class SelfTest(App app, string wav, string folder)
             });
         });
         After(120000, () => app.Shutdown(3));
+    }
+
+    /// <summary>The time of the processor for each act of the microphone, and for as long with nothing going on. A folder that ends with .cost.</summary>
+    private void Cost(UI.Bubble bubble)
+    {
+        var me = System.Diagnostics.Process.GetCurrentProcess();
+        double Used() { me.Refresh(); return me.TotalProcessorTime.TotalMilliseconds; }
+        bubble.Want(true);
+        var at = 25000; // when everything is loaded
+        foreach (var act in UI.Act.All)
+        {
+            double a = 0, b = 0;
+            After(at, () => a = Used());
+            After(at + 4000, () => { b = Used(); bubble.Perform(act); });
+            After(at + 8000, () => File.AppendAllText(Path.Combine(folder, "cost.txt"), $"still {b - a:0} ms, act {Used() - b:0} ms, {me.WorkingSet64 >> 20} MB\n"));
+            at += 8200;
+        }
+        After(at + 500, app.Shutdown);
     }
 
     /// <summary>Every act of the microphone, and its changes of shape, moment by moment.</summary>
