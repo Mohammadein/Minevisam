@@ -6,6 +6,7 @@ import { Line, Voice } from './line.js'
 import { Mic } from './mic.js'
 import * as Help from './help.js'
 import * as Often from './often.js'
+import * as Ways from './ways.js'
 import { Translation, parts, megabytes as more } from './translate.js'
 
 const root = document.documentElement, VERSION = '1.2'
@@ -248,6 +249,7 @@ const PAGES = {
     <ul>${S.words.map(([a, b], i) => `<li class="word"><b><bdi>${esc(b)}</bdi></b><span><bdi>${esc(a)}</bdi></span><button class="ic" data-del="${i}" aria-label="${tr('حذف', 'Remove')} ${esc(b)}">${CLOSE}</button></li>`).join('')}</ul>`,
   phrases: () => title(tr('عبارت‌های پرکاربرد', 'Phrases I use a lot')) + Often.page(),
   help: () => title(tr('راهنما', 'Help')) + Help.show(),
+  download: () => title(tr('دانلود و لینک‌ها', 'Downloads and links')) + Ways.show(),
   history: () => title(tr('سابقه‌ی گفته‌ها', 'What I said')) + '<p id="hp"></p><div id="hl"></div>',
   settings: () => title(tr('تنظیمات', 'Settings')) + [
     row.pick('theme', tr('ظاهر', 'Appearance'), [['', tr('مثل دستگاه', 'As the device')], ['light', tr('روشن', 'Light')], ['dark', tr('تیره', 'Dark')]]),
@@ -278,6 +280,7 @@ const PAGES = {
     'As with any website, the server that holds the site sees your internet address (IP) when the page opens and the models are downloaded.',
   ]).map(p => `<p>${p}</p>`).join('')}
     <h3>${tr('ابزارها و مجوزها', 'Credits and licenses')}</h3>${tr([
+    'می‌نویسم نرم‌افزار آزاد است: اپ‌ها و همین سایت با مجوز GPL-3.0 منتشر می‌شوند. هر کس می‌تواند از کدش استفاده کند و تغییرش بدهد، به شرطی که نسخهٔ خودش را هم با همین مجوز و با کد باز پخش کند. بخش‌های زیر کار دیگران است و مجوز خودش را دارد.',
     'موتور تشخیص گفتار و مدل: TinyASR، با مجوز Apache 2.0. موتور را کمی تغییر داده‌ایم، از جمله برای نوشتن کلمه‌های انگلیسی.',
     'دادهٔ آموزش مدل: بیشتر از مجموعهٔ YODAS v3 (گروه ESPnet)، با مجوز CC BY 3.0.',
     'تشخیص شروع و پایان گفتار: Silero VAD، با مجوز MIT.',
@@ -286,6 +289,7 @@ const PAGES = {
     'حروف فارسی در PDF: HarfBuzz، با مجوز MIT.',
     'قلم: وزیرمتن، با مجوز SIL Open Font License 1.1.',
   ], [
+    'Minevisam is free software: the apps and this site are released under the GPL-3.0 license. Anyone may use and change the code, as long as they release their own version under the same license, with its source. The parts below are the work of others and keep their own licenses.',
     'Speech recognition engine and model: TinyASR, under the Apache 2.0 license. We have changed the engine a little, among other things to write English words.',
     'Training data of the model: mostly YODAS v3 (by ESPnet), under the CC BY 3.0 license.',
     'Finding where speech starts and ends: Silero VAD, under the MIT license.',
@@ -305,7 +309,7 @@ function rows() {
     + row.go('files', tr('فایل به متن', 'Files to text'), '', tr('ویس، جلسه، ویدیو؛ چند تا با هم', 'Voice, meetings, videos, many at once'))
     + (canTab ? `<button class="row" data-way="tab"><b>${tr('صدای یه تب مرورگر', 'The sound of a browser tab')}<small>${tr('ویدیو یا جلسه‌ای که توی یه تب دیگه پخش می‌شه.', 'A video or a meeting that plays in another tab.')}</small></b>${GO}</button>` : '')
     + speech() + (S.lang == 'fa' ? row.go('words', tr('کلمه‌های من', 'My words'), S.words.length ? num(S.words.length) : '') : '')
-    + row.go('history', tr('سابقه‌ی گفته‌ها', 'What I said')) + row.go('settings', tr('تنظیمات', 'Settings')) + row.go('help', tr('راهنما', 'Help'))
+    + row.go('history', tr('سابقه‌ی گفته‌ها', 'What I said')) + row.go('settings', tr('تنظیمات', 'Settings')) + row.go('help', tr('راهنما', 'Help')) + row.go('download', tr('دانلود و لینک‌ها', 'Downloads and links'), '', tr('اپ ویندوز و اندروید، و گیت‌هاب', 'The Windows and Android apps, and GitHub'))
   const at = page()
   $(at == 'home' ? '#rows .home' : `#rows [href="#${at}"]`)?.setAttribute('aria-current', 'page')
   going()
@@ -374,6 +378,7 @@ function view(move) {
   rows()
   if (move) { scrollTo(0, 0); if (p != 'home') $('h2', $('#' + p)).focus({ preventScroll: true }) }
   if (p == 'help') Help.reach()
+  if (p == 'download') Ways.line()
   line.wake()
   if (move && p == 'home' && !mic.last) mic.greet(1000)
 }
@@ -445,7 +450,7 @@ function speak() {
   root.lang = S.ui
   root.dir = S.ui == 'en' ? 'ltr' : 'rtl'
   document.title = tr('می‌نویسم: تو حرف بزن، من می‌نویسم', 'Minevisam: you talk, I write')
-  const T = { name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
+  const T = { maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
   for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t]
   text.setAttribute('aria-label', tr('متن', 'Text'))
   $('#hello a').innerHTML = tr('تازه اومدی؟ <u>راهنما رو ببین</u>', 'New here? <u>See how it works</u>')

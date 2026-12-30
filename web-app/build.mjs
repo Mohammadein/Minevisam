@@ -62,15 +62,22 @@ for (const f of fs.readdirSync(videos).filter(f => /\.(mp4|mov|mkv|webm|m4v)$/i.
 for (const k in topics) topics[k] = topics[k].filter(o => !o.hide)
 fs.writeFileSync(path.join(site, 'js/topics.js'), `// written by build.mjs from design/help.json\nexport default ${JSON.stringify(topics)}\n`)
 
+// the addresses of the page with the downloads
+const links = JSON.parse(read(here, 'links.json'))
+for (const [k, l] of Object.entries(links)) if (l.url && !/^https:\/\/[\w.-]+\//.test(l.url)) throw new Error(`links.json: ${k} needs a full https address`)
+fs.writeFileSync(path.join(site, 'js/links.js'), `// written by build.mjs from links.json\nexport default ${JSON.stringify(links)}\n`)
+
 // the licences: of the apps' file only what is in the site
 const all = read(app, 'legal/licenses.txt').toString().replace(/\r/g, ''), bar = '='.repeat(72)
 const section = name => { const i = all.indexOf(`${bar}\n${name}`); if (i < 0) throw new Error('no licence: ' + name); const body = all.indexOf(bar, i + 80) + 73, end = all.indexOf(`\n${bar}\n`, body); return all.slice(i, end < 0 ? undefined : end).trim() }
 const lib = (title, link, note, file) => `${bar}\n${title}\n${bar}\n\n${link}\n${note}\n\n${read(here, 'licenses', file).toString().replace(/\r/g, '').trim()}`
 fs.writeFileSync(path.join(site, 'licenses.txt'), [
+  `${bar}\nMinevisam (this site)\n${bar}\n\nCopyright (C) 2026 Mohammadhossein Jadidi\n\nThis program is free software: you can redistribute it and/or modify it under the terms of the GNU General Public\nLicense, version 3, as published by the Free Software Foundation. It is distributed in the hope that it will be useful,\nbut WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.\nThe full text of the license is at the end of this file. The parts below are the work of others, under their own licenses.`,
   section('TinyASR'), section('Silero VAD'), section('Vazirmatn'), section('Rust standard library'),
   lib('Mediabunny (reads audio and video files)', 'https://github.com/Vanilagy/mediabunny', 'Used unmodified, version 1.66.8. The source code is at the address above.', 'mediabunny.txt'),
   lib('HarfBuzz and harfbuzzjs (Persian letters in PDF files)', 'https://github.com/harfbuzz/harfbuzzjs', 'Used unmodified, version 1.6.4.', 'harfbuzzjs.txt'),
   section('Firefox Translations models'), section('Apache License, Version 2.0'),
+  `${bar}\nGNU General Public License, Version 3\n${bar}\n\n${read(here, 'licenses', 'gpl-3.0.txt').toString().replace(/\r/g, '').trim()}`,
 ].join('\n\n') + '\n')
 
 // the page, with the logo and the icons drawn into it

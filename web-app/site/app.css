@@ -7,7 +7,7 @@
 
 *, ::before, ::after { box-sizing: border-box; margin: 0; min-width: 0 }
 html { scrollbar-gutter: stable; -webkit-text-size-adjust: 100% }
-body { background: var(--bg); color: var(--fg); font: 400 16px/1.7 Vazirmatn, Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; min-height: 100dvh; overflow-wrap: anywhere }
+body { background: var(--bg); color: var(--fg); font: 400 16px/1.7 Vazirmatn, Tahoma, sans-serif; -webkit-tap-highlight-color: transparent; min-height: 100dvh; display: flex; flex-direction: column; overflow-wrap: anywhere }
 button, input, select, textarea { font: inherit; color: inherit }
 button { background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; text-align: start }
 a { color: inherit }
@@ -20,7 +20,13 @@ svg.i { flex: none; display: block; fill: none; stroke: currentColor; stroke-wid
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--side) 0; max-width: 1144px; margin: 0 auto }
 .name { display: flex; align-items: center; gap: 10px; min-height: 48px; font-weight: 700; font-size: 17px; text-decoration: none }
 .ui { min-height: 48px; padding: 0 4px; font-weight: 500; font-size: 15px }
-.page { max-width: 1144px; margin: 0 auto; padding: 0 var(--side) calc(28px + env(safe-area-inset-bottom)) }
+.top, .page, .foot { width: 100%; flex: none }
+.page { max-width: 1144px; margin: 0 auto; padding: 0 var(--side) 28px }
+/* an address names a page; the browser is not to scroll to it, past the top bar */
+.scr { scroll-margin-top: 100vh }
+/* who made it: at the bottom left, in both languages */
+.foot { direction: ltr; max-width: 1144px; margin: auto auto 0; padding: 0 var(--side) calc(10px + env(safe-area-inset-bottom)) }
+.foot a { display: inline-block; padding: 0 4px; margin: 0 -4px; line-height: 48px; font-size: 14px; color: var(--mut); text-decoration: none }
 @keyframes in { from { opacity: 0 } }
 
 h1 { font-weight: 300; font-size: 36px; line-height: 1.45; padding: 26px 0 34px; text-wrap: balance }
@@ -119,6 +125,24 @@ h1 .en, [lang=en] h1 .fa { display: none }
 .play img { display: block; width: 100%; height: 100%; object-fit: cover }
 .play svg { position: absolute; inset: 0; margin: auto; fill: #fff }
 .play circle { fill: rgba(14, 21, 18, .82) }
+
+/* ---- the downloads: the line comes down beside them, with a loop around each picture */
+.ways { position: relative; padding: 14px 0 20px }
+.ways .path { position: absolute; top: 0; inset-inline-start: 0; width: 56px; height: 100%; overflow: visible; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round }
+[dir=ltr] .ways .path { transform: scaleX(-1) }
+.ways .path path { stroke-dasharray: 1 1; animation: pen 1.6s cubic-bezier(.45, .1, .35, 1) .1s backwards }
+.way { position: relative; padding-inline-start: 76px; padding-bottom: 40px; min-height: 96px }
+.way:last-child { padding-bottom: 0 }
+.way .pic { position: absolute; top: 0; inset-inline-start: 2px; width: 52px; height: 52px; display: grid; place-items: center }
+.way h3 { font-size: 22px; font-weight: 700; line-height: 52px }
+.way p { color: var(--mut); font-size: 15px; line-height: 1.8; max-width: 52ch }
+.way .fine { font-size: 14px }
+.way .go { width: auto; display: inline-flex; min-width: 148px; height: 48px; padding: 0 28px; margin-top: 12px; border-radius: 24px; font-size: 16px; text-decoration: none }
+.way .soon { display: inline-block; margin-top: 12px; padding: 0 20px; border: 1px dashed var(--off); border-radius: 24px; line-height: 46px; font-weight: 600 }
+.way > * { animation: come .5s var(--out) .25s backwards }
+.way:nth-of-type(2) > * { animation-delay: .6s } .way:nth-of-type(3) > * { animation-delay: .95s }
+
+@media (hover: hover) and (pointer: fine) { .foot a:hover { color: var(--fg); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px } }
 
 /* ---- a question over the page */
 .ask { position: fixed; inset: auto 0 0; margin: 0 auto; width: 100%; max-width: 560px; max-height: 85dvh; border: 0; border-radius: 28px 28px 0 0; padding: 26px 24px calc(14px + env(safe-area-inset-bottom)); background: var(--bg); color: var(--fg); translate: 0 100%; transition: translate .22s var(--ease), overlay .22s allow-discrete, display .22s allow-discrete }
@@ -275,7 +299,7 @@ ul { padding: 0; list-style: none }
 .first .top > * { animation: in .6s ease-out backwards }
 .first #talk { animation: unfold .8s var(--ease) 1.85s backwards }
 .first .mic { animation-delay: 1.85s }
-.first #more { animation: in .5s ease-out 2.6s backwards }
+.first .foot, .first #more { animation: in .5s ease-out 2.6s backwards }
 .first #status { animation: in .5s ease-out 2.35s backwards }
 .first .rows.enter > .row > * { animation-duration: .6s; animation-delay: calc(.4s + var(--d) * 2) }
 .first .rows.enter > .row::before { animation-duration: .9s; animation-delay: calc(.35s + var(--d) * 2) }
@@ -295,6 +319,6 @@ ul { padding: 0; list-style: none }
 /* less motion: things still appear softly, but nothing moves */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { animation-duration: .01s !important; animation-delay: 0s !important; transition-duration: .01s !important }
-  .mic, .enter > :not(.row), .enter > .row > *, .acts.come button, .file[data-come=true], .other:not(.still) .to { animation: in .2s ease-out !important }
+  .mic, .way > *, .enter > :not(.row), .enter > .row > *, .acts.come button, .file[data-come=true], .other:not(.still) .to { animation: in .2s ease-out !important }
   .said .car, .other .wait::before { animation: none }
 }
