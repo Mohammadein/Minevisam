@@ -3,6 +3,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Shapes;
 using System.Windows.Threading;
@@ -91,7 +92,8 @@ public partial class SettingsWindow
     private static string How(Transcript.Item i) =>
         i.Step == Transcript.Step.Stopping ? T("یه لحظه…", "One moment…")
         : i.Message.Length > 0 ? i.Message
-        : i.Done ? ""
+        : i.Checking >= 0 ? T("متن آماده‌ست. دارم دنبال کلمه‌های مشکوک می‌گردم… ", "The text is ready. Looking for doubtful words… ") + Percent(i.Checking)
+        : i.Done ? i.Doubts.Count > 0 ? T($"{Digits($"{i.Doubts.Count}")} تا کلمهٔ مشکوک", $"Doubtful words: {i.Doubts.Count}") : i.Compared ? T("کلمهٔ مشکوکی نیست.", "No doubtful words.") : ""
         : i.Step == Transcript.Step.Waiting ? T("توی صفه", "Waiting")
         : i.Path.Length == 0 ? T("حالا ویدیو یا صدا رو پخش کن. می‌تونی بری توی یه برنامهٔ دیگه؛ من به نوشتن ادامه می‌دم.", "Now play the video or the sound. You can go to another app; the text goes on.")
         : i.Progress >= 0 ? Percent(i.Progress) + T(" نوشته شده", " written") : T("دارم می‌نویسم…", "Writing…");
@@ -111,6 +113,14 @@ public partial class SettingsWindow
         Rows.Children.Add(intro);
         Rows.Children.Add(status);
         Pick(T("زبان گفتار", "Speech language"), Languages, _s.Language, v => _s.Language = v);
+        UIElement? note = null;
+        if (_s.Language == "fa")
+        {
+            Flag(T("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), _s.Doubts, v => { _s.Doubts = v; if (v) _t.Check(); else _t.Unmark(); });
+            Note(T("هر فایل فارسی رو یه بار دیگه با یه مدل دیگه هم می‌خونم. جاهایی که دو تا مدل یه چیز نشنیدن رنگی می‌شن تا خودت نگاه کنی. متن زودتر آماده‌ست، ولی کار کامپیوتر حدوداً دو برابر می‌شه.",
+                "Each file in Persian is read once more by another model. Where the two did not hear the same, the words get a colour, for you to look at. The text is ready before that, but the computer has about twice as much to do."));
+            note = Rows.Children[^1];
+        }
 
         void Listen() { if (_t.Device() is { } i) Full(i); }
         var go = new Button { Style = (Style)FindResource("Go"), Content = T("انتخاب فایل‌ها", "Choose files"), Margin = new Thickness(0, 8, 0, 0) };
@@ -140,6 +150,7 @@ public partial class SettingsWindow
             status.Visibility = Seen(status.Text.Length > 0);
             intro.Visibility = begin.Visibility = tip.Visibility = Seen(!some);
             tools.Visibility = Seen(some);
+            if (note != null) note.Visibility = Seen(!some);
             sound.Visibility = Seen(!_t.Busy);
             add.Visibility = Seen(_t.State != Transcript.Kind.Device);
             stop.Visibility = Seen(_t.Busy && work + behind > 1);
@@ -285,7 +296,7 @@ public partial class SettingsWindow
             var live = one is { Done: false };
             var text = All();
             status.Text = t is { Working: true } ? T("دارم ترجمه می‌کنم… ", "Translating… ") + Percent((double)t.To.Count / t.From.Count)
-                : t is { Failed: true } ? T("نتونستم ترجمه‌اش کنم. دوباره امتحان کن.", "I could not translate it. Try again.") : one != null ? How(one) : "";
+                : t is { Failed: true } ? T("نتونستم ترجمه‌اش کنم. دوباره امتحان کن.", "I could not translate it. Try again.") : one is { Doubts.Count: > 0, Done: true } ? How(one) + T(". بزن روی کلمهٔ رنگی و درستش رو انتخاب کن.", ". Click a coloured word and choose the right one.") : one != null ? How(one) : "";
             status.Visibility = Seen(status.Text.Length > 0);
             bar.At = t is { Working: true } ? (double)t.To.Count / t.From.Count : live ? one!.Progress : -1;
             talk.Visibility = Seen(live && one!.Path.Length == 0);
@@ -297,7 +308,7 @@ public partial class SettingsWindow
             caution.Visibility = Seen(t is { To.Count: > 0 });
             var atEnd = MorePage.ScrollableHeight - MorePage.VerticalOffset < 80;
             var whole = live ? Typist.Plain(one!.Final + one.Partial) : text;
-            Write(body, text, whole.Length > text.Length ? whole[text.Length..] : "", t?.To ?? []);
+            Write(body, text, whole.Length > text.Length ? whole[text.Length..] : "", t?.To ?? [], live || one == null ? [] : one.Doubts);
             if (atEnd && live) MorePage.ScrollToEnd();
         };
         _update();
@@ -371,10 +382,11 @@ public partial class SettingsWindow
     }
 
     /// <summary>One block for each paragraph (long texts stay light), with its translation under it.</summary>
-    private void Write(StackPanel to, string final, string partial, List<string> other)
+    private void Write(StackPanel to, string final, string partial, List<string> other, List<Doubt> doubts)
     {
         var all = Papers.Paragraphs(final);
         if (all.Count == 0 && partial.Trim().Length > 0) all.Add("");
+        var places = Doubt.Of(final, all, doubts);
         var there = to.Children;
         while (there.Count > all.Count) there.RemoveAt(there.Count - 1);
         for (var i = 0; i < all.Count; i++)
@@ -396,10 +408,18 @@ public partial class SettingsWindow
                 if (both.Children.Count > 1) both.Children.RemoveAt(1);
                 if (its.Length > 0) { var b = Translation(its); b.Margin = new Thickness(0, 0, 0, 20); both.Children.Add(b); }
             }
-            if (Equals(v.Tag, all[i] + "\n" + more)) continue;
-            v.Tag = all[i] + "\n" + more;
+            var tag = all[i] + "\n" + more + string.Concat(places[i].Select(p => $"\n{p.At} {p.Doubt}"));
+            if (Equals(v.Tag, tag)) continue;
+            v.Tag = tag;
             v.Inlines.Clear();
-            v.Inlines.Add(new Run(all[i]));
+            var at = 0;
+            foreach (var (from, d) in places[i])
+            {
+                v.Inlines.Add(new Run(all[i][at..from]));
+                at = from + d.End - d.Start;
+                v.Inlines.Add(Doubtful(all[i][from..at], d));
+            }
+            v.Inlines.Add(new Run(all[i][at..]));
             if (more.Length > 0)
             {
                 var c = ((SolidColorBrush)FindResource("Fg")).Color;
@@ -407,6 +427,91 @@ public partial class SettingsWindow
             }
             Turn(v, all[i] + more);
         }
+    }
+
+    // ------------------------------------------------------------------ doubtful words
+
+    private Hyperlink Doubtful(string word, Doubt d)
+    {
+        var h = new Hyperlink(new Run(word)) { FocusVisualStyle = null };
+        h.SetResourceReference(TextElement.ForegroundProperty, "Doubt");
+        // a dotted line too: not everybody sees the colour
+        h.TextDecorations = [new TextDecoration(TextDecorationLocation.Underline, new Pen((Brush)FindResource("Doubt"), 1.8) { DashStyle = new DashStyle([0, 2.2], 0), DashCap = PenLineCap.Round }, 5, TextDecorationUnit.Pixel, TextDecorationUnit.Pixel)];
+        AutomationProperties.SetName(h, word + T("، کلمهٔ مشکوک", ", doubtful"));
+        h.Click += (_, _) => AskAbout(d);
+        // with the keyboard
+        h.GotKeyboardFocus += (_, _) => { if (InputManager.Current.MostRecentInputDevice is KeyboardDevice) h.SetResourceReference(TextElement.BackgroundProperty, "Rule"); };
+        h.LostKeyboardFocus += (_, _) => h.Background = null;
+        return h;
+    }
+
+    /// <summary>What stands there, and what the other model heard: neither is said to be the right one.</summary>
+    internal void AskAbout(Doubt d)
+    {
+        if (_one is not { } i || !i.Doubts.Contains(d)) return;
+        var word = i.Text[d.Start..d.End];
+        SheetTitle.Text = T("کدوم درسته؟", "Which one is right?");
+        SheetError.Visibility = Visibility.Collapsed;
+        Choices.Children.Clear();
+        Choices.Children.Add(Around(i.Text, d));
+        foreach (var (w, what) in new[] { (word, T("همین که نوشته شده", "As it is written")), (d.Other, T("حدس دوم", "Second guess")) })
+        {
+            var said = new TextBlock { Text = w, FontSize = 21, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
+            var how = Quiet(15);
+            (how.Text, how.VerticalAlignment, how.Margin) = (what, VerticalAlignment.Center, new Thickness(12, 0, 0, 0));
+            DockPanel.SetDock(how, Dock.Right);
+            var b = new Button { Style = (Style)FindResource("Bare"), Padding = new Thickness(0, 14, 0, 14), HorizontalContentAlignment = HorizontalAlignment.Stretch, Content = new DockPanel { Children = { how, said } } };
+            AutomationProperties.SetName(b, w + T("، ", ", ") + what);
+            b.Click += (_, _) => Decide(i, d, w);
+            var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Child = b };
+            line.SetResourceReference(Border.BorderBrushProperty, "Rule");
+            Choices.Children.Add(line);
+        }
+        Choices.Children.Add(Plain(T("خودم می‌نویسم", "I'll write it"), () => Own(i, d, word)));
+        Lift(1);
+        ((Border)Choices.Children[1]).Child.Focus();
+    }
+
+    /// <summary>The words before and after it.</summary>
+    private TextBlock Around(string t, Doubt d)
+    {
+        var from = d.Start <= 40 ? 0 : t.LastIndexOf(' ', d.Start - 40) + 1;
+        var to = d.End + 40 >= t.Length ? -1 : t.IndexOf(' ', d.End + 40);
+        if (to < 0) to = t.Length;
+        string One(string s) => s.Replace('\n', ' ');
+        var v = Quiet(15);
+        var its = new Run(t[d.Start..d.End]);
+        its.SetResourceReference(TextElement.ForegroundProperty, "Doubt");
+        v.Inlines.Add(new Run((from > 0 ? "…" : "") + One(t[from..d.Start])));
+        v.Inlines.Add(its);
+        v.Inlines.Add(new Run(One(t[d.End..to]) + (to < t.Length ? "…" : "")));
+        v.Margin = new Thickness(0, 0, 0, 12);
+        Turn(v, t[from..to]);
+        return v;
+    }
+
+    internal void Own(Transcript.Item i, Doubt d, string word)
+    {
+        SheetTitle.Text = T("درستش رو بنویس", "Write it as it should be");
+        Choices.Children.Clear();
+        var box = new TextBox { Text = word, FlowDirection = Papers.IsPersian(word) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight, Margin = new Thickness(0, 0, 0, 8) };
+        AutomationProperties.SetName(box, T("درستش", "The right words"));
+        void Put() { if (string.Join(' ', box.Text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) is { Length: > 0 } w) Decide(i, d, w); }
+        box.KeyDown += (_, e) => { if (e.Key == Key.Enter) Put(); };
+        var go = new Button { Style = (Style)FindResource("Go"), Content = T("بذار جاش", "Put it in"), Margin = new Thickness(0, 8, 0, 8) };
+        go.Click += (_, _) => Put();
+        foreach (var v in new UIElement[] { Around(i.Text, d), box, go }) Choices.Children.Add(v);
+        box.Focus();
+        box.SelectAll();
+    }
+
+    private void Decide(Transcript.Item i, Doubt d, string word)
+    {
+        CloseSheet();
+        if (!i.Doubts.Contains(d)) return;
+        var same = i.Text[d.Start..d.End] == word;
+        var back = _t.Settle(i, d, word);
+        if (!same) Offer(T("عوض شد", "Changed"), back);
     }
 
     private void Take(string text)

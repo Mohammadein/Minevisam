@@ -20,7 +20,8 @@ public partial class App : Application
     private EventWaitHandle? _show;
 
     private readonly object _engineLock = new();
-    private Engine? _engine;
+    /// <summary>By the names of the models: files in Persian use another one than speaking does.</summary>
+    private readonly Dictionary<string, Engine> _engines = [];
     private DispatcherTimer? _unload;
 
     private Dictation? _now;
@@ -216,13 +217,8 @@ public partial class App : Application
     {
         lock (_engineLock)
         {
-            if (_engine?.Model != speech.Model)
-            {
-                _engine?.Dispose();
-                _engine = null;
-                _engine = new Engine(speech.Model);
-            }
-            return _engine!.Start(speech);
+            if (!_engines.TryGetValue(speech.Model, out var e)) _engines[speech.Model] = e = new Engine(speech.Model);
+            return e.Start(speech);
         }
     }
 
@@ -315,7 +311,7 @@ public partial class App : Application
         _unload ??= new DispatcherTimer(TimeSpan.FromMinutes(5), DispatcherPriority.Background, (_, _) =>
         {
             _unload!.Stop();
-            if (_now == null && !Transcript.Busy) lock (_engineLock) { _engine?.Dispose(); _engine = null; }
+            if (_now == null && !Transcript.Busy) lock (_engineLock) { foreach (var e in _engines.Values) e.Dispose(); _engines.Clear(); }
         }, Dispatcher);
         _unload.Stop();
         _unload.Start();

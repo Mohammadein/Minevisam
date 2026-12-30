@@ -53,6 +53,19 @@ public static class History
         lock (Gate) Write(Read().Prepend(new Said(DateTime.Now, text, translation)));
     }
 
+    /// <summary>The reader has corrected it; a translation of the old text goes.</summary>
+    public static void Corrected(string old, string text, string translation = "")
+    {
+        lock (Gate)
+        {
+            var all = Read();
+            var i = all.FindIndex(s => s.Text == old);
+            if (i < 0) return;
+            all[i] = all[i] with { Text = text, Translation = translation };
+            Write(all);
+        }
+    }
+
     /// <summary>Keeps the translation beside the text, if that is there.</summary>
     public static void Translated(string text, string translation)
     {

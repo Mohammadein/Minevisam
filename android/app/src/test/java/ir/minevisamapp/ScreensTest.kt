@@ -240,6 +240,35 @@ class ScreensTest {
         set(Transcript.State.Files, one)
         full(one).run { save("text-file"); one.step = Transcript.Step.Done; one.message = tr("تا همین‌جا نوشتم، بقیه‌اش نه.", "Written down to here, not the rest."); set(Transcript.State.Idle, one); save("text-done")
             press(window.decorView, tr("ترجمه", "Translate")); settle { one.translated?.done == true }; save("text-translated") }
+        val doubtful = item("Voice 12.ogg", "امروز کلی کار دارم که باید انجام بدم. اول باید برم دانشگاه، بعدش باید یه سری خرید انجام بدم و وقتی برگشتم خونه، می‌خوام چند ساعت روی پروژه‌ام کار کنم. " + text, Transcript.Step.Done)
+        fun place(w: String, other: String) = doubtful.text.indexOf(w).let { Doubt(it, it + w.length, other) }
+        doubtful.checking = 0.4f
+        set(Transcript.State.Idle, doubtful)
+        full(doubtful).run {
+            save("text-checking")
+            doubtful.checking = -1f
+            doubtful.doubts = listOf(place("یه سری خرید", "یه سر خرید"), place("پروژه‌ام", "پروشم"), place("کارهای مهم", "کارای محرم"))
+            Transcript.tell(); pass(400)
+            save("text-doubts")
+            val p = window.decorView.all().filterIsInstance<Paragraph>().first()
+            val spans = (p.text as android.text.Spanned).getSpans(0, p.text.length, android.text.style.ClickableSpan::class.java)
+            org.junit.Assert.assertEquals(3, spans.size)
+            fun sheet() = ShadowDialog.getLatestDialog().window!!.decorView
+            spans.minBy { (p.text as android.text.Spanned).getSpanStart(it) }.onClick(p); pass(600)
+            sheet().save("text-doubt")
+            press(sheet(), tr("خودم می‌نویسم", "I'll write it"))
+            sheet().save("text-doubt-own")
+            press(sheet(), tr("بذار جاش", "Put it in"))
+            org.junit.Assert.assertEquals(2, doubtful.doubts.size)
+            window.decorView.all().filterIsInstance<Paragraph>().first().let { v -> (v.text as android.text.Spanned).getSpans(0, v.text.length, android.text.style.ClickableSpan::class.java).minBy { (v.text as android.text.Spanned).getSpanStart(it) }.onClick(v) }
+            pass(600)
+            press(sheet(), "پروشم")
+            assertTrue("روی پروشم کار کنم" in doubtful.text)
+            save("text-doubt-changed")
+            press(window.decorView, tr("برگردان", "Undo"))
+            assertTrue("روی پروژه‌ام کار کنم" in doubtful.text && doubtful.doubts.size == 2)
+            finish()
+        }
         val files = arrayOf(item("Voice 12.ogg", short, Transcript.Step.Done), item("جلسهٔ دوشنبهٔ تیم طراحی و برنامه‌نویسی.mp4", text, Transcript.Step.Working, 0.62f), item("Podcast.mp3", short, Transcript.Step.Working, 0.08f), item("Lecture 4.m4a", "", Transcript.Step.Waiting))
         set(Transcript.State.Files, *files)
         a.save("files")

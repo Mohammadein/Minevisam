@@ -52,6 +52,29 @@ fn quote(o: &mut String, s: &str) {
     o.push('"');
 }
 
+/// The doubtful words of `shown`: `s` and `e` in UTF-16 units, `o` what `other` has there.
+pub(crate) fn doubts(shown: &str, other: &str) -> String {
+    let mut o = String::from("[");
+    for d in crate::doubt::doubts(shown, other) {
+        if o.len() > 1 {
+            o.push(',');
+        }
+        o.push_str(&format!("{{\"s\":{},\"e\":{},\"o\":", d.start, d.end));
+        quote(&mut o, &d.other);
+        o.push('}');
+    }
+    o.push(']');
+    o
+}
+
+/// The same recording by two models: JSON as from `doubts`, to be given back to bn_text_free; null on an internal error.
+/// # Safety: both are NUL-terminated.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn bn_doubts(shown: *const c_char, other: *const c_char) -> *mut c_char {
+    let (shown, other) = unsafe { (text(shown), text(other)) };
+    catch_unwind(|| doubts(shown, other)).ok().and_then(|o| CString::new(o).ok()).map_or(std::ptr::null_mut(), CString::into_raw)
+}
+
 /// # Safety: strings are NUL-terminated; err has err_len bytes.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bn_load(asr: *const c_char, vad: *const c_char, threads: u32, err: *mut c_char, err_len: usize) -> *mut Engine {
@@ -163,7 +186,7 @@ pub unsafe extern "C" fn bn_translate(t: *const Translator, s: *const c_char, th
     catch_unwind(AssertUnwindSafe(|| t.text(s, threads.max(1) as usize))).ok().and_then(|o| CString::new(o).ok()).map_or(std::ptr::null_mut(), CString::into_raw)
 }
 
-/// # Safety: p came from bn_translate.
+/// # Safety: p came from bn_translate or bn_doubts.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bn_text_free(p: *mut c_char) {
     if !p.is_null() {

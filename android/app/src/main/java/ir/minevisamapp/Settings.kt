@@ -40,6 +40,8 @@ class Settings(c: Context) {
     var marks by flag("marks", false)
     /** "" as heard, fa, latin. */
     var digits by text("digits", "")
+    /** Files in Persian are read by both models, and the words they do not agree on get a colour. */
+    var doubts by flag("doubts", false)
     /** Seconds without a word until the microphone goes off. */
     var silence by number("silence", 30f)
 
@@ -85,6 +87,9 @@ class Settings(c: Context) {
 
     /** For the translation, which needs whole sentences. */
     val markedStyle get() = style.split(" ").filter { it != "nopunct" }.joinToString(" ")
+
+    /** For files: in Persian the Persian-only model makes fewer mistakes, and nobody waits for each word. */
+    fun fileSpeech() = speech("$plainStyle file").let { if (language == "fa") it.copy(model = "fa") else it }
 
     fun speech(style: String = this.style) = Speech(model, language, saving, english, words, style)
 

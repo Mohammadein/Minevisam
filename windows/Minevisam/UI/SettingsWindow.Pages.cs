@@ -155,8 +155,8 @@ public partial class SettingsWindow
         Flag(T("کم‌مصرف", "Save power"), _s.Saving, v => _s.Saving = v);
         Note(T("کار کمتری از کامپیوتر می‌کشه، ولی متن یه کم دیرتر از حرفت میاد. برای لپ‌تاپی که روی باتریه خوبه.", "Less work for the computer, but the text follows your voice a little later. Good for a laptop on battery."));
         Flag(T("مدل مخصوص فارسی", "Persian-only model"), _s.Accurate, v => _s.Accurate = v);
-        Note(T("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش کوچیک ما دقتشون توی فارسی تقریباً یکی بود؛ ولی اگه حرف‌هات خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
-            "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our small test both were about equally accurate in Persian; if your speech is not written well, turn it on and compare. While the speech language is English, the normal model is always used."));
+        Note(T("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش ما یه کم کمتر اشتباه می‌کرد، برای همین فایل‌های فارسی همیشه با این نوشته می‌شن. این تنظیم برای وقتیه که خودت حرف می‌زنی: اگه خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
+            "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our test it made slightly fewer mistakes, so files in Persian always use it. This setting is for when you speak yourself: if that is not written well, turn it on and compare. While the speech language is English, the normal model is always used."));
     }
 
     private void Floating()

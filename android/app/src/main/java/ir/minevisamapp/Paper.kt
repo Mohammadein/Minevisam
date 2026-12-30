@@ -42,6 +42,9 @@ abstract class Paper : Access() {
     protected fun how(i: Transcript.Item) = when {
         i.step == Transcript.Step.Stopping -> tr("یه لحظه…", "One moment…")
         i.message.isNotEmpty() -> i.message
+        i.checking >= 0 -> tr("متن آماده‌ست. دارم دنبال کلمه‌های مشکوک می‌گردم… ", "The text is ready. Looking for doubtful words… ") + percent(i.checking)
+        i.done && i.doubts.isNotEmpty() -> String.format(Lang.locale, tr("%d تا کلمهٔ مشکوک", "Doubtful words: %d"), i.doubts.size)
+        i.done && i.compared -> tr("کلمهٔ مشکوکی نیست.", "No doubtful words.")
         i.done -> ""
         i.step == Transcript.Step.Waiting -> tr("توی صفه", "Waiting")
         i.file == null -> tr("حالا ویدیو یا صدا رو پخش کن. می‌تونی بری توی یه برنامهٔ دیگه؛ من به نوشتن ادامه می‌دم.", "Now play the video or the sound. You can go to another app; the text goes on.")

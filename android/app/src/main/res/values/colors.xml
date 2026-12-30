@@ -8,6 +8,8 @@
     <!-- lines between rows -->
     <color name="rule">#DCE4DF</color>
     <color name="done">#137A42</color>
+    <!-- words that may be wrong: no red, it is only a doubt -->
+    <color name="doubt">#9A5700</color>
     <color name="off">#7F8D85</color>
     <color name="on">#158347</color>
     <!-- the part of the setup's path that is not reached yet -->

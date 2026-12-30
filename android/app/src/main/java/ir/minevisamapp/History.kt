@@ -30,6 +30,16 @@ object History {
     @Synchronized
     fun add(c: Context, text: String, translation: String = "") { runCatching { write(c, listOf(Said(System.currentTimeMillis(), text, translation)) + read(c)) } }
 
+    /** The reader has corrected it; a translation of the old text goes. */
+    @Synchronized
+    fun corrected(c: Context, old: String, new: String, translation: String = "") {
+        runCatching {
+            val all = read(c)
+            val i = all.indexOfFirst { it.text == old }
+            if (i >= 0) write(c, all.toMutableList().also { it[i] = it[i].copy(text = new, translation = translation) })
+        }
+    }
+
     /** Keeps the translation beside the text, if that is there. */
     @Synchronized
     fun translated(c: Context, text: String, translation: String) {

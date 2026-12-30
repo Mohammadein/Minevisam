@@ -16,6 +16,7 @@ public sealed class Settings
     public bool Lines { get; set; } = true;                // «خط جدید» starts a new line
     public bool Marks { get; set; }                        // «ویرگول» writes a comma
     public string Digits { get; set; } = "";               // "" as heard, fa, latin
+    public bool Doubts { get; set; }                       // files in Persian are read by both models, and the words they do not agree on get a colour
     public bool Saving { get; set; }                       // less work for the processor
     public bool LiveTyping { get; set; } = true;
     public bool Hush { get; set; } = true;                 // music stops while speaking
@@ -63,6 +64,9 @@ public sealed class Settings
     public string MarkedStyle => string.Join(' ', Style.Split(' ').Except(["nopunct"]));
 
     public Speech Speech(string style) => new(Model, Language, Saving, English, Words, style);
+
+    /// <summary>For files: in Persian the Persian-only model makes fewer mistakes, and nobody waits for each word.</summary>
+    public Speech FileSpeech() => Speech(PlainStyle + " file") with { Model = Language == "fa" ? "fa" : Model };
 
     /// <summary>As the recognizer reads it.</summary>
     public string Style => string.Join(' ', new[] { Punctuation ? "" : "nopunct", Lines ? "lines" : "", Marks ? "marks" : "", Digits == "latin" || Language == "fa" ? Digits : "" }.Where(s => s.Length > 0));

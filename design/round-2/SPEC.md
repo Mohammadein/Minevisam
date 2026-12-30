@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 2.7)
+## Changes since (user's wishes, 2.1 to 2.8)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -148,3 +148,5 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 2.7, fifth disc: a star, for up to five phrases, in a dark list beside the button. One is written at the cursor, followed by a space; nothing is replaced or sent. With five discs in a corner they stand on a wider circle (84 to 146 dp). In the history a star makes a phrase of what was said.
 - 2.7, under the talk button: «بزن روش و حرف بزن», hidden while listening. The help (`design/help.json`) is offered once after the setup and is a row on the home page; its videos are only on the website.
 - 2.7, Windows has all of this, and what came to Android with 2.6. Its setup is in English, in the colours of the app, light or dark as Windows is.
+- 2.8, files in Persian are always read by the Persian-only model (`fa.tzf`); the setting for it is only about live speech now.
+- 2.8, «کلمه‌های مشکوک رو رنگی کن» in «صدا و فایل به متن», off by default, only when the speech language is Persian: when the text is ready the file is read once more by the other model, after all files and never while somebody dictates. Where the two differ the words are in `doubt` (#9A5700, dark #F2B65C; never red) with a dotted line. The colour means "look here": nothing is changed by itself. A tap opens «کدوم درسته؟» with what is written and the second guess, both alike, and «خودم می‌نویسم»; after a change there is «برگردان». Copies, Word, PDF, the translation and the history get the corrected text, without colours. Not on phones with little memory, and given up when the phone is hot.

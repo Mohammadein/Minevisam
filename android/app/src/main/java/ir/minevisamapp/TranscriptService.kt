@@ -33,8 +33,8 @@ class TranscriptService : Service() {
     private var told = ""
     @SuppressLint("NotificationPermission") // the notice of a running service: where it is not allowed, the phone lists the app as active instead
     private val tell: () -> Unit = {
-        val t = progress()
-        if (t != told && Transcript.state == Transcript.State.Files) { told = t; getSystemService(NotificationManager::class.java).notify(1, notification(true)) }
+        val t = "${Transcript.busy} ${progress()}"
+        if (t != told && (Transcript.state == Transcript.State.Files || Transcript.checking)) { told = t; getSystemService(NotificationManager::class.java).notify(1, notification(true)) }
     }
 
     private fun progress(): String {
@@ -47,18 +47,19 @@ class TranscriptService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         if (i?.action == STOP) { Transcript.stopAll(); return START_NOT_STICKY }
+        val again = i?.action == CHECK
         val files = i?.clipData?.let { c -> (0 until c.itemCount).mapNotNull { c.getItemAt(it).uri } }.orEmpty()
-        val file = files.isNotEmpty()
+        val file = again || files.isNotEmpty()
         if (Transcript.state == Transcript.State.Device) return START_NOT_STICKY
         val type = if (file) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION
         if (Build.VERSION.SDK_INT >= 29) startForeground(1, notification(file), type) else startForeground(1, notification(true))
         Transcript.over = ::end
         Transcript.changed += tell
         awake.acquire(6 * 60 * 60_000L)
-        val ok = runCatching { if (file) Transcript.files(this, files) else !Transcript.busy && Build.VERSION.SDK_INT >= 29 && i != null && listen(i) }
+        val ok = runCatching { if (again) Transcript.check(this) else if (file) Transcript.files(this, files) else !Transcript.busy && Build.VERSION.SDK_INT >= 29 && i != null && listen(i) }
             .onFailure { Log.w("Minevisam", "transcript", it) }.getOrDefault(false)
-        if (!ok && !Transcript.busy) {
-            if (Transcript.message.isEmpty()) Transcript.failed(if (file) tr("این فایل باز نشد.", "This file did not open.") else tr("گوشی اجازه نداد صداش رو بگیرم. دوباره امتحان کن.", "The phone did not give its sound. Try again."))
+        if (!ok && !Transcript.busy && !Transcript.checking) {
+            if (!again && Transcript.message.isEmpty()) Transcript.failed(if (file) tr("این فایل باز نشد.", "This file did not open.") else tr("گوشی اجازه نداد صداش رو بگیرم. دوباره امتحان کن.", "The phone did not give its sound. Try again."))
             end()
         }
         return START_NOT_STICKY
@@ -98,19 +99,22 @@ class TranscriptService : Service() {
         val stop = PendingIntent.getService(this, 1, Intent(this, TranscriptService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, "work").setSmallIcon(R.drawable.ic_mic).setContentIntent(open).setOngoing(true).setOnlyAlertOnce(true)
             .setContentText(if (file) progress() else "")
-            .setContentTitle(if (file) tr("دارم فایل‌ها رو می‌نویسم", "Writing down your files") else tr("دارم صدای گوشی رو می‌نویسم", "Writing down the phone's sound"))
+            .setContentTitle(if (file && !Transcript.busy && Transcript.checking) tr("دارم دنبال کلمه‌های مشکوک می‌گردم", "Looking for doubtful words") else if (file) tr("دارم فایل‌ها رو می‌نویسم", "Writing down your files") else tr("دارم صدای گوشی رو می‌نویسم", "Writing down the phone's sound"))
             .addAction(Notification.Action.Builder(null, tr("بسه، تمومش کن", "Stop"), stop).build()).build()
     }
 
     companion object {
         private const val STOP = "stop"
         private const val CONSENT = "consent"
+        private const val CHECK = "check"
 
         fun files(c: Context, f: List<Uri>) {
             val i = Intent(c, TranscriptService::class.java).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             i.clipData = ClipData.newRawUri("", f[0]).apply { for (u in f.drop(1)) addItem(ClipData.Item(u)) }
             c.startForegroundService(i)
         }
+        /** Looks for doubtful words in what is written down already. */
+        fun check(c: Context) { c.startForegroundService(Intent(c, TranscriptService::class.java).setAction(CHECK)) }
         fun device(c: Context, consent: Intent) { c.startForegroundService(Intent(c, TranscriptService::class.java).putExtra(CONSENT, consent)) }
     }
 }

@@ -30,6 +30,8 @@ class TranscriptActivity : Paper() {
     private lateinit var tools: Flow
     private lateinit var cards: LinearLayout
     private lateinit var tip: View
+    private lateinit var doubts: View
+    private lateinit var doubtNote: View
     private lateinit var clear: View
     private lateinit var sound: View
     private lateinit var stopAll: View
@@ -71,7 +73,8 @@ class TranscriptActivity : Paper() {
         if (f.isEmpty()) return
         if (Transcript.state == Transcript.State.Device) return offer(tr("هنوز دارم صدای گوشی رو می‌نویسم. اول اون رو تموم کن.", "The phone's sound is still being written down. Finish that first."))
         openAfter = if (f.size == 1 && Transcript.items.isEmpty()) 0 else -1
-        TranscriptService.files(this, f)
+        // an app may share a file without letting others read it
+        try { TranscriptService.files(this, f) } catch (_: SecurityException) { offer(tr("اون برنامه اجازه نداد فایلش رو باز کنم.", "That app did not let me open its file.")) }
     }
 
     override fun parts(which: Int): List<Papers.Part> {
@@ -86,7 +89,7 @@ class TranscriptActivity : Paper() {
     private fun page() {
         val names = listOf("fa" to tr("فارسی", "Persian"), "en" to tr("انگلیسی", "English"))
         fun now() = names.first { it.first == settings.language }.second
-        val r = row(tr("زبان گفتار", "Speech language"), now()) { pick(tr("توی این صدا به چه زبانی حرف می‌زنن؟", "Which language is spoken?"), names, settings.language) { settings.language = it; language.text = now() } }
+        val r = row(tr("زبان گفتار", "Speech language"), now()) { pick(tr("توی این صدا به چه زبانی حرف می‌زنن؟", "Which language is spoken?"), names, settings.language) { settings.language = it; language.text = now(); update() } }
         language = r.second
         intro = label(tr("ویدیو، پادکست یا ویس بده تا متنش رو برات بنویسم. همه‌اش هم روی گوشی خودت.", "Writes down a video, a podcast or a voice message, all on this phone."), 16f, R.color.mut).apply { pad(0, 0, 0, 14) }
         status = label("", 15f, R.color.mut).apply { pad(0, 0, 0, 12); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
@@ -101,6 +104,13 @@ class TranscriptActivity : Paper() {
             pill(tr("ذخیرهٔ همه", "Save all"), R.drawable.ic_save) { ask(-1) },
         )
         add = pill(tr("اضافه کردن فایل", "Add files"), R.drawable.ic_plus) { choose() }
+        doubts = ruled(toggle(tr("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), settings.doubts) { t ->
+            t.isChecked = !t.isChecked
+            settings.doubts = t.isChecked
+            if (!t.isChecked) Transcript.unmark() else if (Transcript.written.any { it.file != null }) TranscriptService.check(this)
+        }.first)
+        doubtNote = note(tr("هر فایل فارسی رو یه بار دیگه با یه مدل دیگه هم می‌خونم. جاهایی که دو تا مدل یه چیز نشنیدن رنگی می‌شن تا خودت نگاه کنی. متن زودتر آماده‌ست، ولی کار گوشی حدوداً دو برابر می‌شه.",
+            "Each file in Persian is read once more by another model. Where the two did not hear the same, the words get a colour, for you to look at. The text is ready before that, but the phone has about twice as much to do."))
         tools = Flow(this, dp(8)).apply {
             pad(0, 16, 0, 16)
             addView(add)
@@ -112,7 +122,7 @@ class TranscriptActivity : Paper() {
         tip = label(tr("هر چند تا فایل خواستی با هم انتخاب کن؛ چند تاشون هم‌زمان نوشته می‌شن. برای ویس راه سریع‌تری هم هست: توی همون برنامه «اشتراک‌گذاری» رو بزن و Minevisam رو انتخاب کن.",
             "Choose as many files as you like; several are written down at the same time. Quicker for a voice message: tap “Share” in that app, and choose Minevisam."), 14f, R.color.mut).apply { pad(0, 16, 0, 0) }
         clear = quiet(tr("پاک کردن لیست", "Clear the list")) { Transcript.clear() }
-        show(column(title(tr("صدا و فایل به متن", "Sound and files to text")), column(intro, status, ruled(r.first), rule(), begin, tools, cards, tip, clear).apply { pad(24, 14, 24, 28) }))
+        show(column(title(tr("صدا و فایل به متن", "Sound and files to text")), column(intro, status, ruled(r.first), doubts, doubtNote, rule(), begin, tools, cards, tip, clear).apply { pad(24, 14, 24, 28) }))
     }
 
     private fun update() {
@@ -133,6 +143,9 @@ class TranscriptActivity : Paper() {
         visible(intro, !some)
         visible(begin, !some)
         visible(tip, !some)
+        val can = settings.language == "fa" && !Engine.small(this)
+        visible(doubts, can)
+        visible(doubtNote, can && !some)
         visible(tools, some)
         visible(sound, !t.busy && Build.VERSION.SDK_INT >= 29)
         visible(add, t.state != Transcript.State.Device)

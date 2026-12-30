@@ -4,6 +4,7 @@
 //! that may still change, replacing the last `p`). The whole text at any time is: the final text + the latest `p`. Both
 //! carry their own leading spaces. Line breaks are words of their own: "سلام \n خوبی"; the apps drop the spaces around them.
 
+pub mod doubt;
 mod english;
 mod pieces;
 pub mod translate;

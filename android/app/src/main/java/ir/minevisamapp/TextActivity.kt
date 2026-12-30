@@ -5,12 +5,15 @@ import android.content.Intent
 import android.icu.text.SimpleDateFormat
 import android.icu.util.ULocale
 import android.os.Bundle
+import android.text.Spannable
 import android.text.SpannableString
 import android.text.style.ForegroundColorSpan
+import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.widget.LinearLayout
 import android.widget.ScrollView
+import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import java.util.Date
 
@@ -18,7 +21,11 @@ import java.util.Date
 class TextActivity : Paper() {
     private var item: Transcript.Item? = null
     private var past: History.Said? = null
-    private var other: Translated? = null
+    /** Of what was said before; a file keeps its own. */
+    private var mine: Translated? = null
+    private var other: Translated?
+        get() = item?.let { it.translated } ?: mine
+        set(t) { item?.let { it.translated = t } ?: run { mine = t } }
     override val time get() = past?.time ?: super.time
 
     private lateinit var state: TextView
@@ -41,7 +48,7 @@ class TextActivity : Paper() {
         item = Transcript.find(intent.getIntExtra(ITEM, 0))
         if (item == null) past = intent.getLongExtra(TIME, 0).let { t -> History.read(this).firstOrNull { it.time == t } }
         if (item == null && past == null) return finish()
-        other = item?.translated ?: past?.let { if (it.translation.isEmpty()) null else Translated(it.text, it.translation) }
+        mine = past?.let { if (it.translation.isEmpty()) null else Translated(it.text, it.translation) }
         page()
         update()
         if (state == null && intent.getBooleanExtra(TRANSLATE, false)) translate()
@@ -49,14 +56,14 @@ class TextActivity : Paper() {
 
     override fun onStart() { super.onStart(); if (item != null) { Transcript.changed += changed; update() } }
     override fun onStop() { Transcript.changed -= changed; super.onStop() }
-    override fun onDestroy() { if (item == null) other?.cancel(); super.onDestroy() }
+    override fun onDestroy() { mine?.cancel(); super.onDestroy() }
 
     private val text get() = item?.text ?: past?.text.orEmpty()
     override fun parts(which: Int) = parts("", text, other)
     override fun name(which: Int) = item?.takeIf { it.file != null }?.name.orEmpty()
 
     private fun translate() {
-        val t = other ?: Translated(text).also { other = it; item?.translated = it }
+        val t = other ?: Translated(text).also { other = it }
         t.start(this) { if (!isDestroyed) changed() }
     }
 
@@ -91,6 +98,7 @@ class TextActivity : Paper() {
         state.text = when {
             t?.working == true -> tr("دارم ترجمه می‌کنم… ", "Translating… ") + percent(t.to.size.toFloat() / t.from.size)
             t?.failed == true -> tr("نتونستم ترجمه‌اش کنم. دوباره امتحان کن.", "I could not translate it. Try again.")
+            i != null && i.doubts.isNotEmpty() -> how(i) + tr(". بزن روی کلمهٔ رنگی و درستش رو انتخاب کن.", ". Tap a coloured word and choose the right one.")
             i != null -> how(i)
             else -> ""
         }
@@ -109,27 +117,70 @@ class TextActivity : Paper() {
         val scroll = root.getChildAt(0) as? ScrollView
         val atEnd = scroll != null && scroll.getChildAt(0).let { it.bottom - scroll.height - scroll.scrollY < dp(80) }
         val partial = if (live) LiveText.plain(i.final + i.partial).drop(text.length) else ""
-        write(Papers.paragraphs(text), partial, t?.to.orEmpty())
+        write(text, partial, t?.to.orEmpty(), if (live) emptyList() else i?.doubts.orEmpty())
         if (atEnd && live) scroll?.post { scroll.scrollTo(0, scroll.getChildAt(0).height) }
     }
 
     /** One view for each paragraph (long texts stay light), with its translation under it. */
-    private fun write(text: List<String>, partial: String, other: List<String>) {
-        val all = if (text.isEmpty() && partial.isNotBlank()) listOf("") else text
+    private fun write(text: String, partial: String, other: List<String>, doubts: List<Doubt>) {
+        val all = Papers.paragraphs(text).ifEmpty { if (partial.isNotBlank()) listOf("") else emptyList() }
+        val places = Doubt.of(text, all, doubts)
         // sentence by sentence, by the floating button: not in the same paragraphs
         val whole = other.isNotEmpty() && other.size > all.size
         while (body.childCount > all.size) body.removeViewAt(body.childCount - 1)
         for ((k, p) in all.withIndex()) {
-            val v = body.getChildAt(k) as? LinearLayout ?: column(label("", 18f, line = 1.8f).also { it.pad(0, 0, 0, 14); it.setTextIsSelectable(true) }, translation()).also { body.addView(it) }
-            val a = v.getChildAt(0) as TextView
+            val v = body.getChildAt(k) as? LinearLayout ?: column(Paragraph(this, ::ask).apply { look(18f, line = 1.8f); pad(0, 0, 0, 14); setTextIsSelectable(true) }, translation()).also { body.addView(it) }
             val more = if (k == all.lastIndex) partial else ""
-            if (a.text.toString() != p + more) {
-                turn(a, p + more)
-                a.text = SpannableString(p + more).apply { if (more.isNotEmpty()) setSpan(ForegroundColorSpan(getColor(R.color.fg) and 0xFFFFFF or (0x8C shl 24)), p.length, length, 0) }
-            }
+            (v.getChildAt(0) as Paragraph).run { if (show(p, more, places[k])) turn(this, p + more) }
             val b = if (!whole) other.getOrNull(k).orEmpty() else if (k == all.lastIndex) other.joinToString("\n") else ""
             put(v.getChildAt(1), b)
         }
+    }
+
+    // ---- doubtful words
+
+    /** What stands there, and what the other model heard: neither is said to be the right one. */
+    private fun ask(d: Doubt) {
+        val i = item ?: return
+        if (d !in i.doubts) return
+        val t = i.text
+        val word = t.substring(d.start, d.end)
+        fun way(w: String, what: String) = ruled((row(w, what) { settle(i, d, w) }.first as LinearLayout).apply {
+            (getChildAt(0) as TextView).run { setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f); typeface = weight(600) }
+            removeViewAt(2) // it leads nowhere
+        })
+        open(tr("کدوم درسته؟", "Which one is right?"), around(t, d),
+            way(word, tr("همین که نوشته شده", "As it is written")),
+            way(d.other, tr("حدس دوم", "Second guess")),
+            ruled(quiet(tr("خودم می‌نویسم", "I'll write it")) { own(i, d, word) }),
+        )
+    }
+
+    /** The words before and after it. */
+    private fun around(t: String, d: Doubt): TextView {
+        val from = t.lastIndexOf(' ', maxOf(d.start - 40, 0)).let { if (d.start <= 40) 0 else it + 1 }
+        val to = t.indexOf(' ', minOf(d.end + 40, t.length)).let { if (it < 0) t.length else it }
+        val before = (if (from > 0) "…" else "") + t.substring(from, d.start)
+        val s = SpannableString((before + t.substring(d.start, to) + if (to < t.length) "…" else "").replace('\n', ' '))
+        s.setSpan(ForegroundColorSpan(getColor(R.color.doubt)), before.length, before.length + d.end - d.start, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return label("", 15.5f, R.color.mut).apply { turn(this, s.toString()); text = s; pad(0, 0, 0, 12) }
+    }
+
+    private fun own(i: Transcript.Item, d: Doubt, word: String) {
+        val f = field(word).apply { layoutParams = size(MATCH_PARENT, 56, top = 8); isSingleLine = true; imeOptions = EditorInfo.IME_ACTION_DONE; setText(word); setSelection(word.length); contentDescription = tr("درستش", "The right words") }
+        fun done() { val w = LiveText.words(f.text.toString().replace('\n', ' ')).joinToString(" "); if (w.isNotEmpty()) settle(i, d, w) }
+        f.setOnEditorActionListener { _, _, _ -> done(); true }
+        open(tr("درستش رو بنویس", "Write it as it should be"), around(i.text, d), f, go(tr("بذار جاش", "Put it in")) { done() })
+        f.requestFocus()
+        f.postDelayed({ getSystemService(android.view.inputmethod.InputMethodManager::class.java).showSoftInput(f, 0) }, 350)
+    }
+
+    private fun settle(i: Transcript.Item, d: Doubt, w: String) {
+        close()
+        if (d !in i.doubts) return
+        val same = i.text.substring(d.start, d.end) == w
+        val back = Transcript.settle(this, i, d, w)
+        if (!same) offer(tr("عوض شد", "Changed")) { back() }
     }
 
     companion object {

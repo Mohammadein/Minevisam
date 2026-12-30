@@ -27,6 +27,13 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
         /// <summary>Why it has no text, or not all of it.</summary>
         public string Message { get; internal set; } = "";
         public Translated? Translated { get; internal set; }
+        /// <summary>Words that may be wrong, for the reader to look at; see <see cref="Check"/>.</summary>
+        public List<Doubt> Doubts { get; internal set; } = [];
+        /// <summary>How much of the file is read for the second time, to find them; -1: it is not.</summary>
+        public double Checking { get; internal set; } = -1;
+        internal bool Checked;
+        /// <summary>It was read to its end for the second time; without Doubts there is nothing to look at.</summary>
+        public bool Compared { get; internal set; }
         internal volatile bool Stop;
         public bool Done => Step == Step.Done;
         public string Text => Typist.Plain(Final);
@@ -38,6 +45,8 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
     public string Message { get; private set; } = "";
     public Voice Voice => voice;
     public bool Busy => State != Kind.Idle;
+    /// <summary>Files are read for the second time. The microphone and other files go first.</summary>
+    public bool Checking => Items.Exists(i => i.Checking >= 0);
     /// <summary>Something can be done with these already.</summary>
     public List<Item> Written => Items.FindAll(i => i.Done && i.Text.Length > 0);
     public event Action? Changed;
@@ -65,6 +74,7 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
     public Item? Device()
     {
         if (!Begin(Kind.Device)) return null;
+        Leave();
         var i = new Item("", T("صدای کامپیوتر، ", "The computer's sound, ") + UI.SettingsWindow.Digits($"{DateTime.Now:HH:mm}")) { Step = Step.Working };
         Items.Add(i);
         _silent = true;
@@ -94,7 +104,7 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
     /// <summary>They join those that are there already.</summary>
     public void Files(IEnumerable<string> paths)
     {
-        var speech = s.Speech(s.PlainStyle + " file");
+        var speech = s.FileSpeech();
         var all = paths.Select(p => new Item(p, null, speech)).ToList();
         if (all.Count == 0 || State != Kind.Files && !Begin(Kind.Files)) return;
         Items.AddRange(all);
@@ -115,25 +125,136 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
         Tell();
     }
 
-    private void Read(Item i)
+    /// <summary>The text of a file, also of one that was not read to its end.</summary>
+    /// <param name="told">How far it is, and the text if it has changed.</param>
+    private (string Text, Exception? Error) Hear(string path, Speech speech, Func<bool> stop, Action<double, string?> told)
     {
         var text = new StringBuilder();
-        Exception? error = null;
         void Give(Update u, double at)
         {
             text.Length -= Math.Min(u.Back, text.Length);
             text.Append(u.Commit);
-            var t = u.Changed ? text.ToString() : null;
-            _main.BeginInvoke(() => { if (i.Done) return; i.Progress = at; if (t != null) i.Final = t; Tell(); });
+            told(at, u.Changed ? text.ToString() : null);
         }
         try
         {
-            using var session = open(i.Speech!);
-            Sound.Read(i.Path, () => i.Stop, (x, at) => Give(session.Push(x), at));
+            using var session = open(speech);
+            Sound.Read(path, stop, (x, at) => Give(session.Push(x), at));
             Give(session.Finish(), 1);
         }
-        catch (Exception e) { error = e; }
-        Done(i, text.ToString(), error);
+        catch (Exception e) { return (text.ToString(), e); }
+        return (text.ToString(), null);
+    }
+
+    private void Read(Item i)
+    {
+        var (text, error) = Hear(i.Path, i.Speech!, () => i.Stop, (at, t) => _main.BeginInvoke(() => { if (i.Done) return; i.Progress = at; if (t != null) i.Final = t; Tell(); }));
+        Done(i, text, error);
+    }
+
+    // ------------------------------------------------------------------ doubtful words
+
+    /// <summary>Goes up when nobody wants the second readings any more.</summary>
+    private volatile int _round;
+    private bool _checker;
+    /// <summary>Too little memory for two models.</summary>
+    private static readonly bool Small = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 3L << 30;
+
+    private static bool Fits(Item i) => i.Done && !i.Checked && i.Checking < 0 && i.Speech?.Language == "fa" && i.Message.Length == 0 && i.Text.Length > 0;
+
+    /// <summary>Reads the files that are done once more, with the other model. Where the two do not agree, one of them is wrong.</summary>
+    public void Check()
+    {
+        foreach (var i in Items.Where(Fits)) i.Checking = 0;
+        Again();
+        Tell();
+    }
+
+    /// <summary>No colours, and no work for them.</summary>
+    public void Unmark()
+    {
+        Leave();
+        foreach (var i in Items) (i.Doubts, i.Checked, i.Compared) = ([], false, false);
+        Tell();
+    }
+
+    private void Leave()
+    {
+        _round++;
+        _checker = false;
+        foreach (var i in Items.Where(i => i.Checking >= 0)) (i.Checking, i.Checked) = (-1, false);
+        if (!Busy) Rest();
+    }
+
+    private static void Rest()
+    {
+        Priority(ProcessPriorityClass.Normal);
+        Native.StayAwake(false);
+    }
+
+    private void Again()
+    {
+        if (Busy || _checker || Items.Find(i => i.Checking >= 0) is not { } i) return;
+        if (Small) { Leave(); return; } // the texts are complete without it
+        (_checker, i.Checked) = (true, true);
+        Native.StayAwake(true);
+        var mine = _round;
+        var shown = i.Text;
+        new Thread(() =>
+        {
+            Priority(ProcessPriorityClass.BelowNormal);
+            var (text, error) = Hear(i.Path, i.Speech! with { Model = "en-fa" }, () =>
+            {
+                if (_round == mine && taken())
+                {
+                    // whoever speaks does not wait for it
+                    Priority(ProcessPriorityClass.Normal);
+                    while (_round == mine && taken()) Thread.Sleep(200);
+                    if (_round == mine) Priority(ProcessPriorityClass.BelowNormal);
+                }
+                while (_round == mine && Busy) Thread.Sleep(200);
+                return _round != mine;
+            }, (at, _) => _main.BeginInvoke(() => { if (_round == mine) { i.Checking = at; Tell(); } }));
+            List<Doubt>? found = null;
+            if (error == null && _round == mine) try { found = Doubt.Compare(shown, Typist.Plain(text)); } catch (InvalidOperationException e) { App.Log(e); }
+            _main.BeginInvoke(() =>
+            {
+                if (_round != mine) return;
+                (_checker, i.Checking) = (false, -1);
+                // the places count in the text as it is read
+                if (found != null && i.Text == shown) (i.Final, i.Doubts, i.Compared) = (shown, found, true);
+                Again();
+                if (!Busy && !Checking) { Rest(); ended(); }
+                Tell();
+            });
+        }) { IsBackground = true, Name = "check", Priority = ThreadPriority.BelowNormal }.Start();
+    }
+
+    /// <summary>The reader has decided what stands there. Gives the way back.</summary>
+    public Action Settle(Item i, Doubt d, string word)
+    {
+        var (old, doubts, translated) = (i.Text, i.Doubts, i.Translated);
+        var (text, left) = Doubt.Settle(old, doubts, d, word);
+        (i.Final, i.Doubts) = (text, left);
+        if (text != old)
+        {
+            translated?.Cancel();
+            i.Translated = null;
+            History.Corrected(old, text);
+        }
+        Tell();
+        return () =>
+        {
+            if (i.Text != text || i.Doubts != left) return; // not over a later decision
+            (i.Final, i.Doubts) = (old, doubts);
+            if (text != old)
+            {
+                i.Translated?.Cancel();
+                i.Translated = translated is { Done: true } ? translated : null;
+                History.Corrected(text, old, i.Translated?.Translation ?? "");
+            }
+            Tell();
+        };
     }
 
     /// <summary>What is there so far stays.</summary>
@@ -149,11 +270,17 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
         Tell();
     }
 
-    public void StopAll() { foreach (var i in Items.OrderBy(i => i.Step).ToList()) Stop(i); }
+    public void StopAll()
+    {
+        Leave();
+        foreach (var i in Items.OrderBy(i => i.Step).ToList()) Stop(i);
+        Tell();
+    }
 
     public void Clear()
     {
         if (Busy) return;
+        Leave();
         foreach (var i in Items) i.Translated?.Cancel();
         (Items, Message) = ([], "");
         Tell();
@@ -178,14 +305,15 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
     private void Finished(Item i, string why)
     {
         (i.Step, i.Partial, i.Message) = (Step.Done, "", why);
+        if (s.Doubts && Fits(i)) i.Checking = 0;
         if (Items.Exists(x => !x.Done)) { Next(); return; }
         // a recording with nothing in it is no text to keep; the page says why
         if (i.Path.Length == 0 && i.Text.Length == 0) { Items.Remove(i); Message = why; }
         _d = null;
         voice.Stop();
         State = Kind.Idle;
-        Priority(ProcessPriorityClass.Normal);
-        Native.StayAwake(false);
+        if (!Checking) Rest();
+        Again();
         ended();
         Tell();
     }

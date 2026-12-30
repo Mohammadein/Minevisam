@@ -25,6 +25,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
     {
         app.NoTyping = true;
         if (Environment.GetEnvironmentVariable("MINEVISAM_QUEUE") is { Length: > 0 } files) { Queue(Directory.GetFiles(files)); return; }
+        if (Environment.GetEnvironmentVariable("MINEVISAM_DOUBTS") is { Length: > 0 } doubtful) { Doubts(doubtful); return; }
         File.WriteAllText(Path.Combine(folder, "checks.txt"), Checks());
         T Hidden<T>(T w) where T : Window
         {
@@ -196,9 +197,69 @@ internal sealed class SelfTest(App app, string wav, string folder)
         Show(Core.Transcript.Kind.Idle, stopped);
         After(ms += 50, () => w.Full(stopped)); Shot("text-done");
         After(ms += 50, () => w.Full(stopped, true)); ms += 1200; Shot("text-translated");
+        var doubtful = One("Voice 12.ogg", "امروز کلی کار دارم که باید انجام بدم. اول باید برم دانشگاه، بعدش باید یه سری خرید انجام بدم و وقتی برگشتم خونه، می‌خوام چند ساعت روی پروژه‌ام کار کنم. " + long5);
+        Core.Doubt Place(string x, string other) => new(doubtful.Text.IndexOf(x), doubtful.Text.IndexOf(x) + x.Length, other);
+        doubtful.Checking = 0.4;
+        Show(Core.Transcript.Kind.Idle, doubtful); Shot("files-checking");
+        After(ms += 50, () => (doubtful.Checking, doubtful.Doubts) = (-1, [Place("یه سری خرید", "یه سر خرید"), Place("پروژه‌ام", "پروشم"), Place("کارهای مهم", "کارای محرم")]));
+        After(ms += 50, () => w.Full(doubtful)); Shot("text-doubts");
+        After(ms += 50, () => w.AskAbout(doubtful.Doubts[0])); Shot("text-doubt");
+        After(ms += 50, () => w.Own(doubtful, doubtful.Doubts[0], "یه سری خرید")); Shot("text-doubt-own");
+        After(ms += 50, w.CloseSheet); ms += 300;
         Show(Core.Transcript.Kind.Files, One("Voice 12.ogg", text), One("جلسهٔ دوشنبهٔ تیم طراحی.mp4", long5, working, 0.62), One("Podcast.mp3", text, working, 0.08), One("Lecture 4.m4a", "", Core.Transcript.Step.Waiting)); Shot("files");
         Show(Core.Transcript.Kind.Idle, One("Voice 12.ogg", text), One("جلسهٔ دوشنبه.mp4", long5), One("mute.mp4", "", why: UI.Lang.T("این فایل صدا نداره.", "There is no sound in this file."))); Shot("files-done");
         After(ms += 50, t.Clear);
+    }
+
+    /// <summary>The files of a folder read by both models, and what is done with the doubts; also its cases.json, from accuracy-trial.</summary>
+    private async void Doubts(string from)
+    {
+        var t = app.Transcript;
+        var r = new System.Text.StringBuilder();
+        void Same(string what, string want, string got) => r.AppendLine($"{(want == got ? "ok" : "WRONG")} {what}: {got}");
+        if (File.Exists(Path.Combine(from, "cases.json")))
+        {
+            using var cases = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(from, "cases.json")));
+            foreach (var c in cases.RootElement.EnumerateArray())
+            {
+                var want = string.Join(" / ", c.GetProperty("doubts").EnumerateArray().Select(d => $"{d.GetProperty("start")} {d.GetProperty("end")} {d.GetProperty("other").GetString()}"));
+                Same(c.GetProperty("clip").GetString()!, want, string.Join(" / ", Core.Doubt.Compare(c.GetProperty("shown").GetString()!, c.GetProperty("other").GetString()!).Select(d => $"{d.Start} {d.End} {d.Other}")));
+            }
+        }
+        var files = Directory.GetFiles(from, "*.wav");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        t.Files(files);
+        while (t.Busy) await Task.Delay(20);
+        r.AppendLine($"read in {clock.Elapsed.TotalSeconds:0.0} s, {Environment.WorkingSet >> 20} MB");
+        clock.Restart();
+        t.Check();
+        while (t.Checking) await Task.Delay(20);
+        r.AppendLine($"read again in {clock.Elapsed.TotalSeconds:0.0} s, {Environment.WorkingSet >> 20} MB, {t.Items.Sum(i => i.Text.Split(' ').Length)} words, {t.Items.Sum(i => i.Doubts.Count)} doubts");
+        foreach (var i in t.Items) r.AppendLine($"{i.Name}: {string.Join(" / ", i.Doubts.Select(d => $"{i.Text[d.Start..d.End]} -> {d.Other}"))}");
+        // all of them changed, and taken back
+        foreach (var i in t.Items.Where(i => i.Doubts.Count > 0))
+        {
+            var (old, all) = (i.Text, i.Doubts);
+            var back = new Stack<Action>();
+            while (i.Doubts.Count > 0) back.Push(t.Settle(i, i.Doubts[^((i.Doubts.Count + 1) / 2)], i.Doubts[^((i.Doubts.Count + 1) / 2)].Other));
+            var (changed, kept) = (i.Text, Core.History.Read().Any(h => h.Text == i.Text));
+            while (back.Count > 0) back.Pop()();
+            Same($"{i.Name} changed and back", "True True True True", $"{changed != old} {kept} {i.Text == old && i.Doubts == all} {Core.History.Read().Any(h => h.Text == old)}");
+        }
+        t.Unmark();
+        Same("no colours", "0", $"{t.Items.Sum(i => i.Doubts.Count)}");
+        t.Check();
+        await Task.Delay(300);
+        t.Files(files[..1]); // it goes first
+        while (t.Busy) await Task.Delay(20);
+        r.AppendLine($"{t.Items.Count(i => i.Checking >= 0)} still to be read again after another file");
+        t.Unmark();
+        Same("given up", "False", $"{t.Checking}");
+        await Task.Delay(1500);
+        t.Clear();
+        Same("cleared", "0 Idle", $"{t.Items.Count} {t.State}");
+        File.WriteAllText(Path.Combine(folder, "doubts.txt"), r.ToString());
+        app.Shutdown();
     }
 
     /// <summary>Several files at the same time; then some of them are stopped.</summary>

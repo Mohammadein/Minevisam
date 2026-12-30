@@ -554,7 +554,7 @@ class Sheet(c: Context, content: View) : Dialog(c, R.style.Sheet) {
             addView(sheet, FrameLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT, Gravity.BOTTOM))
         }
         if (Build.VERSION.SDK_INT >= 30) all.setOnApplyWindowInsetsListener { _, i ->
-            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
+            val b = i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.ime() or WindowInsets.Type.displayCutout())
             sheet.setPadding(b.left, 0, b.right, b.bottom)
             WindowInsets.CONSUMED
         }

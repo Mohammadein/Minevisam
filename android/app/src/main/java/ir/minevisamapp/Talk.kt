@@ -124,7 +124,7 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         private const val TAG = "Minevisam"
         val main = Handler(Looper.getMainLooper())
         /** There is one microphone and one model: one recording at a time in the whole app. */
-        var current: Any? = null
+        @Volatile var current: Any? = null
         /** The model takes over 100 MB of memory: give it back when dictation has not been used for a while. */
         val release = Runnable { if (current == null) Engine.release() }
     }

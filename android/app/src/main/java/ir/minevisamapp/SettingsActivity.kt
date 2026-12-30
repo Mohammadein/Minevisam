@@ -86,8 +86,8 @@ class SettingsActivity : Access() {
         flag(tr("کم‌مصرف", "Save battery"), settings.saving) { settings.saving = it },
         note(tr("کار کمتری از گوشی می‌کشه، ولی متن یه کم دیرتر از حرفت میاد. برای گوشی‌های ضعیف خوبه.", "Less work for the phone, but the text follows your voice a little later. Good for slower phones.")),
         flag(tr("مدل مخصوص فارسی", "Persian-only model"), settings.accurate) { settings.accurate = it },
-        note(tr("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش کوچیک ما دقتشون توی فارسی تقریباً یکی بود؛ ولی اگه حرف‌هات خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
-            "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our small test both were about equally accurate in Persian; if your speech is not written well, turn it on and compare. While the speech language is English, the normal model is always used.")),
+        note(tr("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش ما یه کم کمتر اشتباه می‌کرد، برای همین فایل‌های فارسی همیشه با این نوشته می‌شن. این تنظیم برای وقتیه که خودت حرف می‌زنی: اگه خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
+            "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our test it made slightly fewer mistakes, so files in Persian always use it. This setting is for when you speak yourself: if that is not written well, turn it on and compare. While the speech language is English, the normal model is always used.")),
     )
 
     private fun floating() {

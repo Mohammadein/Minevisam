@@ -1,6 +1,5 @@
 package ir.minevisamapp
 
-import android.app.ActivityManager
 import android.content.Context
 import android.media.AudioRecord
 import android.net.Uri
@@ -36,6 +35,17 @@ object Transcript : Dictation.Listener {
         var message = ""
             internal set
         var translated: Translated? = null
+        /** Words that may be wrong, for the reader to look at; see [check]. */
+        var doubts = listOf<Doubt>()
+            internal set
+        /** How much of the file is read for the second time, to find them; -1: it is not. */
+        var checking = -1f
+            internal set
+        var checked = false
+            internal set
+        /** It was read to its end for the second time; without [doubts] there is nothing to look at. */
+        var compared = false
+            internal set
         @Volatile internal var stop = false
         val done get() = step == Step.Done
         val text get() = LiveText.plain(final)
@@ -57,6 +67,8 @@ object Transcript : Dictation.Listener {
     var over: () -> Unit = {}
 
     val busy get() = state != State.Idle
+    /** Files are read for the second time. The microphone and other files go first. */
+    val checking get() = items.any { it.checking >= 0 }
     /** Something can be done with these already. */
     val written get() = items.filter { it.done && it.final.isNotBlank() }
     fun find(id: Int) = items.firstOrNull { it.id == id }
@@ -87,6 +99,7 @@ object Transcript : Dictation.Listener {
 
     fun device(c: Context, source: () -> AudioRecord): Boolean {
         if (!begin(c, State.Device)) return false
+        leave()
         val time = android.icu.text.SimpleDateFormat("HH:mm", Lang.locale).format(java.util.Date())
         val i = Item(tr("صدای گوشی، ", "The phone's sound, ") + time)
         i.step = Step.Working
@@ -112,8 +125,7 @@ object Transcript : Dictation.Listener {
     /** They join those that are there already. */
     fun files(c: Context, files: List<Uri>): Boolean {
         if (files.isEmpty() || state != State.Files && !begin(c, State.Files)) return false
-        val s = Settings(c)
-        val speech = s.speech(s.plainStyle + " file")
+        val speech = Settings(c).fileSpeech()
         items = items + files.map { Item(name(c, it), it, speech) }
         next()
         return true
@@ -125,9 +137,10 @@ object Transcript : Dictation.Listener {
 
     /** How many files are read at the same time. Two are done sooner than one after the other; a third only makes the phone warm. */
     private fun atOnce(c: Context): Int {
-        val hot = Build.VERSION.SDK_INT >= 29 && c.getSystemService(PowerManager::class.java).currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
-        return if (hot || Engine.slow || Runtime.getRuntime().availableProcessors() < 6 || c.getSystemService(ActivityManager::class.java).isLowRamDevice) 1 else 2
+        return if (hot(c) || Engine.slow || Runtime.getRuntime().availableProcessors() < 6 || Engine.small(c)) 1 else 2
     }
+
+    private fun hot(c: Context) = Build.VERSION.SDK_INT >= 29 && c.getSystemService(PowerManager::class.java).currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
 
     private fun next() {
         val c = app!!
@@ -139,8 +152,8 @@ object Transcript : Dictation.Listener {
         tell()
     }
 
-    private fun read(c: Context, i: Item) {
-        Process.setThreadPriority(5) // what the user does on the phone goes first
+    /** The text of a file, also of one that was not read to its end. [told]: how far it is, and the text if it has changed. */
+    private fun hear(c: Context, file: Uri, speech: Speech, stop: () -> Boolean, told: (Float, String?) -> Unit): Pair<String, Throwable?> {
         val text = StringBuilder()
         var error: Throwable? = null
         var session = 0L
@@ -148,14 +161,13 @@ object Transcript : Dictation.Listener {
             val u = Update(json)
             text.setLength(text.length - u.back)
             text.append(u.commit)
-            val t = if (u.changed) text.toString() else null
-            main.post { if (!i.done) { i.progress = at; if (t != null) i.final = t; tell() } }
+            told(at, if (u.changed) text.toString() else null)
         }
         try {
-            val f = c.contentResolver.openFileDescriptor(i.file!!, "r") ?: throw java.io.IOException("not open")
+            val f = c.contentResolver.openFileDescriptor(file, "r") ?: throw java.io.IOException("not open")
             f.use {
-                session = Engine.session(c, i.speech!!)
-                Sound.read(c, it, { i.stop }) { x, at -> give(Engine.push(session, x, x.size), at) }
+                session = Engine.session(c, speech)
+                Sound.read(c, it, stop) { x, at -> give(Engine.push(session, x, x.size), at) }
             }
             give(Engine.finish(session), 1f)
         } catch (e: Throwable) {
@@ -164,7 +176,103 @@ object Transcript : Dictation.Listener {
         } finally {
             if (session != 0L) Engine.end(session)
         }
-        done(i, text.toString(), error)
+        return text.toString() to error
+    }
+
+    private fun read(c: Context, i: Item) {
+        Process.setThreadPriority(5) // what the user does on the phone goes first
+        val (text, error) = hear(c, i.file!!, i.speech!!, { i.stop }) { at, t -> main.post { if (!i.done) { i.progress = at; if (t != null) i.final = t; tell() } } }
+        done(i, text, error)
+    }
+
+    // ---- doubtful words
+
+    /** Goes up when nobody wants the second readings any more. */
+    @Volatile private var round = 0
+    private var checker = false
+
+    private fun fits(i: Item) = i.done && !i.checked && i.checking < 0 && i.speech?.language == "fa" && i.message.isEmpty() && i.final.isNotBlank()
+
+    /** Reads the files that are done once more, with the other model. Where the two do not agree, one of them is wrong. False: there is nothing to do. */
+    fun check(c: Context): Boolean {
+        app = c.applicationContext
+        for (i in items) if (fits(i)) i.checking = 0f
+        look()
+        tell()
+        return checking
+    }
+
+    /** No colours, and no work for them. */
+    fun unmark() {
+        leave()
+        for (i in items) { i.doubts = emptyList(); i.checked = false; i.compared = false }
+        tell()
+        if (!busy) over()
+    }
+
+    private fun leave() {
+        round++
+        checker = false
+        for (i in items) if (i.checking >= 0) { i.checking = -1f; i.checked = false }
+    }
+
+    private fun look() {
+        if (busy || checker) return
+        val i = items.firstOrNull { it.checking >= 0 } ?: return
+        val c = app!!
+        // the texts are complete without it
+        if (hot(c) || Engine.small(c)) return leave()
+        checker = true
+        i.checked = true
+        val mine = round
+        val shown = i.text
+        thread(name = "check") {
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            val (text, error) = hear(c, i.file!!, i.speech!!.copy(model = "en-fa"), {
+                while (Talk.current != null && round == mine) Thread.sleep(200)
+                round != mine
+            }) { at, _ -> main.post { if (round == mine) { i.checking = at; tell() } } }
+            val found = if (error != null || round != mine) null else runCatching { Engine.compare(shown, LiveText.plain(text)) }.onFailure { Log.w("Minevisam", "compare", it) }.getOrNull()
+            main.post {
+                if (round != mine) return@post
+                checker = false
+                i.checking = -1f
+                // the places count in the text as it is read
+                if (found != null && i.text == shown) { i.final = shown; i.doubts = found; i.compared = true }
+                look()
+                tell()
+                if (!busy && !checking) { Talk.main.postDelayed(Talk.release, 5 * 60_000); over() }
+            }
+        }
+    }
+
+    /** The reader has decided what stands there. Gives the way back. */
+    fun settle(c: Context, i: Item, d: Doubt, word: String): () -> Unit {
+        val old = i.text
+        val doubts = i.doubts
+        val translated = i.translated
+        val (new, left) = Doubt.settle(old, doubts, d, word)
+        i.final = new
+        i.doubts = left
+        if (new != old) {
+            translated?.cancel()
+            i.translated = null
+            History.corrected(c, old, new)
+        }
+        tell()
+        return {
+            // not over a later decision
+            if (i.text == new && i.doubts == left) {
+                i.final = old
+                i.doubts = doubts
+                if (new != old) {
+                    i.translated?.cancel()
+                    i.translated = translated?.takeIf { it.done }
+                    History.corrected(c, new, old, i.translated?.translation.orEmpty())
+                }
+                tell()
+            }
+        }
     }
 
     /** It could not even begin. */
@@ -188,14 +296,21 @@ object Transcript : Dictation.Listener {
         tell()
     }
 
-    fun stopAll() { for (i in items.sortedBy { it.step }) stop(i) }
+    fun stopAll() {
+        leave()
+        for (i in items.sortedBy { it.step }) stop(i)
+        tell()
+        if (!busy) over()
+    }
 
     /** Away with the texts. */
     fun clear() {
         if (busy) return
+        leave()
         for (i in items) i.translated?.cancel()
         items = listOf(); message = ""
         tell()
+        over()
     }
 
     private val watch = object : Runnable {
@@ -247,6 +362,7 @@ object Transcript : Dictation.Listener {
         i.step = Step.Done
         i.partial = ""
         i.message = why
+        if (fits(i) && app?.let { Settings(it).doubts } == true) i.checking = 0f
         if (items.any { !it.done }) return next()
         // a recording with nothing in it is no text to keep; the page says why
         if (i.file == null && i.final.isBlank()) { items = items - i; message = why }
@@ -255,8 +371,9 @@ object Transcript : Dictation.Listener {
         Talk.current = null
         Talk.main.postDelayed(Talk.release, 5 * 60_000)
         state = State.Idle
+        look()
         tell()
-        over()
+        if (!checking) over()
     }
 
     private val NOT get() = tr("این یکی رو ننوشتم.", "Not written down.")

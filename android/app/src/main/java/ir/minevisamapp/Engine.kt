@@ -1,5 +1,6 @@
 package ir.minevisamapp
 
+import android.app.ActivityManager
 import android.content.Context
 import java.io.File
 import org.json.JSONObject
@@ -26,10 +27,12 @@ object Engine {
     @JvmStatic external fun finish(session: Long): String
     @JvmStatic private external fun close(session: Long)
     @JvmStatic private external fun useFastCores(): Int
+    @JvmStatic private external fun doubts(shown: String, other: String): String
 
     /** Freed once nothing uses it. */
-    private class Model(val name: String, val at: Long) { var open = 0; var left = false }
-    private var model: Model? = null
+    private class Model(val at: Long) { var open = 0; var left = false }
+    /** By their names: files in Persian use another one than speaking does. */
+    private val models = HashMap<String, Model>()
     private val sessions = HashMap<Long, Model>()
 
     /** Phones without the "dotprod" instructions are several times slower: spend less on them. */
@@ -41,9 +44,9 @@ object Engine {
     fun session(c: Context, s: Speech): Long {
         core
         val cores = useFastCores()
-        val m = model?.takeIf { it.name == s.model } ?: run {
-            release()
-            Model(s.model, load(file(c, "${s.model}.tzf"), file(c, "silero_vad.onnx"), cores.coerceIn(1, 4))).also { model = it }
+        val m = models[s.model] ?: run {
+            if (small(c)) release()
+            Model(load(file(c, "${s.model}.tzf"), file(c, "silero_vad.onnx"), cores.coerceIn(1, 4))).also { models[s.model] = it }
         }
         return open(m.at, s.language, s.saving, s.english, s.words, s.style).also { sessions[it] = m; m.open++ }
     }
@@ -58,9 +61,17 @@ object Engine {
     /** Gives the memory back, as soon as the last recording is over. */
     @Synchronized
     fun release() {
-        val m = model ?: return
-        model = null
-        if (m.open == 0) free(m.at) else m.left = true
+        for (m in models.values) if (m.open == 0) free(m.at) else m.left = true
+        models.clear()
+    }
+
+    /** Too little memory for two models. */
+    fun small(c: Context) = c.getSystemService(ActivityManager::class.java).isLowRamDevice
+
+    /** The places of [shown] where [other], the same recording by the other model, has something else. */
+    fun compare(shown: String, other: String): List<Doubt> {
+        core
+        return Doubt.read(doubts(shown, other))
     }
 
     /** The model as a file: unpacked from the app the first time, and again after an update of the app. */

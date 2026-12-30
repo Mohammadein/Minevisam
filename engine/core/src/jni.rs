@@ -6,7 +6,7 @@ use jni::JNIEnv;
 use jni::objects::{JByteArray, JClass, JFloatArray, JString};
 use jni::sys::{jboolean, jint, jlong, jstring};
 
-use crate::{Dictation, Engine, Update, ffi::json, translate::Translator};
+use crate::{Dictation, Engine, Update, ffi::{doubts, json}, translate::Translator};
 
 fn text(env: &mut JNIEnv, s: &JString) -> String {
     env.get_string(s).map(Into::into).unwrap_or_default()
@@ -85,6 +85,19 @@ pub extern "system" fn Java_ir_minevisamapp_Engine_finish(mut env: JNIEnv, _: JC
 pub extern "system" fn Java_ir_minevisamapp_Engine_close(_: JNIEnv, _: JClass, s: jlong) {
     if s != 0 {
         drop(unsafe { Box::from_raw(s as *mut Dictation<'static>) });
+    }
+}
+
+/// The same recording by two models: where they do not agree.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_ir_minevisamapp_Engine_doubts(mut env: JNIEnv, _: JClass, shown: JString, other: JString) -> jstring {
+    let (shown, other) = (text(&mut env, &shown), text(&mut env, &other));
+    match catch_unwind(|| doubts(&shown, &other)) {
+        Ok(o) => env.new_string(o).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut()),
+        Err(_) => {
+            fail(&mut env, "comparison error");
+            std::ptr::null_mut()
+        }
     }
 }
 
