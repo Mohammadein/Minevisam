@@ -1,0 +1,105 @@
+using System.Text.Json;
+using Microsoft.Win32;
+
+namespace Minevisam.Core;
+
+public sealed class Settings
+{
+    public string AppLanguage { get; set; } = "fa";        // of the app itself: fa, en
+    public string Theme { get; set; } = "";                // "" as Windows, light, dark
+    public bool History { get; set; } = true;              // keeps what was said
+    public string Language { get; set; } = "fa";           // of the speech: fa, en
+    public bool Accurate { get; set; }                     // the larger Persian-only model
+    public bool English { get; set; } = true;              // known English words in Latin letters
+    public string Words { get; set; } = "";                // the user's own, one per line: "figma" or "figma = فیگما"
+    public bool Punctuation { get; set; } = true;
+    public bool Lines { get; set; } = true;                // «خط جدید» starts a new line
+    public bool Marks { get; set; }                        // «ویرگول» writes a comma
+    public string Digits { get; set; } = "";               // "" as heard, fa, latin
+    public bool Saving { get; set; }                       // less work for the processor
+    public bool LiveTyping { get; set; } = true;
+    public bool Hush { get; set; } = true;                 // music stops while speaking
+    public bool AlwaysShow { get; set; }
+    public double Scale { get; set; } = 1;                 // of the button
+    public double Opacity { get; set; } = 0.5;           // while nothing happens
+    public bool Translate { get; set; }                    // the button writes in the other language
+    public List<string> HiddenApps { get; set; } = [];     // process names
+    public string Shortcut { get; set; } = "Ctrl+Shift+Space";
+    public int StopAfterSilence { get; set; } = 30;        // seconds; 0: never
+    public double? X { get; set; }                         // centre of the button, in WPF units
+    public double? Y { get; set; }
+    public bool Welcomed { get; set; }
+    public int Since { get; set; }                         // the version (24: 2.4) whose defaults it has
+
+    public string Model => Accurate && Language == "fa" ? "fa" : "en-fa";
+
+    /// <summary>For recordings of others: they do not speak to the app.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string PlainStyle => string.Join(' ', Style.Split(' ').Except(["lines", "marks"]));
+
+    /// <summary>For the translation, which needs whole sentences.</summary>
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string MarkedStyle => string.Join(' ', Style.Split(' ').Except(["nopunct"]));
+
+    public Speech Speech(string style) => new(Model, Language, Saving, English, Words, style);
+
+    /// <summary>As the recognizer reads it.</summary>
+    public string Style => string.Join(' ', new[] { Punctuation ? "" : "nopunct", Lines ? "lines" : "", Marks ? "marks" : "", Digits == "latin" || Language == "fa" ? Digits : "" }.Where(s => s.Length > 0));
+
+    /// <summary>Set by tests, so that they leave the user's settings alone.</summary>
+    public static string Folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Minevisam");
+    private static string FilePath => Path.Combine(Folder, "settings.json");
+    private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
+
+    /// <summary>The app had other names before: take over the settings of the latest one, once.</summary>
+    public static void TakeOver(string oldFolder)
+    {
+        try
+        {
+            var old = Path.Combine(oldFolder, "settings.json");
+            if (File.Exists(FilePath) || !File.Exists(old)) return;
+            Directory.CreateDirectory(Folder);
+            File.Copy(old, FilePath);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    public static Settings Load()
+    {
+        Settings s;
+        try { s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath)) ?? new(); }
+        catch { s = new(); }
+        // until 2.3 the button covered fully unless told otherwise
+        if (s.Since < 24 && s.Opacity == 1) s.Opacity = 0.5;
+        s.Since = 24;
+        return s;
+    }
+
+    public void Save()
+    {
+        try
+        {
+            Directory.CreateDirectory(Folder);
+            File.WriteAllText(FilePath + ".new", JsonSerializer.Serialize(this, Json));
+            File.Move(FilePath + ".new", FilePath, true);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    // ------------------------------------------------------------------ start with Windows
+
+    private const string Run = @"Software\Microsoft\Windows\CurrentVersion\Run";
+
+    public static bool AutoStart
+    {
+        get { using var k = Registry.CurrentUser.OpenSubKey(Run); return k?.GetValue("Minevisam") != null; }
+        set
+        {
+            using var k = Registry.CurrentUser.CreateSubKey(Run);
+            if (value) k.SetValue("Minevisam", $"\"{Environment.ProcessPath}\" --background");
+            else k.DeleteValue("Minevisam", false);
+        }
+    }
+}

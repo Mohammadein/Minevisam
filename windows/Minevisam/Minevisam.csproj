@@ -1,0 +1,42 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <RootNamespace>Minevisam</RootNamespace>
+    <AssemblyName>Minevisam</AssemblyName>
+    <Version>2.5.0</Version>
+    <!-- the app's name is in one place for both apps; App.Title reads this -->
+    <Product>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../app-name.txt').Trim())</Product>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <PlatformTarget>x64</PlatformTarget>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\minevisam.ico</ApplicationIcon>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+    <Using Include="System.IO" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- voice messages (ogg with Opus): Windows itself does not read them -->
+    <PackageReference Include="Concentus" Version="2.2.2" />
+  </ItemGroup>
+  <ItemGroup>
+    <Resource Include="Assets\*.ttf" />
+    <Resource Include="Assets\minevisam.ico" />
+    <Resource Include="Assets\icon-256.png" />
+    <Content Include="..\..\engine\core\target\release\minevisam_core.dll" Link="minevisam_core.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\engine\models\en-fa.tzf" Link="models\en-fa.tzf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\engine\models\fa.tzf" Link="models\fa.tzf" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\engine\models\faen.*;..\..\engine\models\enfa.*" Link="models\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\engine\models\silero_vad.onnx" Link="models\silero_vad.onnx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="..\..\legal\privacy-windows.txt;..\..\legal\privacy-windows.en.txt;..\..\legal\credits.txt;..\..\legal\credits.en.txt;..\..\legal\licenses.txt" Link="legal\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,22 @@
+[package]
+name = "minevisam-core"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Offline live dictation core shared by the Windows and Android apps (wraps TinyASR)."
+
+[lib]
+name = "minevisam_core"
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+tinyasr = { path = "../tinyasr" }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+jni = { version = "0.21", default-features = false }

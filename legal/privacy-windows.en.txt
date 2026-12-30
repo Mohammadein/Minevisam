@@ -1,0 +1,17 @@
+The app has no part that connects to the internet, and does not send your voice or your text anywhere. It has no accounts, no ads and no statistics.
+
+Voice: the microphone is on only after you press the button or the shortcut. Speech is turned into text on this computer and is not saved. If you say nothing for a while (normally 30 seconds), it turns itself off.
+
+Text: what you say is written in the window you chose. If that window goes away in the middle, the rest is copied to the Windows clipboard so that it is not lost.
+
+Sound and files to text: if you want, the app hears and writes down the sound the computer itself plays; only from when you start it until you end it. It reads an audio or video file only when you choose it or drop it on the window. The sound is not kept in either case. A Word or PDF file is saved only where you choose.
+
+Translation: this also happens on this computer, and the text is not sent anywhere. While the history is on, the translation is kept there next to the text. If you turn on “Translate with the floating button”, only the translation is written into the text field.
+
+History: the text of the last 300 things you said or had written down stays on this computer, in the app's folder, so that you can copy it again. Your voice is not kept. You can delete entries one by one or all at once, or turn the history off in the settings. The app does not write into password fields, so no password ends up in the history.
+
+Other windows: the app asks Windows whether you are in a text field, to show the button. Only while recording does it notice that you pressed a key or clicked, so that it does not spoil your own text. What you typed is not saved. It does not write where passwords are typed. If you hide the button in some apps, it looks which app is in front, and it reads the names of the open apps only when you open “Hide in these apps”.
+
+Music and video: while you speak it asks Windows to pause what is playing, and to go on afterwards. It does not read what is playing. You can turn this off in the settings.
+
+What stays on the computer: the settings, “My words”, the history and, if something goes wrong, a technical report of it. That report does not contain what you said. They are deleted together with the app.

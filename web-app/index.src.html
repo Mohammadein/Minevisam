@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- the browser does not let this page talk to any other address -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data: blob:; img-src 'self' data:; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>می‌نویسم: تو حرف بزن، من می‌نویسم</title>
+<meta name="description" content="گفتار فارسی و انگلیسی را زنده به متن تبدیل می‌کند؛ با میکروفون، از فایل صوتی و ویدیویی، یا از صدای یک تب مرورگر، و متن را بین فارسی و انگلیسی ترجمه می‌کند. همه‌چیز داخل مرورگر خودت انجام می‌شود و صدایت جایی فرستاده نمی‌شود.">
+<meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E1512" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="img/icon-tiny.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="preload" href="fonts/Vazirmatn.woff2" as="font" type="font/woff2" crossorigin>
+<script src="js/early.js"></script>
+<link rel="stylesheet" href="app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body class="first">
+<header class="top">
+  <a class="name" href="#"><img src="img/icon.svg" alt="" width="34" height="34"><span data-t="name">می‌نویسم</span></a>
+  <button class="ui" id="ui" lang="en" dir="ltr">English</button>
+</header>
+<div class="page">
+<main id="main">
+  <section class="scr" id="home">
+    <h1 id="hero"><span class="fa" role="img" aria-label="تو حرف بزن، من می‌نویسم"><span aria-hidden="true"><span class="ink">تو حرف بزن،</span><br><span class="ink">من</span> <span class="logo">@WORD@</span></span></span><span class="en" lang="en" dir="ltr"><span class="ink">You talk,</span><br><span class="ink">I write.</span></span></h1>
+    <div class="said" id="said" role="textbox" aria-multiline="true" data-l="text" spellcheck="false" hidden></div>
+    <div id="other"></div>
+    <div class="bar" id="bar">
+      <div class="acts" id="acts" hidden>
+        <button data-do="copy">@COPY@<span data-t="copy"></span></button>
+        <button data-do="turn">@TURN@<span data-t="turn"></span></button>
+        <button data-do="word">@PAGE@<span>Word</span></button>
+        <button data-do="pdf">@PAGE@<span>PDF</span></button>
+        <button data-do="clear">@CLOSE@<span data-t="clear"></span></button>
+      </div>
+      <button class="talk" id="talk" aria-label="بزن و حرف بزن"><canvas aria-hidden="true"></canvas><span></span></button>
+      <p class="status" id="status" role="status"></p>
+    </div>
+    <div id="more">
+      <div class="hello" id="hello" hidden><a href="#help"></a><button class="ic">@CLOSE@</button></div>
+      <div class="often" id="often" hidden></div>
+    </div>
+    <div class="mic" id="mic" aria-hidden="true"></div>
+  </section>
+  <section class="scr" id="files" hidden></section>
+  <section class="scr" id="words" hidden></section>
+  <section class="scr" id="history" hidden></section>
+  <section class="scr" id="settings" hidden></section>
+  <section class="scr" id="phrases" hidden></section>
+  <section class="scr" id="help" hidden></section>
+  <section class="scr" id="about" hidden></section>
+</main>
+<nav class="rows" id="rows"></nav>
+</div>
+<div class="undo" id="undo" role="status"><span></span><button></button></div>
+<div class="drop" id="drop" aria-hidden="true"><p data-t="drop"></p></div>
+<input type="file" id="file" multiple accept="audio/*,video/*,.m4a,.opus,.ogg,.oga,.mkv,.amr,.3gp" hidden>
+<noscript><p style="padding:0 24px">این سایت برای نوشتن گفتار به جاوااسکریپت نیاز دارد.</p></noscript>
+</body>
+</html>

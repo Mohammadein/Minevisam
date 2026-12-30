@@ -1,0 +1,17 @@
+The app has no permission to use the internet, so it cannot send your voice or your text anywhere. It has no accounts, no ads and no statistics.
+
+Voice: the microphone is on only after you tap the microphone button. Speech is turned into text on this phone and is not saved. If you say nothing for a while (normally 30 seconds), or the text field is closed, it turns itself off.
+
+Text: what you say is written only where you chose to write. Where there is no text field, the text is copied. If the text field is closed in the middle, the rest is copied to the phone's clipboard so that it is not lost.
+
+Sound and files to text: if you want, the app hears and writes down the sound the phone itself plays. For this Android asks each time for permission to record or share the screen, but the app takes only the sound and does not see the screen. It reads an audio or video file only when you choose it or share it with the app. The sound is not kept in either case. A Word or PDF file is saved only where you choose. While the work goes on, a notification may be shown.
+
+Translation: this also happens on this phone, and the text is not sent anywhere. While the history is on, the translation is kept there next to the text. If you turn on “Translate with the floating button”, only the translation is written into the text field.
+
+History: the text of the last 300 things you said or had written down stays on this phone, in the app's own files, so that you can copy it again. Your voice is not kept. You can delete entries one by one or all at once, or turn the history off in the settings. The app does not write into password fields, so no password ends up in the history.
+
+Accessibility: it is used only to show the floating button and to write the text. The app sees whether a text field and a keyboard are open. While writing it reads the text around the cursor, to get the spaces right and to leave your own text intact. On Android 12 and older it reads the whole text of that field for this. This text is not saved. If you choose copy, translate or share in the menu around the button, the app reads the whole text of that field and does only that with it; when sharing, you choose the app that gets it. The text from before a translation stays only in the working memory for a while, so that you can bring it back. The button is not shown where passwords are typed. If you hide the button in some apps, the app looks which app is in front.
+
+List of apps: only when you open “Hide in these apps” are the names of the apps on the phone read, for you to choose from.
+
+What stays on the phone: the settings, “My words” and the history. They are deleted together with the app.

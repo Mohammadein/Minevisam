@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0E1512</color>
+    <color name="fg">#F3F7F4</color>
+    <color name="mut">#A3B1A9</color>
+    <color name="rule">#26332C</color>
+    <color name="done">#4CCB85</color>
+    <color name="off">#6F7E76</color>
+    <color name="base">#3A4941</color>
+    <color name="pill">#1A2520</color>
+</resources>

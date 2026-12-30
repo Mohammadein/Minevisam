@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- no INTERNET permission: the app cannot send anything anywhere -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <!-- to go on with a long text while another app is in front -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- to list the apps in which the floating button can be hidden -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+    </queries>
+    <uses-feature android:name="android.hardware.microphone" android:required="true" />
+    <application android:name=".App" android:label="@string/app_name" android:icon="@mipmap/ic_launcher" android:theme="@style/App" android:supportsRtl="true" android:allowBackup="false">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".SettingsActivity" android:exported="false" />
+        <activity android:name=".HistoryActivity" android:exported="false" />
+        <activity android:name=".AppsActivity" android:exported="false" />
+        <activity android:name=".TranscriptActivity" android:exported="true" android:launchMode="singleTop">
+            <!-- "share" a voice message or a video -->
+            <intent-filter android:label="@string/share_name">
+                <action android:name="android.intent.action.SEND" />
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/ogg" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".TextActivity" android:exported="false" />
+        <activity android:name=".QuickActivity" android:exported="false" android:theme="@style/Sheet" android:taskAffinity="" android:excludeFromRecents="true" android:launchMode="singleInstance" />
+        <receiver android:name=".Widget" android:exported="false" android:label="@string/app_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget" />
+        </receiver>
+        <service android:name=".TranscriptService" android:exported="false" android:foregroundServiceType="mediaProjection|dataSync" />
+        <activity android:name=".AboutActivity" android:exported="false" />
+        <activity android:name=".WordsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".PhrasesActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <service android:name=".ButtonService" android:exported="false" android:label="@string/app_name" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService" /></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/accessibility" />
+        </service>
+        <service android:name=".VoiceKeyboard" android:exported="true" android:label="@string/keyboard_name" android:permission="android.permission.BIND_INPUT_METHOD">
+            <intent-filter><action android:name="android.view.InputMethod" /></intent-filter>
+            <meta-data android:name="android.view.im" android:resource="@xml/keyboard" />
+        </service>
+    </application>
+</manifest>

@@ -1,0 +1,297 @@
+using System.IO;
+using System.Windows;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace Minevisam;
+
+/// <summary>
+/// Minevisam.exe --selftest speech.wav outFolder: "speaks" the file without a visible window, and writes what was
+/// recognized and pictures of the UI to the folder. A folder that ends with .external: types into a test page instead.
+/// </summary>
+internal sealed class SelfTest(App app, string wav, string folder)
+{
+    public void Run()
+    {
+        Directory.CreateDirectory(folder);
+        app.Wav = wav;
+        if (folder.EndsWith(".external")) { External(); return; }
+        Quiet();
+    }
+
+    /// <summary>Recognizes without typing anywhere or taking the focus.</summary>
+    private void Quiet()
+    {
+        app.NoTyping = true;
+        if (Environment.GetEnvironmentVariable("MINEVISAM_QUEUE") is { Length: > 0 } files) { Queue(Directory.GetFiles(files)); return; }
+        File.WriteAllText(Path.Combine(folder, "checks.txt"), Checks());
+        T Hidden<T>(T w) where T : Window
+        {
+            (w.ShowActivated, w.ShowInTaskbar, w.WindowStartupLocation, w.Left) = (false, false, WindowStartupLocation.Manual, -5000);
+            w.Show();
+            return w;
+        }
+        var s = Core.Settings.Load();
+        s.Words = "figma = فیگما\nGitHub = گیت‌هاب";
+        var bubble = app.Windows.OfType<UI.Bubble>().First();
+        bubble.Left = -5000;
+        UI.Theme.Apply(false);
+        var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
+        var about = Hidden(new UI.AboutWindow());
+        void Pictures(string theme, Action then) => After(700, () =>
+        {
+            Picture(w, $"home-{theme}.png");
+            Picture(about, $"about-{theme}.png");
+            Picture(bubble, $"button-{theme}.png");
+            foreach (var back in new[] { "#7FB9A0", "#808890", "#0B141A" }) Picture(bubble, $"button-{theme}-on-{back[1..]}.png", back);
+            then();
+        });
+        bubble.Want(true);
+        Pictures("light", () =>
+        {
+            UI.Theme.Apply(true);
+            Pictures("dark", () =>
+            {
+                app.Finished += () =>
+                {
+                    File.WriteAllText(Path.Combine(folder, "text.txt"), app.Left);
+                    w.Recording(false);
+                    bubble.Note("چیزی نشنیدم. دوباره بزن.");
+                    After(900, () => { Picture(w, "home-said-dark.png"); Picture(bubble, "button-message.png"); w.TranslateSaid(); });
+                    After(1500, () => { Picture(w, "home-translated-dark.png"); w.Lang.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); });
+                    After(2200, () => { Picture(w, "home-language-dark.png"); w.CloseSheet(); w.ShowWords(true); });
+                    After(2900, () => { Picture(w, "words-dark.png"); w.ShowWords(false); w.ShowMore(true); bubble.English = true; bubble.Say("English"); });
+                    After(3700, () => { Picture(w, "settings-dark.png"); Picture(bubble, "button-switched.png"); Pages(w, "dark"); });
+                    After(16000, () =>
+                    {
+                        Picture(bubble, "button-english.png");
+                        bubble.Translates = true;
+                        After(500, () => { Picture(bubble, "button-translate-english.png"); bubble.English = false; });
+                        After(900, () => { Picture(bubble, "button-translate.png"); bubble.Recording(true); });
+                        After(1900, () => { Picture(bubble, "button-translate-recording.png"); bubble.Recording(false); });
+                        UI.Lang.Set("en");
+                        UI.Theme.Apply(false);
+                        var e = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
+                        var a = Hidden(new UI.AboutWindow());
+                        e.Text("The meeting is at ten tomorrow.", "");
+                        e.Recording(false);
+                        After(600, () => { Picture(e, "home-english.png"); Picture(a, "about-english.png"); e.ShowMore(true); });
+                        After(1300, () => { Picture(e, "settings-english.png"); Pages(e, "english"); });
+                        After(14000, app.Shutdown);
+                    });
+                };
+                app.Toggle();
+                w.Recording(true);
+                foreach (var i in new[] { 1, 2, 3 }) After(60 * i, () => Picture(bubble, $"button-opening-{i}.png"));
+                After(1500, () =>
+                {
+                    w.Text("فردا ساعت ده جلسه داریم، ", "deadline");
+                    w.UpdateLayout();
+                    Picture(w, "home-recording-dark.png");
+                    Picture(bubble, "button-recording.png");
+                });
+            });
+        });
+        After(120000, () => app.Shutdown(3));
+    }
+
+    /// <summary>Every page of the settings, one after the other.</summary>
+    private void Pages(UI.SettingsWindow w, string name)
+    {
+        UI.SettingsWindow.TestApps = () => [("Telegram", "Telegram Desktop"), ("notepad", "Notepad"), ("bank", "همراه بانک")];
+        var ms = 0;
+        foreach (var p in Enum.GetValues<UI.SettingsWindow.Page>())
+        {
+            After(ms += 100, () => w.Open(p));
+            After(ms += 600, () => Picture(w, $"settings-{p}-{name}.png".ToLowerInvariant()));
+        }
+        // the last page, in its other states
+        var t = app.Transcript;
+        const string text = "امروز دربارهٔ برنامه‌ریزی روزانه حرف می‌زنیم. اولین قدم این است که کارهای مهم را از کارهای فوری جدا کنیم. بعضی کارها deadline دارند. ";
+        var long5 = string.Concat(Enumerable.Repeat(text, 5));
+        Core.Transcript.Item One(string path, string said, Core.Transcript.Step step = Core.Transcript.Step.Done, double at = -1, string more = "", string why = "") => new(path, path.Length == 0 ? UI.Lang.T("صدای کامپیوتر، ۱۴:۰۵", "The computer's sound, 14:05") : null) { Final = said, Partial = more, Message = why, Step = step, Progress = at };
+        void Show(Core.Transcript.Kind state, params Core.Transcript.Item[] items)
+        {
+            After(ms += 50, () => { (t.State, t.Items) = (state, [.. items]); w.Open(UI.SettingsWindow.Page.Sound); });
+        }
+        void Shot(string file) => After(ms += 400, () => Picture(w, $"{file}-{name}.png"));
+        const Core.Transcript.Step working = Core.Transcript.Step.Working;
+        var heard = One("", long5, working, more: " بعد باید");
+        Show(Core.Transcript.Kind.Device, heard);
+        After(ms += 50, () => w.Full(heard)); Shot("text-sound");
+        var one = One("Voice 12.ogg", long5, working, 0.35);
+        Show(Core.Transcript.Kind.Files, one);
+        After(ms += 50, () => w.Full(one)); Shot("text-file");
+        var stopped = One("Voice 12.ogg", long5, why: UI.Lang.T("تا همین‌جا نوشتم، بقیه‌اش نه.", "Written down to here, not the rest."));
+        Show(Core.Transcript.Kind.Idle, stopped);
+        After(ms += 50, () => w.Full(stopped)); Shot("text-done");
+        After(ms += 50, () => w.Full(stopped, true)); ms += 1200; Shot("text-translated");
+        Show(Core.Transcript.Kind.Files, One("Voice 12.ogg", text), One("جلسهٔ دوشنبهٔ تیم طراحی.mp4", long5, working, 0.62), One("Podcast.mp3", text, working, 0.08), One("Lecture 4.m4a", "", Core.Transcript.Step.Waiting)); Shot("files");
+        Show(Core.Transcript.Kind.Idle, One("Voice 12.ogg", text), One("جلسهٔ دوشنبه.mp4", long5), One("mute.mp4", "", why: UI.Lang.T("این فایل صدا نداره.", "There is no sound in this file."))); Shot("files-done");
+        After(ms += 50, t.Clear);
+    }
+
+    /// <summary>Several files at the same time; then some of them are stopped.</summary>
+    private async void Queue(string[] files)
+    {
+        var t = app.Transcript;
+        var r = new System.Text.StringBuilder($"{Core.Transcript.AtOnce} at once\n");
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var most = 0;
+        async Task Over(string what)
+        {
+            while (t.Busy) { most = Math.Max(most, t.Items.Count(i => i.Step == Core.Transcript.Step.Working)); await Task.Delay(20); }
+            r.AppendLine($"--- {what}, {clock.Elapsed.TotalSeconds:0.0} s, at most {most} together {t.Message}");
+            foreach (var i in t.Items) r.AppendLine($"{i.Name} | {i.Message} | {i.Text.Length} | {i.Text[..Math.Min(70, i.Text.Length)]}");
+            t.Clear();
+            most = 0;
+        }
+        async Task Half(Core.Transcript.Item i) { while (i.Final.Length < 40 && !i.Done) await Task.Delay(10); clock.Restart(); }
+        var big = files.OrderByDescending(f => new FileInfo(f).Length).First();
+        t.Files(files);
+        await Over("all");
+        clock.Restart();
+        t.Files(Enumerable.Repeat(big, 8));
+        await Over("the longest eight times");
+        t.Files([big, files[0]]);
+        t.Files([files[1]]); // while it works
+        await Half(t.Items[0]); t.Stop(t.Items[0]);
+        await Over("stopped the first");
+        t.Files(Enumerable.Repeat(big, 8));
+        t.Stop(t.Items[7]); // it waits
+        await Half(t.Items[0]); t.StopAll();
+        await Over("stopped all");
+        t.Files([big]);
+        await Half(t.Items[0]); t.Stop(t.Items[0]);
+        await Over("stopped a single one");
+        r.AppendLine($"cleared: {t.Items.Count} {t.State}");
+        // a long one, in its page, translated
+        var x = new Core.Translated(string.Concat(Enumerable.Repeat("فردا ساعت ده جلسه داریم، لطفاً فایل را برای همه بفرست. ", 200)));
+        clock.Restart();
+        x.Start(() => { });
+        while (x.Working) await Task.Delay(5);
+        r.AppendLine($"translated {x.Text.Length} letters in {clock.ElapsedMilliseconds} ms, {x.From.Count} paragraphs to {x.To.Count}, done: {x.Done}");
+        File.WriteAllText(Path.Combine(folder, "queue.txt"), r.ToString());
+        app.Shutdown();
+    }
+
+    /// <summary>Checks that need no window; the results as text.</summary>
+    private string Checks()
+    {
+        var r = new System.Text.StringBuilder();
+        void Same(string what, string want, string got) => r.AppendLine($"{(want == got ? "ok" : "WRONG")} {what}: {got.Replace("\n", "|")}");
+        Same("new lines", "سلام\nخوبی؟\n\nبله", Core.Typist.Plain(" سلام \n خوبی؟ \n\n بله "));
+        Core.History.Write([]);
+        for (var i = 1; i <= 305; i++) Core.History.Add($"گفتهٔ {i}\nخط دو");
+        var all = Core.History.Read();
+        Same("history", "300 گفتهٔ 305\nخط دو", $"{all.Count} {all[0].Text}");
+        var t = DateTime.Now;
+        Core.History.Write([new(t, "فردا ساعت ده جلسه داریم، لطفاً فایل را برای همه بفرست."), new(t.AddHours(-2), "نان\nپنیر\nشیر"), new(t.AddDays(-1), "The meeting is at ten tomorrow.")]);
+        var s = new Core.Settings { Marks = true, Digits = "fa", Punctuation = false };
+        Same("style", "nopunct lines marks fa", s.Style);
+        s.Language = "en";
+        Same("style in English", "nopunct lines marks", s.Style);
+        // only looks: nothing is paused
+        try { var n = 0; Task.Run(() => Core.Hush.Sessions((_, k) => { if (k is < 0 or > 5) throw new InvalidDataException(); n++; })).Wait(); r.AppendLine($"ok media controls answer, {n} players"); }
+        catch (Exception e) { r.AppendLine("WRONG media controls: " + e); }
+
+        // Word and PDF
+        const string line = "این پروژه تا دوشنبه deadline داره و باید نسخهٔ جدید GitHub Actions را هم امتحان کنیم؛ ساعت ۱۰:۳۰ جلسه است. ";
+        var text = string.Concat(Enumerable.Repeat(line, 40)) + "\nThe meeting is at ten tomorrow & it is <short>.\nلا اله الا الله، می‌نویسم (آزمایش) ۱۲٫۵٪.";
+        using (var f = File.Create(Path.Combine(folder, "matn.docx"))) Core.Papers.Word([new("ویس اول.ogg", text), new("Meeting 2.mp4", line)], f);
+        using (var f = File.Create(Path.Combine(folder, "matn.pdf"))) Core.Papers.Pdf([new("ویس اول.ogg", text), new("Meeting 2.mp4", line)], f);
+        Same("runs", "سلام /pull request/، بله ۱۲ /v2/.", string.Join('/', Core.Papers.Runs("سلام pull request، بله ۱۲ v2.", true).Select(x => x.Text)));
+
+        // translation: whole sentences only, each once
+        var asked = 0;
+        var other = new Core.Translating(x => { asked++; return $"[{x}]"; });
+        Same("nothing yet", "", other.Write(" سلام", false));
+        Same("a sentence", "[سلام، خوبی؟]", other.Write(" سلام، خوبی؟ فردا", false));
+        Same("the end", "[سلام، خوبی؟] [فردا بیا.] \n [بله]", other.Write(" سلام، خوبی؟ فردا بیا. \n بله", true));
+        Same("asked", "3", $"{asked}");
+        var broken = new Core.Translating(x => x.StartsWith('د') ? throw new IOException("a test") : "One.");
+        broken.Write(" یک. دو. سه.", true);
+        Same("left over", "True دو. سه.", $"{broken.Failed} {broken.Rest}");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var (x, to) in new[] { ("سلام، فردا ساعت ده جلسه داریم؛ لطفاً فایل را برای همه بفرست.", false), ("این پروژه تا دوشنبه deadline داره.\nساعت ۱۰:۳۰ منتظرتم.", false), ("The meeting is at ten tomorrow.\nPlease send me the file.", true) })
+            r.AppendLine($"translated: {Core.Translation.Of(x, to).Replace("\n", " | ")}   {watch.ElapsedMilliseconds} ms");
+        Core.History.Add("سلام.");
+        Core.History.Translated("سلام.", "Hello.");
+        Same("history with a translation", "Hello.", Core.History.Read()[0].Translation);
+        Core.History.Write(Core.History.Read().Skip(1).Select((x, i) => i == 0 ? x with { Translation = "We have a meeting tomorrow at ten, please send the file to everyone." } : x));
+
+        // files of several types, one after the other
+        if (Environment.GetEnvironmentVariable("MINEVISAM_MEDIA") is { Length: > 0 } media)
+        {
+            using var engine = new Core.Engine("en-fa");
+            foreach (var path in Directory.GetFiles(media))
+            {
+                var (n, last, got, time) = (0, 0.0, new System.Text.StringBuilder(), System.Diagnostics.Stopwatch.StartNew());
+                void Give(Core.Update u) { got.Length -= Math.Min(u.Back, got.Length); got.Append(u.Commit); }
+                try
+                {
+                    using var session = engine.Start(new("en-fa", "fa", false, true, "", "file"));
+                    Core.Sound.Read(path, () => false, (x, at) => { n += x.Length; last = at; Give(session.Push(x)); });
+                    Give(session.Finish());
+                    r.AppendLine($"file {Path.GetFileName(path)}: {n / 16000.0:0.00} s of sound, to {last:0.00}, in {time.Elapsed.TotalSeconds:0.0} s: {got}");
+                }
+                catch (Exception e) { r.AppendLine($"file {Path.GetFileName(path)}: {e.GetType().Name} {e.HResult:X8} {e.Message}"); }
+            }
+        }
+        // only counts: what the computer plays is not kept or read
+        try
+        {
+            var n = 0;
+            using (var l = new Core.Loopback()) { l.Start(x => Interlocked.Add(ref n, x.Length)); Thread.Sleep(3000); }
+            r.AppendLine($"{(n is > 44000 and < 51000 ? "ok" : "WRONG")} the computer's sound: {n} samples in 3 s");
+        }
+        catch (Exception e) { r.AppendLine("WRONG the computer's sound: " + e); }
+        return r.ToString();
+    }
+
+    /// <summary>Types into another app's window whose title starts with "minevisam-test" (and into nothing else).</summary>
+    private void External()
+    {
+        var wait = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
+        var seen = 0;
+        wait.Tick += (_, _) =>
+        {
+            if (!Core.Native.Title(Core.Native.GetForegroundWindow()).StartsWith("minevisam-test")) { Core.Native.BringTestWindow("minevisam-test"); return; }
+            if (++seen < 5) return;
+            wait.Stop();
+            File.WriteAllText(Path.Combine(folder, "field.txt"), $"{app.Field}, button visible: {app.Windows.OfType<UI.Bubble>().First().IsVisible}");
+            app.Finished += () => After(500, () =>
+            {
+                File.WriteAllText(Path.Combine(folder, "left.txt"), $"not typed: [{app.Left}]\nin front: {Core.Native.Title(Core.Native.GetForegroundWindow())}");
+                app.Shutdown();
+            });
+            app.Toggle();
+        };
+        wait.Start();
+        After(90000, () => app.Shutdown(3));
+    }
+
+    private static void After(int ms, Action a)
+    {
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
+        timer.Tick += (_, _) => { timer.Stop(); a(); };
+        timer.Start();
+    }
+
+    private void Picture(Window w, string name, string back = "#FFFFFF")
+    {
+        var b = new RenderTargetBitmap((int)(w.ActualWidth * 2), (int)(w.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32);
+        if (w.Background == Brushes.Transparent)
+        {
+            var d = new DrawingVisual();
+            using (var c = d.RenderOpen()) c.DrawRectangle((Brush)new BrushConverter().ConvertFromString(back)!, null, new Rect(0, 0, w.ActualWidth, w.ActualHeight));
+            b.Render(d);
+        }
+        b.Render(w);
+        var e = new PngBitmapEncoder();
+        e.Frames.Add(BitmapFrame.Create(b));
+        using var f = File.Create(Path.Combine(folder, name));
+        e.Save(f);
+    }
+}

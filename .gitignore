@@ -1,0 +1,64 @@
+# Keys and passwords: never in here
+android/signing/
+*.jks
+*.keystore
+*.p12
+*.pem
+*.key
+.env*
+*credentials*.json
+signing.properties
+local.properties
+
+# Recordings, videos and anything a person said or wrote
+*.wav
+*.mp3
+*.m4a
+*.ogg
+*.opus
+*.flac
+*.mp4
+*.mov
+*.mkv
+*.webm
+recordings/
+
+# Models: engine/fetch-models.sh brings them
+engine/models/
+*.tzf
+*.gz
+*.onnx
+
+# What the builds make
+dist/
+target/
+build/
+bin/
+!engine/core/src/bin/
+obj/
+.gradle/
+.kotlin/
+node_modules/
+__pycache__/
+windows/publish/
+android/app/src/main/assets/
+android/app/src/main/jniLibs/
+web-app/site/
+web-app/release/
+web-app/videos/.made/
+
+# Pictures of the apps, drawn by the tests; and pictures from elsewhere
+design/round-2/app-android/
+design/round-2/app-windows/
+design/round-2/ref/
+
+# Editors
+.idea/
+.vs/
+.vscode/
+.claude/
+*.user
+*.bak
+*.tmp
+Thumbs.db
+desktop.ini

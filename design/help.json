@@ -1,0 +1,193 @@
+{
+  "android": [
+    {
+      "id": "start",
+      "fa": ["نصب و راه‌اندازی", "برنامه رو که باز کنی، سه قدم داری: اجازه‌ی میکروفون، روشن کردن دکمه‌ی شناور، و یه جمله‌ی امتحانی.", "میکروفون فقط وقتی گوش می‌ده که خودت دکمه رو زده باشی. بعد از نصب هم اینترنت لازم نداری؛ همه‌چیز روی گوشی خودت انجام می‌شه."],
+      "en": ["Install and set up", "When you open the app there are three steps: allow the microphone, turn on the floating button, and try one sentence.", "The microphone listens only after you tap the button. Once it is installed you need no internet: everything happens on your phone."]
+    },
+    {
+      "id": "denied",
+      "fa": ["گوشی اجازه نداد؟", "نگران نباش، چیزی خراب نشده. اندروید برای برنامه‌هایی که از بیرون فروشگاه نصب شدن، یه بار اجازه‌ی اضافه می‌خواد.", "۱. توی برنامه «گوشی اجازه نداد؟» رو بزن و صفحه‌ی برنامه رو باز کن.", "۲. سه‌نقطه‌ی بالا رو بزن و «Allow restricted settings» (مجاز کردن تنظیمات محدودشده) رو انتخاب کن.", "۳. برگرد و دکمه رو دوباره روشن کن.", "سه‌نقطه رو نمی‌بینی؟ اول باید یه بار توی دسترس‌پذیری روی اسم برنامه زده باشی تا اون پیام بیاد. اگه بازم نشد، کیبورد صوتی رو روشن کن."],
+      "en": ["The phone did not allow it?", "Nothing is broken. Android wants one extra permission for apps that were not installed from a store.", "1. In the app, tap “The phone did not allow it?” and open the page of the app.", "2. Tap the three dots at the top and choose “Allow restricted settings”.", "3. Go back and turn the button on again.", "No three dots? You first have to tap the name of the app once in Accessibility, so that the message appears. If it still does not work, turn on the voice keyboard."]
+    },
+    {
+      "id": "button",
+      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، مثلاً توی تلگرام، دکمه کنار صفحه پیداش می‌شه. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه.", "حرفت که تموم شد دوباره بزن. اگه مدتی ساکت بمونی، خودش خاموش می‌شه.", "با انگشت بکشش و هر جا راحتی بذارش. جایی که رمز می‌زنی، دکمه پیداش نمی‌شه."],
+      "en": ["Write with the floating button", "Wherever you write, in a chat for example, the button appears at the side. Tap it and speak; the text is written right there.", "Tap again when you are done. If you say nothing for a while, it turns itself off.", "Drag it to where it suits you. It does not appear where you type a password."]
+    },
+    {
+      "id": "menu",
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چند تا گزینه دورش باز بشه: کپی، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "می‌تونی بزنی روشون، یا انگشتت رو بکشی تا روی یکی و ول کنی. اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
+      "en": ["The menu around the button", "Hold the floating button and a few choices open around it: copy, change the language, translate and share.", "Tap one, or slide your finger to it and let go. If you translated and changed your mind, open the menu again and bring your own text back.", "Turn off the ones you do not want in the settings of the floating button."]
+    },
+    {
+      "id": "phrases", "hide": true,
+      "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌گی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد دکمه‌ی شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی اضافه می‌شه.", "از «سابقه‌ی گفته‌ها» هم می‌تونی با زدن ستاره، یه گفته رو عبارت پرکاربرد کنی."],
+      "en": ["Phrases you use a lot", "Write what you say often, like “Hi, how are you?”, once in the settings. There is room for 5.", "Then hold the floating button, tap the star and choose one; it is added where you are writing.", "In “What I said”, the star makes a phrase of something you said."]
+    },
+    {
+      "id": "language",
+      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی صفحه‌ی اول روی فارسی یا انگلیسی بذار؛ از منوی دور دکمه هم عوض می‌شه.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن»."],
+      "en": ["Language and English words", "Set “Speech language” to Persian or English on the first page; the menu around the button changes it, too.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters."]
+    },
+    {
+      "id": "marks",
+      "fa": ["نقطه، ویرگول و خط جدید", "نقطه و ویرگول و علامت سؤال رو خودم می‌ذارم.", "بگو «خط جدید» یا «پاراگراف جدید» تا برم خط بعد. اگه «گذاشتن علامت‌ها با صدا» رو از تنظیمات روشن کنی، با گفتن «ویرگول»، «نقطه» یا «علامت سؤال» خود علامت رو می‌نویسم."],
+      "en": ["Full stops, commas and new lines", "Full stops, commas and question marks are written by themselves.", "Say “new line” or “new paragraph” to move on. Turn on “Say the marks” in the settings, and “comma”, “full stop” or “question mark” are written as marks."]
+    },
+    {
+      "id": "words",
+      "fa": ["کلمه‌های من", "اگه یه اسم یا کلمه رو همیشه اشتباه می‌نویسم، توی «کلمه‌های من» بگو الان چی می‌نویسم و باید چی باشه.", "از اون به بعد همونی رو می‌نویسم که خودت گفتی."],
+      "en": ["My words", "If a name or a word is always written wrongly, tell “My words” what is written now and what it should be.", "From then on it is written your way."]
+    },
+    {
+      "id": "files",
+      "fa": ["ویس و فایل به متن", "توی «صدا و فایل به متن» ویس، پادکست یا ویدیو رو انتخاب کن تا متنش رو بنویسم. چند تا رو با هم هم می‌تونی بدی؛ هم‌زمان نوشته می‌شن.", "برای ویس تلگرام راه سریع‌تری هم هست: «اشتراک‌گذاری» رو بزن و Minevisam رو انتخاب کن.", "هر وقت خواستی وسط کار متوقفش کن؛ متن تا همون‌جا می‌مونه. آخرش هم کپی کن، یا Word و PDF بگیر."],
+      "en": ["Voice messages and files to text", "Under “Audio and files to text”, choose a voice message, a podcast or a video to get its text. Choose several, and they are written at the same time.", "For a voice message there is a quicker way: tap “Share” in the chat app and choose Minevisam.", "Stop whenever you like; the text so far stays. Then copy it, or save it as Word or PDF."]
+    },
+    {
+      "id": "sound",
+      "fa": ["صدای خود گوشی به متن", "ویدیویی داره پخش می‌شه و متنش رو می‌خوای؟ توی «صدا و فایل به متن»، «نوشتن صدای خود گوشی» رو بزن و بعد پخشش کن.", "اندروید اجازه‌ی ضبط صفحه رو می‌پرسه، چون راه دیگه‌ای برای گرفتن صدا نداره. من فقط صدا رو می‌گیرم و صفحه‌ات رو نمی‌بینم.", "بعضی برنامه‌ها و همه‌ی تماس‌ها نمی‌ذارن صداشون گرفته بشه."],
+      "en": ["The sound of the phone to text", "Is a video playing and you want its text? Under “Audio and files to text”, tap “Write the sound of the phone”, then play it.", "Android asks for permission to record the screen, because it has no other way to hand over sound. Only the sound is used; your screen is not seen.", "Some apps, and all calls, do not let their sound be taken."]
+    },
+    {
+      "id": "translate",
+      "fa": ["ترجمه", "زیر هر متنی «ترجمه» رو بزن: فارسی رو انگلیسی می‌کنم و انگلیسی رو فارسی، بدون اینترنت.", "می‌خوای مستقیم ترجمه‌اش نوشته بشه؟ «ترجمه با دکمه‌ی شناور» رو از تنظیمات روشن کن. تا وقتی روشنه، روی دکمه FA→EN یا EN→FA می‌بینی.", "ترجمه ممکنه اشتباه داشته باشه؛ جاهای مهم رو یه نگاه بنداز."],
+      "en": ["Translation", "Tap “Translate” under any text: Persian becomes English and English becomes Persian, without internet.", "Want the translation to be written directly? Turn on “Translate with the floating button” in the settings. While it is on, the button shows FA→EN or EN→FA.", "A translation may contain mistakes; check what matters."]
+    },
+    {
+      "id": "history",
+      "fa": ["سابقه‌ی گفته‌ها", "هر چی گفتی توی «سابقه‌ی گفته‌ها» می‌مونه: کپیش کن، ترجمه‌اش کن یا پاکش کن.", "فقط روی گوشی خودته و صدات هیچ‌وقت نگه داشته نمی‌شه. اگه نمی‌خوایش، از تنظیمات خاموشش کن."],
+      "en": ["What you said", "What you say stays under “What I said”: copy it, translate it or delete it.", "It is on your phone only, and your voice is never kept. You can turn it off in the settings."]
+    },
+    {
+      "id": "widget",
+      "fa": ["ویجت صفحه‌ی اصلی گوشی", "یه میکروفون روی صفحه‌ی اصلی گوشیت: می‌زنی، حرف می‌زنی و متنش خودش کپی می‌شه.", "انگشتت رو روی یه جای خالی صفحه‌ی اصلی نگه دار، «ویجت‌ها» رو بزن و Minevisam رو پیدا کن."],
+      "en": ["The home screen widget", "A microphone on your home screen: tap, speak, and the text is copied by itself.", "Hold an empty place on your home screen, tap “Widgets” and find Minevisam."]
+    },
+    {
+      "id": "keyboard",
+      "fa": ["کیبورد صوتی", "اگه دکمه‌ی شناور رو نمی‌خوای، کیبورد صوتی رو روشن کن. اجازه‌ی دسترس‌پذیری نمی‌خواد.", "وقتی کیبورد بازه، عوضش کن به می‌نویسم و حرف بزن. با کلید اول ردیف پایین برمی‌گردی به کیبورد خودت."],
+      "en": ["The voice keyboard", "If you do not want the floating button, turn on the voice keyboard. It needs no accessibility permission.", "When a keyboard is open, switch to Minevisam and speak. The first key of the bottom row takes you back to your own keyboard."]
+    },
+    {
+      "id": "look",
+      "fa": ["شکل و جای دکمه", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه توی یه برنامه نمی‌خوایش، «توی این برنامه‌ها نباشه» رو باز کن و اون برنامه رو روشن کن.", "میکروفون گاهی بازیگوشی می‌کنه؛ اون هم از همون‌جا خاموش می‌شه."],
+      "en": ["How the button looks", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "If you do not want it in some app, open “Hide in these apps” and switch that app on.", "The microphone is playful now and then; that can be turned off there, too."]
+    }
+  ],
+  "windows": [
+    {
+      "id": "start",
+      "fa": ["نصب و شروع", "فایل نصب رو باز کن و تمومش کن؛ بعد برنامه کنار ساعت ویندوز می‌مونه.", "پنجره‌ی برنامه رو باز کن، بزن روی دکمه و یه جمله بگو تا همون‌جا بنویسمش. اینترنت لازم نداری؛ همه‌چیز روی کامپیوتر خودت انجام می‌شه."],
+      "en": ["Install and start", "Open the installer and finish it; the app then stays beside the clock of Windows.", "Open its window, click the button and say a sentence to see it written there. You need no internet: everything happens on your computer."]
+    },
+    {
+      "id": "button",
+      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، دکمه میاد. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه. حرفت که تموم شد دوباره بزن.", "با موس بکشش و هر جا راحتی بذارش. اگه راست‌کلیک کنی، می‌تونی بگی توی این برنامه نباشه، یا یه ساعت پیداش نشه."],
+      "en": ["Write with the floating button", "Wherever you write, the button appears. Click it and speak; the text is written right there. Click again when you are done.", "Drag it to where it suits you. With a right click you can hide it in this app, or for an hour."]
+    },
+    {
+      "id": "shortcut",
+      "fa": ["شروع با کیبورد", "بدون موس هم می‌شه: Ctrl+Shift+Space رو بزن، حرف بزن و دوباره همون رو بزن.", "اگه این میان‌بر رو برنامه‌ی دیگه‌ای گرفته، از پنجره‌ی برنامه یکی دیگه انتخاب کن."],
+      "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "If another app uses this shortcut, choose another one in the window of the app."]
+    },
+    {
+      "id": "menu", "hide": true,
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چند تا گزینه دورش باز بشه: کپی، عوض کردن زبان و ترجمه.", "هر کدوم رو نخواستی، از تنظیمات دکمه‌ی شناور خاموشش کن."],
+      "en": ["The menu around the button", "Hold the floating button and a few choices open around it: copy, change the language and translate.", "Turn off the ones you do not want in the settings of the floating button."]
+    },
+    {
+      "id": "phrases", "hide": true,
+      "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌گی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد دکمه‌ی شناور رو نگه دار، ستاره رو بزن و یکی رو انتخاب کن؛ همون‌جا که داری می‌نویسی اضافه می‌شه."],
+      "en": ["Phrases you use a lot", "Write what you say often, like “Hi, how are you?”, once in the settings. There is room for 5.", "Then hold the floating button, click the star and choose one; it is added where you are writing."]
+    },
+    {
+      "id": "language",
+      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی پنجره‌ی برنامه روی فارسی یا انگلیسی بذار.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن»."],
+      "en": ["Language and English words", "Set “Speech language” to Persian or English in the window of the app.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters."]
+    },
+    {
+      "id": "marks",
+      "fa": ["نقطه، ویرگول و خط جدید", "نقطه و ویرگول و علامت سؤال رو خودم می‌ذارم.", "بگو «خط جدید» یا «پاراگراف جدید» تا برم خط بعد. اگه «گذاشتن علامت‌ها با صدا» رو از تنظیمات روشن کنی، با گفتن «ویرگول»، «نقطه» یا «علامت سؤال» خود علامت رو می‌نویسم."],
+      "en": ["Full stops, commas and new lines", "Full stops, commas and question marks are written by themselves.", "Say “new line” or “new paragraph” to move on. Turn on “Say the marks” in the settings, and “comma”, “full stop” or “question mark” are written as marks."]
+    },
+    {
+      "id": "words",
+      "fa": ["کلمه‌های من", "اگه یه اسم یا کلمه رو همیشه اشتباه می‌نویسم، توی «کلمه‌های من» بگو الان چی می‌نویسم و باید چی باشه.", "از اون به بعد همونی رو می‌نویسم که خودت گفتی."],
+      "en": ["My words", "If a name or a word is always written wrongly, tell “My words” what is written now and what it should be.", "From then on it is written your way."]
+    },
+    {
+      "id": "files",
+      "fa": ["ویس و فایل به متن", "توی «صدا و فایل به متن» فایل‌ها رو انتخاب کن، یا با موس بکش و همون‌جا ول کن. چند تاشون هم‌زمان نوشته می‌شن.", "هر وقت خواستی وسط کار متوقفش کن؛ متن تا همون‌جا می‌مونه. آخرش هم کپی کن، یا Word و PDF بگیر."],
+      "en": ["Recordings and files to text", "Under “Audio and files to text”, choose files, or drag them there with the mouse. Several are written at the same time.", "Stop whenever you like; the text so far stays. Then copy it, or save it as Word or PDF."]
+    },
+    {
+      "id": "sound",
+      "fa": ["صدای خود کامپیوتر به متن", "ویدیو یا جلسه‌ای داره پخش می‌شه و متنش رو می‌خوای؟ توی «صدا و فایل به متن»، «نوشتن صدای خود کامپیوتر» رو بزن و بعد پخشش کن.", "می‌تونی بری توی یه برنامه‌ی دیگه؛ من به نوشتن ادامه می‌دم."],
+      "en": ["The sound of the computer to text", "Is a video or a meeting playing and you want its text? Under “Audio and files to text”, choose “Write the sound of the computer”, then play it.", "You can go to another app; the writing goes on."]
+    },
+    {
+      "id": "translate",
+      "fa": ["ترجمه", "کنار هر متنی «ترجمه» رو بزن: فارسی رو انگلیسی می‌کنم و انگلیسی رو فارسی، بدون اینترنت.", "می‌خوای مستقیم ترجمه‌اش نوشته بشه؟ «ترجمه با دکمه‌ی شناور» رو از تنظیمات روشن کن. تا وقتی روشنه، روی دکمه FA→EN یا EN→FA می‌بینی.", "ترجمه ممکنه اشتباه داشته باشه؛ جاهای مهم رو یه نگاه بنداز."],
+      "en": ["Translation", "Click “Translate” beside any text: Persian becomes English and English becomes Persian, without internet.", "Want the translation to be written directly? Turn on “Translate with the floating button” in the settings. While it is on, the button shows FA→EN or EN→FA.", "A translation may contain mistakes; check what matters."]
+    },
+    {
+      "id": "history",
+      "fa": ["سابقه‌ی گفته‌ها", "هر چی گفتی توی «سابقه‌ی گفته‌ها» می‌مونه: کپیش کن، ترجمه‌اش کن یا پاکش کن.", "فقط روی کامپیوتر خودته و صدات هیچ‌وقت نگه داشته نمی‌شه. اگه نمی‌خوایش، از تنظیمات خاموشش کن."],
+      "en": ["What you said", "What you say stays under “What I said”: copy it, translate it or delete it.", "It is on your computer only, and your voice is never kept. You can turn it off in the settings."]
+    },
+    {
+      "id": "look",
+      "fa": ["شکل دکمه و اجرای خودکار", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه می‌خوای هر بار با ویندوز بیاد، «با روشن شدن ویندوز باز بشه» رو روشن کن."],
+      "en": ["The button and starting with Windows", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "To have it every time, turn on “Open when Windows starts”."]
+    }
+  ],
+  "web": [
+    {
+      "id": "start",
+      "fa": ["حرف بزن، من می‌نویسم", "بزن روی دکمه و حرف بزن. حرفت که تموم شد دوباره بزن.", "بار اول باید حدود ۳۱ مگابایت دانلود کنم و مرورگر هم اجازه‌ی میکروفون رو می‌پرسه. از دفعه‌ی بعد دیگه دانلودی نیست.", "روی متن بزنی، می‌تونی خودت درستش کنی. بعد کپیش کن، یا Word و PDF بگیر."],
+      "en": ["You talk, I write", "Tap the button and speak. Tap again when you are done.", "The first time, about 31 MB is downloaded and the browser asks for the microphone. After that there is no download.", "Tap the text to correct it by hand. Then copy it, or get it as Word or PDF."]
+    },
+    {
+      "id": "files",
+      "fa": ["ویس و فایل به متن", "توی «فایل به متن» ویس، ضبط جلسه یا ویدیو رو انتخاب کن، یا بکشش روی صفحه و ول کن. چند تا رو با هم هم می‌تونی بدی؛ هم‌زمان نوشته می‌شن.", "هر وقت تا همون‌جا بس بود، متوقفش کن؛ متن می‌مونه. فایلت هم هیچ‌جا فرستاده نمی‌شه."],
+      "en": ["Voice messages and files to text", "Under “Files to text”, choose a voice message, a meeting or a video, or drag it onto the page. Give several, and they are written at the same time.", "Stop when you have enough; the text stays. Your file is not sent anywhere."]
+    },
+    {
+      "id": "tab",
+      "fa": ["صدای یه تب مرورگر", "ویدیو یا جلسه‌ای توی یه تب دیگه پخش می‌شه؟ «صدای یه تب مرورگر» رو بزن، اون تب رو انتخاب کن و اشتراک صداش رو هم روشن کن.", "این یکی فقط روی کامپیوتر و توی Chrome و Edge و مرورگرهای شبیه اون‌ها کار می‌کنه."],
+      "en": ["The sound of a browser tab", "Is a video or a meeting playing in another tab? Choose “The sound of a browser tab”, pick the tab and turn on sharing its audio, too.", "This works only on computers, in Chrome, Edge and browsers like them."]
+    },
+    {
+      "id": "translate",
+      "fa": ["ترجمه", "زیر متنت «ترجمه» رو بزن: فارسی رو انگلیسی می‌کنم و انگلیسی رو فارسی. توی فایل‌ها و سابقه هم هست.", "برای هر جهت، بار اول حدود ۱۵ مگابایت دانلود می‌شه. اگه می‌خوای همیشه خودش ترجمه کنه، «ترجمه‌ی خودکار» رو از تنظیمات روشن کن.", "ترجمه ممکنه اشتباه داشته باشه؛ جاهای مهم رو یه نگاه بنداز."],
+      "en": ["Translation", "Tap “Translate” under your text: Persian becomes English and English becomes Persian. It is there for files and in the history, too.", "The first time, about 15 MB is downloaded for each direction. To have it done every time, turn on “Translate by itself” in the settings.", "A translation may contain mistakes; check what matters."]
+    },
+    {
+      "id": "phrases",
+      "fa": ["عبارت‌های پرکاربرد", "چیزهایی رو که زیاد می‌نویسی، مثل «سلام، چطوری؟ خوبی؟»، یه بار توی تنظیمات بنویس. تا ۵ تا جا داری.", "بعد توی صفحه‌ی اول می‌بینیشون: بزن روی یکی تا کپی بشه، بعد هر جا خواستی بچسبونش.", "از «سابقه‌ی گفته‌ها» هم می‌تونی با زدن ستاره، یه گفته رو عبارت پرکاربرد کنی."],
+      "en": ["Phrases you use a lot", "Write what you use often, like “Hi, how are you?”, once in the settings. There is room for 5.", "They are then on the first page: tap one to copy it, and paste it where you like.", "In “What I said”, the star makes a phrase of something you said."]
+    },
+    {
+      "id": "words",
+      "fa": ["کلمه‌های من", "اگه یه اسم یا کلمه رو همیشه اشتباه می‌نویسم، توی «کلمه‌های من» بگو چی می‌نویسم و باید چی باشه.", "از اون به بعد همونی رو می‌نویسم که خودت گفتی."],
+      "en": ["My words", "If a name or a word is always written wrongly, tell “My words” what is written and what it should be.", "From then on it is written your way."]
+    },
+    {
+      "id": "marks",
+      "fa": ["نقطه، ویرگول و خط جدید", "نقطه و ویرگول و علامت سؤال رو خودم می‌ذارم.", "بگو «خط جدید» یا «پاراگراف جدید» تا برم خط بعد. اگه «گفتن علامت‌ها» رو از تنظیمات روشن کنی، با گفتن «ویرگول» یا «علامت سؤال» خود علامت رو می‌نویسم."],
+      "en": ["Full stops, commas and new lines", "Full stops, commas and question marks are written by themselves.", "Say “new line” or “new paragraph” to move on. Turn on “Say the marks” in the settings, and “comma” or “question mark” is written as the mark itself."]
+    },
+    {
+      "id": "history",
+      "fa": ["سابقه‌ی گفته‌ها", "هر چی گفتی و هر فایلی که نوشتم توی «سابقه‌ی گفته‌ها» می‌مونه: کپیش کن، ترجمه‌اش کن یا پاکش کن.", "فقط توی همین مرورگره و صدات هیچ‌وقت نگه داشته نمی‌شه. اگه نمی‌خوایش، از تنظیمات خاموشش کن."],
+      "en": ["What you said", "What you said, and the text of your files, stays under “What I said”: copy it, translate it or delete it.", "It is in this browser only, and your voice is never kept. You can turn it off in the settings."]
+    },
+    {
+      "id": "offline",
+      "fa": ["بدون اینترنت", "بعد از اولین استفاده، سایت بدون اینترنت هم باز می‌شه و می‌نویسه.", "از منوی مرورگرت می‌تونی نصبش کنی، یا به صفحه‌ی اصلی گوشی اضافه‌اش کنی تا مثل یه برنامه باز بشه. ویدیوهای راهنما ولی اینترنت می‌خوان."],
+      "en": ["Without internet", "After the first use, the site opens and writes without internet, too.", "From the menu of your browser you can install it, or add it to your home screen, to open it like an app. The help videos do need internet."]
+    }
+  ]
+}

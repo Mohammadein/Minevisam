@@ -1,0 +1,8 @@
+This app is made with:
+
+• Speech recognition engine and models: TinyASR, under the Apache 2.0 license. We have changed the engine a little, among other things to write English words.
+• Training data of the models: mostly YODAS v3 (by ESPnet), under the CC BY 3.0 license.
+• Finding where speech starts and ends: Silero VAD, under the MIT license.
+• Translation between Persian and English: the Firefox Translations models by Mozilla, under the MPL 2.0 license. They are unmodified; you can get them at github.com/mozilla/firefox-translations-models.
+• Reading voice messages (Opus) in the Windows version: Concentus, under the BSD license.
+• Font: Vazirmatn, under the SIL Open Font License 1.1.

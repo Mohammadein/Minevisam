@@ -1,0 +1,123 @@
+# English word <tab> how Persian speech recognition may spell it (comma separated). Everyday loanwords that people
+# write in Persian letters (فایل، ایمیل، لپ‌تاپ، موبایل، اینترنت ...) are left out on purpose.
+meeting	میتینگ
+presentation	پرزنتیشن,پرزنتشن,پرزنتیش
+deadline	ددلاین,دد لاین,ددلین
+project manager	پراجکت منیجر,پروجکت منیجر
+feature	فیچر
+update	آپدیت,اپدیت,آپ‌دیت
+upgrade	آپگرید,اپگرید
+bug	باگ
+debug	دیباگ,دی‌باگ
+backup	بکاپ,بک‌آپ,بک آپ,بک‌اپ
+database	دیتابیس,دیتا بیس,دیتابیز
+server	سرور
+restart	ریستارت,ری‌استارت,ری استارت
+reset	ریست,ری‌ست
+login	لاگین,لاگ‌این
+logout	لاگ‌اوت,لاگ اوت
+password	پسورد,پسوورد
+username	یوزرنیم,یوزر نیم
+user	یوزر
+admin	ادمین
+design	دیزاین
+designer	دیزاینر
+developer	دولوپر,دیولوپر,دولپر
+development	دولوپمنت,دیولوپمنت
+frontend	فرانت‌اند,فرانت اند,فرانتند,فرانت‌ند
+backend	بک‌اند,بک اند,بکند
+full stack	فول استک,فول‌استک
+framework	فریمورک,فریم‌ورک,فریم ورک
+library	لایبرری
+code review	کد ریویو
+review	ریویو
+pull request	پول ریکوئست,پول‌ریکوئست,پول ریکوست
+request	ریکوئست,ریکوست
+commit	کامیت
+branch	برنچ
+merge	مرج
+deploy	دیپلوی
+release	ریلیز
+version	ورژن
+test case	تست کیس
+API	ای‌پی‌آی,ای پی آی
+app	اپ
+application	اپلیکیشن
+web app	وب اپ,وب‌اپ
+hosting	هاستینگ
+domain	دامین
+cloud	کلاود
+GitHub	گیت‌هاب,گیتهاب,گیت هاب
+Docker	داکر
+Linux	لینوکس
+Python	پایتون
+JavaScript	جاوااسکریپت,جاوا اسکریپت
+Java	جاوا
+React	ری‌اکت,ری اکت,ریکت
+Flutter	فلاتر
+Kotlin	کاتلین
+Google	گوگل
+Google Meet	گوگل میت
+Google Drive	گوگل درایو
+Gmail	جیمیل,جی‌میل
+YouTube	یوتیوب,یوتوب
+WhatsApp	واتساپ,واتس‌اپ,واتس اپ
+Twitter	توییتر,توئیتر
+LinkedIn	لینکدین,لینکداین
+Netflix	نتفلیکس,نت فلیکس,نت‌فلیکس
+Spotify	اسپاتیفای
+Skype	اسکایپ
+ChatGPT	چت جی‌پی‌تی,چت جی پی تی,چت‌جی‌پی‌تی
+machine learning	ماشین لرنینگ,ماشین‌لرنینگ
+deep learning	دیپ لرنینگ,دیپ‌لرنینگ
+data science	دیتا ساینس
+AI	ای‌آی,ای آی
+prompt	پرامپت
+WiFi	وای‌فای,وای فای,وایفای
+Bluetooth	بلوتوث
+hotspot	هات‌اسپات,هات اسپات
+VPN	وی‌پی‌ان,وی پی ان
+screenshot	اسکرین‌شات,اسکرین شات,اسکرینشات
+comment	کامنت
+follow	فالو
+follower	فالوور,فالوئر
+channel	چنل
+notification	نوتیفیکیشن
+feedback	فیدبک,فید بک
+marketing	مارکتینگ
+branding	برندینگ
+startup	استارتاپ,استارت‌آپ,استارت آپ
+business	بیزینس,بیزنس
+business plan	بیزینس پلن,بیزنس پلن
+manager	منیجر
+team lead	تیم لید
+product	پروداکت
+product manager	پروداکت منیجر
+project	پراجکت,پروجکت
+task	تسک
+sprint	اسپرینت
+roadmap	رودمپ,رود مپ
+report	ریپورت
+interview	اینترویو
+remote	ریموت
+freelancer	فریلنسر
+freelance	فریلنس
+schedule	اسکجول
+reminder	ریمایندر
+check list	چک‌لیست,چک لیست
+template	تمپلیت
+dark mode	دارک مود
+button	باتن
+layout	لی‌اوت,لی اوت
+responsive	ریسپانسیو
+performance	پرفورمنس
+security	سکیوریتی
+network	نتورک
+error	ارور
+crash	کرش
+support	ساپورت
+delivery	دلیوری
+shopping	شاپینگ
+weekend	ویکند
+sorry	سوری
+anyway	انی‌وی

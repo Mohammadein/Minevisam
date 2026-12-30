@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="service_summary">دکمهٔ شناور برای نوشتن با صدا · Voice typing button</string>
+    <string name="service_description">وقتی می‌ری توی یه جای نوشتن، یه دکمهٔ کوچیک میاد. بزنش و حرف بزن تا متن همون‌جا نوشته بشه.\n\nبرنامه فقط می‌فهمه که جای نوشتن و کیبورد بازه، و حرفت رو همون‌جا می‌نویسه. متن کادر رو کامل فقط وقتی می‌خونه که خودت از منوی دکمه کپی، ترجمه یا اشتراک‌گذاری رو بزنی، یا توی اندروید ۱۲ و قدیمی‌تر، موقع نوشتن. به اینترنت وصل نمی‌شه و صدات رو ذخیره نمی‌کنه. متن حرف‌های قبلیت فقط روی گوشی خودت می‌مونه و هر وقت خواستی می‌تونی خاموشش کنی.\n\nShows a small button while you are in a text field. Tap it and speak, and the text is written there. The app sees that a text field and a keyboard are open. It reads the whole text of the field only when you choose copy, translate or share in the button\'s menu, or while writing on Android 12 and older. It never goes online and never saves your voice. The history of what you said stays on this phone, and you can turn it off.</string>
+    <string name="widget_description">بزن، حرف بزن، متن کپی می‌شه · Tap, speak, the text is copied</string>
+    <string name="share_name">Minevisam · به متن</string>
+    <string name="keyboard_subtype">نوشتن با صدا</string>
+</resources>

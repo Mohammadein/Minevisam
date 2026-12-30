@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="logo_back">#0E1512</color>
+    <color name="bg">#FFFFFF</color>
+    <color name="fg">#0E1512</color>
+    <!-- secondary text -->
+    <color name="mut">#55635C</color>
+    <!-- lines between rows -->
+    <color name="rule">#DCE4DF</color>
+    <color name="done">#137A42</color>
+    <color name="off">#7F8D85</color>
+    <color name="on">#158347</color>
+    <!-- the part of the setup's path that is not reached yet -->
+    <color name="base">#C2CEC7</color>
+    <color name="pill">#0E1512</color>
+    <color name="scrim">#80040806</color>
+</resources>

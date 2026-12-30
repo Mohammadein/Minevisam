@@ -1,0 +1,1 @@
+-keep class ir.minevisamapp.Engine { native <methods>; }

@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl"><head><meta charset="utf-8"><title>می‌نویسم، طرح یک خط</title>
+<meta name="claude:search" content="Interactive prototype of a Persian offline voice typing app. A person taps through first-run setup, the home and settings screen, a floating dictation button inside a chat, a voice keyboard and the Windows version, in light and dark. Quiet black and white screens where one green, white and red line becomes the logo mark, the voice wave and the setup path. Voice is simulated.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&display=swap">
+<style>
+:root{color-scheme:light;--board:#DDE4E0;--bt:#0E1512;--bg:#fff;--fg:#0E1512;--mut:#55635C;--soft:#EDF2EF;--rule:#DCE4DF;--grn:#137A42;--off:#7F8D85;--base:#C2CEC7;--pill:#0E1512;
+ --cb:#E7EAEE;--cf:#fff;--ct:#1b1d21;--cm:#5d636c;--ck:#D3D7DD;--cy:#fff;--mine:#D7EBDD;--ease:cubic-bezier(.32,.72,0,1)}
+:root.dark{color-scheme:dark;--board:#27322C;--bt:#F3F7F4;--bg:#0E1512;--fg:#F3F7F4;--mut:#A3B1A9;--soft:#1A2520;--rule:#26332C;--grn:#4CCB85;--off:#6F7E76;--base:#3A4941;--pill:#1A2520;
+ --cb:#16181C;--cf:#25282E;--ct:#ECEEF2;--cm:#A0A6B0;--ck:#1F2227;--cy:#363A42;--mine:#1E4430}
+*{box-sizing:border-box;margin:0;min-width:0}
+html,body{height:100%}
+body{background:var(--board);color:var(--bt);font:16px/1.7 Vazirmatn,Tahoma,sans-serif;display:flex;flex-direction:column;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+:focus-visible{outline:3px solid #1FA35B;outline-offset:2px}
+[hidden]{display:none!important}
+svg.i{flex:none;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+canvas{display:block;pointer-events:none}
+
+/* the strip above the app: only for this demo */
+.demo{flex:none;padding:8px 10px 10px;width:100%;max-width:760px;margin:0 auto}
+.tabs{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs button{flex:1 0 auto;height:44px;padding:0 11px;border-radius:22px;font-size:15px;font-weight:500;white-space:nowrap}
+.tabs [aria-current=true]{background:var(--bt);color:var(--board);font-weight:700}
+.hint{display:flex;align-items:center;gap:8px;padding:4px 10px 0;font-size:14px;line-height:1.6;min-height:48px}
+.hint p{flex:1}.hint button{flex:none;height:44px;padding:0 12px;border-radius:22px;font-weight:600;border:1px solid color-mix(in srgb,var(--bt) 35%,transparent)}
+
+.stage{flex:1;min-height:0;display:flex;justify-content:center}
+.phone{flex:1;min-height:0;position:relative;overflow:hidden;background:var(--bg);color:var(--fg);border-radius:26px 26px 0 0}
+@media(min-width:600px){.phone{flex:none;width:390px;height:min(800px,100% - 28px);border-radius:40px;box-shadow:0 0 0 8px #1b1f1d,0 24px 50px -14px rgba(0,0,0,.45);margin-top:8px}}
+.scr{position:absolute;inset:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column}
+.fade{animation:in .22s ease-out}@keyframes in{from{opacity:0}}
+.top{display:flex;align-items:center;gap:10px;padding:20px 24px 0;font-weight:700;font-size:17px}.top img{width:34px;height:34px}
+.top button{width:48px;height:48px;margin:-8px -14px -8px 0;display:grid;place-items:center}
+
+/* setup */
+h1{font-weight:300;font-size:33px;line-height:1.45;padding:24px 24px 0}
+.path{position:relative;margin-top:26px;padding:0 24px 24px}
+.path>svg{position:absolute;top:0;right:0;width:80px;height:100%;overflow:visible;fill:none;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.st{padding-right:62px;padding-bottom:30px}
+.st h2{font-size:19px;font-weight:700;line-height:28px;transition:color .3s}.st.off h2{color:var(--mut);font-weight:500}
+.st small{display:block;color:var(--grn);font-size:15px}
+.fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .38s var(--ease),opacity .25s,visibility 0s .38s}.fold>div{overflow:hidden;padding:0 4px;margin:0 -4px}
+.fold .said{font-size:21px;font-weight:400}.fold .said:not(.ph){color:var(--fg)}
+.now .fold{grid-template-rows:1fr;opacity:1;visibility:visible;transition-delay:0s}
+.fold p{color:var(--mut);font-size:15px;line-height:1.75}
+.go{display:flex;align-items:center;justify-content:center;width:100%;height:56px;border-radius:28px;background:var(--fg);color:var(--bg);font-weight:700;font-size:17px;margin:14px 0 4px;transition:transform .14s ease-out}
+.go:active,.talk:active{transform:scale(.98)}
+.alt{display:block;min-height:48px;font-size:15px;font-weight:600;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:7px;text-decoration-color:var(--mut)}
+.priv{margin-top:auto;display:flex;gap:10px;align-items:center;padding:0 24px 28px;color:var(--mut);font-size:14px}
+
+/* talking */
+.said{font-weight:300;font-size:27px;line-height:1.65;min-height:90px;overflow-wrap:anywhere}.said.ph{color:var(--mut)}.new{opacity:.55}
+.car{display:inline-block;width:2px;height:1.15em;margin:0 3px -.2em;background:currentColor;animation:bl 1.1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+.talk{position:relative;display:block;width:100%;height:76px;border-radius:38px;background:var(--pill);color:#fff;overflow:hidden;transition:transform .14s ease-out}
+.talk canvas{position:absolute;inset:0;width:100%;height:100%}
+.talk span{position:absolute;white-space:nowrap;font-weight:600;font-size:17px;transition:opacity .16s}
+.talk.on span{opacity:0}
+.try{padding:20px 24px 0}.try .talk{margin-top:16px}
+
+/* settings */
+.set{margin-top:20px;padding:0 24px 28px}
+.set>*{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;border-top:1px solid var(--rule);font-size:16px;text-align:start}
+.set b{flex:1;font-weight:500}.set small{color:var(--mut);font-size:15px}
+.sw{flex:none;width:48px;height:28px;border-radius:14px;background:var(--off);position:relative;transition:background .2s}
+.sw:after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .24s var(--ease)}
+[aria-checked=true] .sw{background:#158347}[aria-checked=true] .sw:after{transform:translateX(-20px)}
+kbd{direction:ltr;font:inherit;font-size:14px;border:1px solid var(--rule);border-radius:8px;padding:3px 12px}
+
+/* my words */
+.words{padding:14px 24px 28px}.words>p{color:var(--mut);font-size:15px}
+.words form{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0 18px}.words label{font-size:14px;color:var(--mut)}
+.words input{display:block;width:100%;height:52px;border-radius:14px;border:1px solid var(--off);background:var(--bg);color:var(--fg);padding:0 14px;font-size:16px}
+.words form .go{grid-column:1/-1;margin:4px 0 0}
+.words li{display:flex;align-items:center;gap:10px;min-height:56px;border-top:1px solid var(--rule);list-style:none}.words ul{padding:0}.words li b{font-weight:600}.words li span{flex:1;color:var(--mut)}
+.words li button{width:48px;height:48px;margin-left:-14px;display:grid;place-items:center;color:var(--mut)}
+.undo{position:absolute;z-index:4;right:16px;left:16px;bottom:16px;min-height:52px;border-radius:26px;background:var(--fg);color:var(--bg);display:flex;align-items:center;padding:0 22px;font-size:15px}.undo span{flex:1}.undo button{height:48px;padding:0 6px;font-weight:700}
+
+/* sheet */
+.scrim{position:absolute;inset:0;z-index:5;background:rgba(4,8,6,.5);opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .3s;display:flex;align-items:flex-end}
+.scrim.open{opacity:1;visibility:visible;transition-delay:0s}
+.sheet{width:100%;max-height:92%;overflow-y:auto;background:var(--bg);color:var(--fg);border-radius:28px 28px 0 0;padding:26px 24px 22px;transform:translateY(100%);transition:transform .32s var(--ease)}
+.open .sheet{transform:none}
+.sheet h2{font-size:21px;font-weight:700;line-height:1.5;margin-bottom:6px}.sheet p{color:var(--mut);font-size:15.5px;margin-bottom:10px}.sheet ol{padding:0 20px 0 0;display:grid;gap:8px;margin-bottom:8px;font-size:15.5px}
+.pick{display:flex;align-items:center;width:100%;min-height:60px;border-top:1px solid var(--rule);font-size:17px;font-weight:500}.pick b{flex:1;text-align:start;font-weight:500}.pick i{width:24px;height:24px;border-radius:50%;border:2px solid var(--off)}.pick[aria-checked=true] i{border:7px solid #158347}
+.quiet{width:100%;height:50px;font-weight:600}
+
+/* somebody else's chat app */
+.chat{background:var(--cb);color:var(--ct);overflow:hidden}
+.chat header{flex:none;height:62px;display:flex;align-items:center;gap:10px;padding:0 16px;background:var(--cf);line-height:1.4}.chat header small{display:block;color:var(--cm);font-size:13px}.chat header i{width:40px;height:40px;border-radius:50%;background:#6E7785;color:#fff;font-style:normal;display:grid;place-items:center;font-weight:600}
+.msgs{flex:1;min-height:0;overflow-y:auto;padding:16px 14px;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+.msgs p{background:var(--cf);border-radius:16px;padding:8px 14px;max-width:78%;font-size:15px;overflow-wrap:anywhere}.msgs .me{align-self:flex-end;background:var(--mine)}
+.field{flex:none;background:var(--cf);min-height:56px;display:flex;align-items:center;gap:6px;padding:4px 6px 4px 6px}
+.field div{flex:1;font-size:16px;line-height:1.6;max-height:106px;overflow-y:auto;padding:10px;overflow-wrap:anywhere}.field em{font-style:normal;color:var(--cm)}
+.field button{width:48px;height:48px;display:grid;place-items:center;color:var(--cm)}.field button.full{color:var(--grn)}
+.sys{flex:none;background:var(--ck);padding:8px 5px 20px;display:grid;gap:8px}.sys div{display:flex;gap:5px}.sys button{flex:1;height:44px;border-radius:7px;background:var(--cy);font-size:18px}.sys .w{flex:1.6;font-size:14px}.sys .sp{flex:5}
+.sys button:active,.ks button:active{filter:brightness(.86)}
+.kb{flex:none;background:#0E1512;color:#fff;padding:12px 10px 20px;display:grid;gap:8px}
+.kb .talk{height:128px;border-radius:28px;background:#1A2520}.kb .talk span{left:0;right:0;bottom:12px;text-align:center;font-size:15px;font-weight:500;color:#D5DFD9;opacity:1!important}
+.ks{display:flex;gap:6px}.ks button{flex:1;height:52px;border-radius:14px;background:#1A2520;display:grid;place-items:center;font-size:18px}.ks .sp{flex:2.4;font-size:15px}
+
+/* the floating button */
+.fab{position:absolute;z-index:3;top:0;left:0;height:44px;border-radius:22px;background:#0E1512;color:#fff;box-shadow:0 0 0 1px rgba(255,255,255,.22),0 4px 12px rgba(6,14,10,.38);touch-action:none;overflow:visible;will-change:transform}
+.fab:before{content:"";position:absolute;inset:-6px}
+.fab div{position:absolute;inset:0;overflow:hidden;border-radius:22px}.fab canvas{position:absolute;top:0;width:240px;height:44px}
+.fab span{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;white-space:nowrap;opacity:0;transition:opacity .15s}.fab.say span{opacity:1}
+
+/* windows */
+.pc{flex:1;overflow-y:auto;padding:10px 12px 40px}.pc>div{max-width:1060px;margin:0 auto;display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));align-items:start}
+.win{background:var(--bg);color:var(--fg);border-radius:12px;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.18),0 20px 44px -16px rgba(0,0,0,.42)}
+.cap{height:40px;display:flex;align-items:center;gap:8px;padding:0 14px;font-size:14px}.cap img{width:18px;height:18px}.cap svg{margin-right:auto;width:62px;height:12px;stroke:currentColor;fill:none;stroke-width:1.2}
+.win .said{font-size:25px;min-height:84px}.win .talk{height:64px}.win .try{padding-top:10px}.win .set{margin-top:16px;padding-bottom:10px}.win .set>*{min-height:52px}
+.note{position:relative;height:430px;display:flex;flex-direction:column}.note .tx{flex:1;margin:0 16px 84px;border:1px solid var(--rule);border-radius:10px;padding:14px 16px;font-size:17px;line-height:1.8;overflow-y:auto;overflow-wrap:anywhere}
+@media(max-width:380px){.tabs button{padding:0 8px;font-size:14px}h1{font-size:29px}.said{font-size:24px}}
+@media(prefers-reduced-motion:reduce){*,*:after{transition-duration:.01s!important;animation:none!important}}
+</style></head><body>
+<div class="demo"><nav class="tabs" id="tabs" aria-label="صفحه‌های طرح"></nav><div class="hint"><p id="hint"></p><button id="again" hidden>از اول</button><button id="theme"></button></div></div>
+<div class="stage" id="stage">
+ <div class="phone" id="phone">
+  <section class="scr" id="setup"><div class="top"><img src="@ICON@" alt="">می‌نویسم</div><h1>حرف بزن،<br>همان‌جا نوشته می‌شود.</h1>
+   <div class="path" id="path"><svg aria-hidden="true"><defs><linearGradient id="pg" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="0" y2="400"><stop offset=".22" stop-color="#1FA35B"/><stop offset=".42" stop-color="var(--fg)"/><stop offset=".72" stop-color="var(--fg)"/><stop offset=".95" stop-color="#E0393E"/></linearGradient></defs><path id="p0" stroke="var(--base)"/><path id="p1" stroke="url(#pg)"/></svg>
+    <div class="st"><h2>میکروفون</h2><small hidden>اجازه دادی</small><div class="fold"><div><p>فقط وقتی گوش می‌دهم که خودت دکمه را زده باشی.</p><button class="go" data-do="mic">اجازه می‌دهم</button></div></div></div>
+    <div class="st"><h2>دکمهٔ شناور</h2><small hidden id="how"></small><div class="fold"><div><p>کنار کیبورد خودت، در هر برنامه‌ای که می‌نویسی.</p><button class="go" data-do="why">روشنش کن</button><button class="alt" data-do="kbd">به‌جایش کیبورد صوتی می‌خواهم</button><button class="alt" data-do="denied" id="denied" hidden>گوشی اجازه نداد؟</button></div></div></div>
+    <div class="st" style="padding-bottom:0"><h2>یک جمله امتحان کن</h2><div class="fold"><div><p class="said" data-said="setup" style="min-height:72px;margin-top:4px"></p><button class="talk" data-talk="setup" style="height:64px;margin:4px 0"></button><button class="go" data-do="done" id="done" hidden>تمام، برویم</button><button class="alt" data-do="more" id="more" hidden>یک بار دیگر</button></div></div></div>
+   </div><div class="priv"><svg class="i" width="20" height="20" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.8a4 4 0 0 1 8 0v2.7"/></svg>اینترنت ندارد. صدایت از گوشی بیرون نمی‌رود.</div></section>
+  <section class="scr" id="home"><div class="top"><img src="@ICON@" alt="">می‌نویسم</div><div class="try"><p class="said" data-said="home"></p><button class="talk" data-talk="home"></button></div><div class="set" data-set="phone"></div></section>
+  <section class="scr" id="words" style="background:var(--bg)"><div class="top"><button data-do="back" aria-label="برگشت"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>کلمه‌های من</div><div class="words"><p>اگر کلمه‌ای درست نوشته نشد، اینجا بگو باید چه باشد.</p><form id="wf"><label>به فارسی چه می‌نویسد<input id="w1" required placeholder="فیگما" autocomplete="off"></label><label>باید بنویسد<input id="w2" required placeholder="figma" autocomplete="off"></label><button class="go">اضافه کن</button></form><ul id="wl"></ul></div></section>
+  <section class="scr chat" id="chat"><header><i>س</i><div><b>سارا</b><small>آنلاین</small></div></header><div class="msgs" id="msgs"></div><div class="field"><div data-said="chat" aria-live="polite"></div><button id="send" aria-label="فرستادن"><svg class="i" width="24" height="24" viewBox="0 0 24 24"><path d="M20.5 12L4 4.5l3 7.5-3 7.500z" transform="matrix(-1 0 0 1 24 0)"/></svg></button></div><div class="sys" id="sys"></div>
+   <div class="kb" id="kb"><button class="talk" data-talk="chat" data-stack="1"></button><div class="ks" id="ks"></div></div></section>
+  <div class="undo" id="undo" role="status" hidden><span></span><button data-do="undo">برگردان</button></div>
+  <div class="scrim" id="scrim" inert><div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh"></div></div>
+ </div>
+ <div class="pc" id="pc" hidden><div>
+  <div class="win"><div class="cap"><img src="@TINY@" alt="">می‌نویسم<svg aria-hidden="true"><path d="M2 6h10M48 1l10 10M58 1L48 11"/></svg></div><div class="try"><p class="said" data-said="pc"></p><button class="talk" data-talk="pc"></button></div><div class="set" data-set="pc"></div></div>
+  <div class="win note" id="note"><div class="cap">یادداشت<svg aria-hidden="true"><path d="M2 6h10M48 1l10 10M58 1L48 11"/></svg></div><div class="tx" data-said="note"></div></div>
+ </div></div>
+</div>
+<script>
+{
+const $=(q,r=document)=>r.querySelector(q),$$=(q,r=document)=>[...r.querySelectorAll(q)],R=document.documentElement
+const calm=matchMedia('(prefers-reduced-motion: reduce)'),fa=n=>String(n).replace(/\d/g,d=>'۰۱۲۳۴۵۶۷۸۹'[d]),esc=s=>s.replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
+const icon=(d,s=24)=>`<svg class="i" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
+const LEFT=icon('<path d="M14.5 5.5L8 12l6.5 6.5"/>',20)
+const S={tab:'setup',step:0,tried:false,done:false,lang:'fa',english:true,button:true,keyboard:false,model:false,always:false,boot:true,side:'right',y:null,
+ text:{setup:'',home:'',chat:'',pc:'',note:''},sent:[],words:[['فیگما','figma'],['گیت‌هاب','GitHub'],['اسلک','Slack'],['دمو','demo']]}
+
+// ------------------------------------------------ the pretend voice
+const SAY={setup:['سلام، این اولین جملهٔ من است.'],home:['فردا ساعت ده جلسه داریم، deadline هم آخر هفته است.','یادم باشد شب نان بخرم.'],chat:['سلام سارا، جلسه فردا ساعت ده است.','فایل نهایی را هم امشب می‌فرستم.','اگر feedback داشتی همین‌جا بنویس.'],note:['باید برنامه را update کنیم تا مشکل ورود حل شود.','بعد هم به همه خبر بدهیم.']}
+SAY.pc=SAY.home
+const EN=['The meeting is at ten tomorrow.','I will send the final file tonight.'],PLAIN={deadline:'ددلاین',feedback:'فیدبک',update:'آپدیت'}
+const D={phase:'idle',where:'',from:null,start:-9,stop:-9,base:'',words:[],n:0,turn:{}}
+let timers=[]
+const later=(f,ms)=>timers.push(setTimeout(f,ms)),now=()=>performance.now()/1000
+/** How loud it was at time t, 0..1. */
+const loud=t=>{const a=t-D.start;if(a<0||t>D.stop)return 0;if(t>D.quiet)return .05;return (.3+.7*Math.abs(Math.sin(a*6.1)*Math.sin(a*2.300+.6)))*(Math.sin(a*1.7+.4)>-.8?1:.15)}
+function start(where,from){if(D.phase!='idle')return
+ const list=S.lang=='en'?EN:SAY[where],k=D.turn[where]|0;D.turn[where]=k+1
+ let s=list[k%list.length];if(!S.english)for(const w in PLAIN)s=s.replace(w,PLAIN[w])
+ Object.assign(D,{phase:'rec',where,from,start:now(),stop:1e9,quiet:1e9,words:s.split(' '),n:0,base:S.text[where]&&where!='home'&&where!='pc'&&where!='setup'?S.text[where].trimEnd()+' ':''})
+ let at=650;D.words.forEach((w,i)=>{later(()=>{D.n=i+1;S.text[where]=D.base+D.words.slice(0,D.n).join(' ');texts()},at);at+=170+w.length*42})
+ later(()=>D.quiet=now(),at-150);all()}
+function stop(quick){if(D.phase!='rec')return
+ timers.forEach(clearTimeout);timers=[];D.stop=now();D.phase='busy';const w=D.where,f=D.from,n=D.n
+ const end=()=>{D.phase='idle';if(n){if(w=='setup')S.done=true}else if(!quick){if(f instanceof Fab)f.say('چیزی نشنیدم. دوباره بزن.');else flash(w)}all()}
+ quick?end():setTimeout(end,n?620:300);all()}
+let sorry='';const flash=w=>{sorry=w;setTimeout(()=>{sorry='';texts()},3000)}
+const toggle=(w,f)=>D.phase=='rec'?stop():start(w,f)
+
+// ------------------------------------------------ the one line: logo mark at m=0, voice at m=1
+const LOOP='M356 4C326.2 4 302-20.2 302-50C302-79.800 326.200-104 356-104C385.800-104 410-79.800 410-50C410-20.200 385.800 4 356 4C324.700 4 293.300 4 262 4C224.300 4 188 23.800 188 58C188 78 202.500 94.800 222 100C244 105.900 258 127 258 150C258 195 212.600 224 164 224C106.800 224 63.100 174.800 58 116'
+const lp=document.createElementNS('http://www.w3.org/2000/svg','path');lp.setAttribute('d',LOOP)
+const N=120,LEN=lp.getTotalLength(),MARK=Array.from({length:N},(_,i)=>{const p=lp.getPointAtLength(LEN*i/(N-1));return[(p.x-235)/510,(p.y-110)/510]})
+const mix=(a,b,t)=>a+(b-a)*t,cl=t=>Math.max(0,Math.min(1,t)),G=[31,163,91],W=[255,255,255],E=[224,57,62]
+const TINT=Array.from({length:N},(_,i)=>{const u=i/(N-1),a=u<.5?cl((u-.12)/.2):1-cl((u-.66)/.22),c=u<.5?G:E;return`rgb(${c.map((v,k)=>Math.round(mix(v,W[k],a)))})`})
+function fit(cv){const r=Math.min(3,devicePixelRatio||1),w=cv.clientWidth,h=cv.clientHeight;if(cv.width!=Math.round(w*r)||cv.height!=Math.round(h*r)){cv.width=Math.round(w*r);cv.height=Math.round(h*r)}const c=cv.getContext('2d');c.setTransform(r,0,0,r,0,0);c.clearRect(0,0,w,h);return c}
+/** x1 is where the line starts (right, green), x0 where it ends (left, red). The voice runs along it in the direction of writing. */
+function line(c,{m,x0,x1,cy,h,waves,sw,mark,rest=0,live,alpha=1}){
+ const t=now(),pt=[],busy=live&&D.phase=='busy',ph=calm.matches?0:t*7.500
+ for(let i=0;i<N;i++){const u=i/(N-1),env=Math.pow(Math.sin(Math.PI*u),.8)
+  let a=rest;if(live){a=loud(t-u*.45);if(busy){const b=u-((t-D.stop)*1.9%1.300-.15);a+=.3*Math.exp(-b*b*90)}}
+  const wx=mix(x1,x0,u),wy=cy-env*a*h*Math.sin(u*waves*2*Math.PI-(live?ph:1.200))
+  pt.push(mark?[mix(mark.x+MARK[i][0]*mark.s,wx,m),mix(mark.y+MARK[i][1]*mark.s,wy,m)]:[wx,wy])}
+ c.lineWidth=sw;c.lineCap='round';c.globalAlpha=alpha
+ for(let i=1;i<N;i++){c.strokeStyle=TINT[i];c.beginPath();c.moveTo(...pt[i-1]);c.lineTo(...pt[i]);c.stroke()}
+ if(mark&&m<.5){c.globalAlpha=alpha*cl(1-m*2.500);c.fillStyle='#E0393E';for(const x of[208,134]){c.beginPath();c.arc(mark.x+(x-235)/510*mark.s,mark.y+202/510*mark.s,1.750,0,7);c.fill()}}
+ c.globalAlpha=1}
+const square=(c,x,y,s,a)=>{if(a<=0)return;c.globalAlpha=cl(a);c.fillStyle='#fff';const k=s*(.6+.4*cl(a));c.beginPath();c.roundRect(x-k/2,y-k/2,k,k,k*.24);c.fill();c.globalAlpha=1}
+const spring=(o,k,to,dt,f=300,d=30)=>{const v=k+'v';if(calm.matches){o[k]=to;o[v]=0;return}for(let i=0;i<4;i++){o[v]=(o[v]||0)+(f*(to-o[k])-d*(o[v]||0))*dt/4;o[k]+=o[v]*dt/4}if(Math.abs(to-o[k])<.002&&Math.abs(o[v])<.02){o[k]=to;o[v]=0}}
+const still=(o,k,to)=>o[k]==to&&!o[k+'v']
+
+// ------------------------------------------------ the wide button inside the app and on the voice keyboard
+class Talk{
+ constructor(b){this.b=b;this.w=b.dataset.talk;this.stack=!!b.dataset.stack;this.m=0;b.innerHTML='<canvas></canvas><span></span>';this.c=$('canvas',b);this.l=$('span',b);b.onclick=()=>toggle(this.w,this)}
+ get live(){return D.from==this&&D.phase!='idle'}
+ sync(){const on=this.live,rec=on&&D.phase=='rec';this.b.classList.toggle('on',on);this.b.setAttribute('aria-label',rec?'تمام':'بزن و حرف بزن')
+  this.l.textContent=this.stack?(rec?'گوش می‌دهم. برای پایان بزن.':on?'کمی صبر کن':sorry==this.w?'چیزی نشنیدم. دوباره بزن.':'بزن و حرف بزن'):'بزن و حرف بزن'}
+ frame(dt){const w=this.b.clientWidth;if(!w)return false;const h=this.b.clientHeight,to=this.live?1:0;spring(this,'m',to,dt,220,28);const c=fit(this.c),m=this.m
+  if(this.stack)line(c,{m:1,x0:mix(w*.3,26,m),x1:mix(w*.7,w-26,m),cy:h/2-15,h:36,waves:mix(4,8,m),sw:4,live:this.live,rest:.42*(1-m)})
+  else{const lw=this.l.offsetWidth,g=78,all=lw+g+16,x1=(w+all)/2;this.l.style.left=(w-all)/2+'px';this.l.style.top=(h-this.l.offsetHeight)/2+'px'
+   line(c,{m:1,x0:mix(x1-g,26,m),x1:mix(x1,w-62,m),cy:h/2,h:h*.34,waves:mix(3.500,7,m),sw:3.500,live:this.live,rest:.55*(1-m)});square(c,w-36,h/2,18,m*2-1)}
+  return this.live||!still(this,'m',to)}
+}
+
+// ------------------------------------------------ the floating button
+class Fab{
+ constructor(box,where,snap){Object.assign(this,{box,where,snap,m:0,w:44,x:null,y:null,q:0,msg:''})
+  const b=this.b=document.createElement('button');b.className='fab';b.innerHTML='<div><canvas></canvas><span role="status"></span></div>';box.append(b);this.c=$('canvas',b);this.l=$('span',b)
+  let g=null
+  b.onpointerdown=e=>{if(e.button)return;b.setPointerCapture(e.pointerId);const r=box.getBoundingClientRect();g={px:e.clientX,py:e.clientY,dx:e.clientX-r.left-this.x,dy:e.clientY-r.top-this.y,moved:false,r,tr:[]};this.held=false
+   if(snap)g.t=setTimeout(()=>{if(g&&!g.moved){this.held=true;stop(true);go('home')}},550)}
+  b.onpointermove=e=>{if(!g)return;if(!g.moved&&Math.hypot(e.clientX-g.px,e.clientY-g.py)>9){g.moved=true;clearTimeout(g.t);this.drag=true;this.xv=this.yv=0}
+   if(g.moved){this.x=e.clientX-g.r.left-g.dx;this.y=e.clientY-g.r.top-g.dy;g.tr.push([e.timeStamp,e.clientX,e.clientY]);if(g.tr.length>6)g.tr.shift();wake()}}
+  const up=e=>{if(!g)return;clearTimeout(g.t);if(g.moved){const a=g.tr[0],z=g.tr.at(-1),dt=Math.max(.016,(z[0]-a[0])/1e3),still=e.timeStamp-z[0]>80;this.xv=still?0:(z[1]-a[1])/dt;this.yv=still?0:(z[2]-a[2])/dt
+     const W=box.clientWidth,H=box.clientHeight,ex=this.x+this.w/2+this.xv*.12;this.ty=Math.max(12,Math.min(H-60,this.y+this.yv*.12))
+     if(snap){S.side=ex<W/2?'left':'right';S.y=this.ty}else this.tc=Math.max(this.w/2+8,Math.min(W-this.w/2-8,ex))
+     this.drag=false;this.held=true;wake()}g=null}
+  b.onpointerup=up;b.onpointercancel=up
+  b.onclick=()=>{if(this.held){this.held=false;return}if(this.msg){this.msg='';all();return}navigator.vibrate?.(12);toggle(where,this)}}
+ get live(){return D.from==this&&D.phase!='idle'}
+ say(t){this.msg=t;clearTimeout(this.mt);this.mt=setTimeout(()=>{this.msg='';all()},3200)}
+ sync(){this.b.classList.toggle('say',!!this.msg);this.l.textContent=this.msg;this.b.setAttribute('aria-label',this.msg||(this.live?D.phase=='rec'?'تمام، بنویس':'کمی صبر کن':'نوشتن با صدا'))
+  this.b.hidden=this.snap&&(!S.button||S.tab!='chat')}
+ frame(dt){const W=this.box.clientWidth,H=this.box.clientHeight;if(!W||this.b.hidden)return false
+  const on=this.live,to=on?1:0,tw=this.msg?196:on?136:44,q=this.msg?1:0;spring(this,'m',to,dt,260,27);spring(this,'w',tw,dt,320,31);spring(this,'q',q,dt,300,34)
+  const left=this.snap&&S.side=='left'
+  if(this.snap&&this.ty==null)this.ty=S.y??H-$('#sys').offsetHeight-56-92
+  if(!this.snap&&this.tc==null){this.tc=W/2;this.ty=H-64}
+  const tx=this.snap?(left?8:W-8-this.w):this.tc-this.w/2,ty=Math.min(this.ty,H-56);let sx=true
+  if(this.x==null){this.x=tx;this.y=ty}
+  else if(!this.drag){
+   // follow the edge exactly once it is there, so that widening never leaves a gap
+   if(this.stuck&&!this.xv)this.x=tx;else{spring(this,'x',tx,dt,300,30);this.stuck=Math.abs(tx-this.x)<.4&&Math.abs(this.xv)<8;if(this.stuck){this.x=tx;this.xv=0}else sx=false}
+   spring(this,'y',ty,dt,300,30)}else this.stuck=false
+  this.b.style.width=this.w+'px';this.b.style.transform=`translate(${this.x}px,${this.y}px)`
+  this.c.style.left=left?'0':'auto';this.c.style.right=left?'auto':'0'
+  const c=fit(this.c),m=this.m,o=x=>left?x:240-x,a=1-this.q,e=this.w-17
+  line(c,{m:cl(m),x0:Math.min(o(44),o(e)),x1:Math.max(o(44),o(e)),cy:22,h:14,waves:4,sw:mix(2.900,3,m),mark:{x:o(22),y:22,s:30},live:on,alpha:a})
+  square(c,o(23),22,12,(m*2-1)*a)
+  return on||this.drag||!sx||!still(this,'m',to)||!still(this,'w',tw)||!still(this,'q',q)||!still(this,'y',ty)}
+}
+
+// ------------------------------------------------ the setup path is the same line
+const P={p:0};let geo=''
+function path(dt){const box=$('#path');if(!box.clientHeight)return false
+ const top=box.getBoundingClientRect().top,ys=$$('.st h2',box).map(h=>h.getBoundingClientRect().top-top+14),x=54,r=12.500
+ let d=`M${x} ${ys[0]}`;const at=[];let L=0;const loop=2*Math.PI*r
+ ys.forEach((y,i)=>{if(i){d+=`L${x} ${y}`;L+=y-ys[i-1]}d+=`A${r} ${r} 0 0 1 ${x-2*r} ${y}A${r} ${r} 0 0 1 ${x} ${y}`;L+=loop;at.push(L)})
+ const to=S.done?L:at[Math.min(S.step,2)];spring(P,'p',to,dt,70,17)
+ if(geo!=d){geo=d;$('#p0').setAttribute('d',d);$('#p1').setAttribute('d',d);const g=$('#pg');g.setAttribute('y1',ys[0]-r);g.setAttribute('y2',ys[2]+r)}
+ $('#p1').setAttribute('stroke-dasharray',`${Math.max(.01,P.p)} 9999`)
+ return!still(P,'p',to)}
+new ResizeObserver(()=>wake()).observe($('#path'))
+
+// ------------------------------------------------ one clock, asleep when nothing moves
+let raf=0,last=0
+const talks=$$('[data-talk]').map(b=>new Talk(b)),fab=new Fab($('#chat'),'chat',true),pcFab=new Fab($('#note'),'note',false)
+const tick=ms=>{const dt=Math.min(.032,(ms-last)/1000||.016);last=ms;raf=0;let go=false;for(const v of[...talks,fab,pcFab])go=v.frame(dt)||go;go=path(dt)||go;if(go)wake()}
+const wake=()=>{raf||=requestAnimationFrame(tick)}
+addEventListener('resize',wake);document.fonts?.ready.then(wake)
+
+// ------------------------------------------------ words on the screen
+const PH={setup:'دکمه را بزن و بگو: «سلام»',home:'یک جمله بگو تا همین‌جا نوشته شود.',pc:'یک جمله بگو تا همین‌جا نوشته شود.',chat:'<em>پیام</em>',note:''}
+function texts(){for(const el of $$('[data-said]')){const w=el.dataset.said,t=S.text[w],rec=D.where==w&&D.phase!='idle',field=w=='chat'||w=='note'
+  el.classList.toggle('ph',!t&&!field);el.dir=t&&/^[^\u0600-\u06ff]*$/.test(t)?'ltr':'rtl'
+  let h=esc(t);if(rec&&D.phase=='rec'&&D.n&&D.n<D.words.length){const k=t.lastIndexOf(' ')+1;h=esc(t.slice(0,k))+`<span class="new">${esc(t.slice(k))}</span>`}
+  el.innerHTML=(t?h:rec?'':sorry==w&&!field?'چیزی نشنیدم. دوباره بزن.':PH[w])+(field||rec?'<i class="car"></i>':'')
+  if(!t&&field&&!rec)el.innerHTML='<i class="car"></i>'+PH[w];el.scrollTop=1e5}
+ $('#send').classList.toggle('full',!!S.text.chat)
+ for(const t of talks)t.sync()}
+const put=t=>{if(D.phase!='idle')return;S.text.chat+=t;texts()},rub=()=>{if(D.phase=='idle'){S.text.chat=[...S.text.chat].slice(0,-1).join('');texts()}}
+
+// ------------------------------------------------ settings
+const row={go:(id,t,v='')=>`<button data-do="${id}"><b>${t}</b><small>${v}</small>${LEFT}</button>`,sw:(k,t)=>`<button role="switch" aria-checked="${S[k]}" data-sw="${k}"><b>${t}</b><i class="sw"></i></button>`}
+function settings(){for(const el of $$('[data-set]')){const pc=el.dataset.set=='pc',f=document.activeElement,key=el.contains(f)?f.dataset.do||f.dataset.sw:''
+  const items=[row.go('lang','زبان',S.lang=='fa'?'فارسی':'انگلیسی'),S.lang=='fa'?row.sw('english','انگلیسی با حروف انگلیسی')+(pc?'':row.go('words','کلمه‌های من',fa(S.words.length))):'']
+  items.push(pc?`<div><b>میان‌بر</b><kbd>Ctrl + Shift + Space</kbd></div>`+row.sw('always','دکمه همیشه دیده شود')+row.sw('boot','با روشن شدن ویندوز اجرا شود'):row.sw('button','دکمهٔ شناور')+row.go('kset','کیبورد صوتی',S.keyboard?'روشن':'خاموش')+(S.lang=='fa'?row.sw('model','مدل مخصوص فارسی'):'')+row.go('about','درباره و مجوزها'))
+  if(!el.innerHTML)el.innerHTML=items.join('')
+  else{// keep switches that did not change place, so that they can slide
+   const n=document.createElement('div');n.innerHTML=items.join('');const same=n.children.length==el.children.length&&[...n.children].every((c,i)=>(c.dataset.do||c.dataset.sw)==(el.children[i].dataset.do||el.children[i].dataset.sw))
+   if(same)[...n.children].forEach((c,i)=>{const o=el.children[i];if(c.dataset.sw)o.setAttribute('aria-checked',c.getAttribute('aria-checked'));else if(o.innerHTML!=c.innerHTML)o.innerHTML=c.innerHTML})
+   else{el.innerHTML=n.innerHTML;if(key)$(`[data-do="${key}"],[data-sw="${key}"]`,el)?.focus()}}}
+ $('#wl').innerHTML=S.words.map(([a,b],i)=>`<li><b dir="auto">${esc(b)}</b><span>${esc(a)}</span><button data-del="${i}" aria-label="حذف ${esc(b)}">${icon('<path d="M6 6l12 12M18 6L6 18"/>',20)}</button></li>`).join('')}
+
+function setup(){$$('.st').forEach((s,i)=>{const now=i==S.step;s.classList.toggle('now',now);s.classList.toggle('off',i>S.step);$('small',s)&&($('small',s).hidden=i>=S.step)})
+ $('#how').textContent=S.keyboard&&!S.button?'کیبورد صوتی روشن شد':'روشن شد';$('#denied').hidden=!S.tried;const d=S.done&&D.phase=='idle';$('#done').hidden=$('#more').hidden=!d;$('[data-talk=setup]').hidden=d}
+
+// ------------------------------------------------ sheets
+let back=null,hold=''
+const SHEET={
+ why:()=>`<h2 id="sh">دکمه چطور کار می‌کند؟</h2><p>از «دسترس‌پذیری» اندروید کمک می‌گیرد تا بفهمد کی در حال نوشتن هستی و متن را همان‌جا بگذارد.</p><p>برای درست کردن فاصله‌ها، متن همان کادر را هم می‌خواند. چیزی ذخیره یا فرستاده نمی‌شود و در جای رمز پیدا نمی‌شود.</p><button class="go" data-do="agree">موافقم، ادامه</button><button class="quiet" data-do="notnow">الان نه</button>`,
+ denied:()=>`<h2 id="sh">گوشی اجازه نداد؟</h2><p>ایرادی پیش نیامده. اندروید برای برنامه‌های بیرون از فروشگاه، یک بار اجازهٔ اضافه می‌خواهد.</p><ol><li>صفحهٔ برنامه را باز کن.</li><li>سه‌نقطهٔ بالا را بزن و «Allow restricted settings» را انتخاب کن.</li><li>برگرد و دوباره دکمه را روشن کن.</li></ol><button class="go" data-do="agree">باز کردن صفحهٔ برنامه</button><button class="quiet" data-do="close">بستن</button>`,
+ lang:()=>`<h2 id="sh">به چه زبانی حرف می‌زنی؟</h2>${[['fa','فارسی'],['en','انگلیسی']].map(([k,t])=>`<button class="pick" role="radio" aria-checked="${S.lang==k}" data-lang="${k}"><b>${t}</b><i></i></button>`).join('')}`,
+ kset:()=>`<h2 id="sh">کیبورد صوتی</h2><p>یک کیبورد کوچک که فقط برای حرف زدن است. به اجازهٔ دسترس‌پذیری نیاز ندارد، ولی باید کیبوردت را عوض کنی.</p><button class="go" data-do="kflip">${S.keyboard?'خاموشش کن':'روشنش کن'}</button><button class="quiet" data-do="close">بستن</button>`,
+ about:()=>`<h2 id="sh">می‌نویسم</h2><p>این برنامه اجازهٔ اینترنت ندارد. صدایت از گوشی بیرون نمی‌رود و ذخیره نمی‌شود.</p><button class="quiet" data-do="close">بستن</button>`}
+function open(k){stop(true);back=document.activeElement;$('#sheet').innerHTML=SHEET[k]();const s=$('#scrim');(S.tab=='windows'?document.body:$('#phone')).append(s);s.style.position=S.tab=='windows'?'fixed':'';s.inert=false;requestAnimationFrame(()=>{s.classList.add('open');$('button',s)?.focus({preventScroll:true})})}
+function shut(){const s=$('#scrim');if(!s.classList.contains('open'))return;s.classList.remove('open');s.inert=true;back?.isConnected&&back.focus({preventScroll:true})}
+$('#scrim').onclick=e=>{if(e.target.id=='scrim')shut()}
+document.addEventListener('keydown',e=>{if(e.key=='Escape')shut();if(e.ctrlKey&&e.shiftKey&&e.code=='Space'&&S.tab=='windows'){e.preventDefault();toggle('note',pcFab)}})
+
+const DO={mic(){S.step=1},why(){open('why')},denied(){open('denied')},notnow(){S.tried=true;shut()},agree(){shut();S.button=true;setTimeout(()=>{S.step=2;all()},260)},kbd(){S.keyboard=true;S.button=false;S.step=2},done(){go('home')},more(){start('setup',talks.find(t=>t.w=='setup'))},
+ lang(){open('lang')},kset(){open('kset')},kflip(){S.keyboard=!S.keyboard;shut()},about(){open('about')},close:shut,words(){go('words')},back(){go('home')},undo(){if(gone)S.words.splice(gone[0],0,gone[1]);gone=null;$('#undo').hidden=true}}
+let gone=null,ut
+document.addEventListener('click',e=>{const b=e.target.closest('[data-do],[data-sw],[data-lang],[data-del]');if(!b)return;const d=b.dataset
+ if(d.do)DO[d.do]();if(d.sw)S[d.sw]=!S[d.sw];if(d.lang){S.lang=d.lang;setTimeout(shut,160);$$('.pick').forEach(p=>p.setAttribute('aria-checked',p==b))}
+ if(d.del){gone=[+d.del,S.words.splice(+d.del,1)[0]];$('#undo span').textContent='حذف شد';$('#undo').hidden=false;clearTimeout(ut);ut=setTimeout(()=>$('#undo').hidden=true,5000)}
+ all()})
+$('#wf').onsubmit=e=>{e.preventDefault();S.words.unshift([$('#w1').value.trim(),$('#w2').value.trim()]);e.target.reset();$('#w1').focus();all()}
+
+// ------------------------------------------------ chat and keys
+const chat=()=>$('#msgs').innerHTML=['سلام، جلسهٔ فردا ساعت چنده؟','من هنوز فایل نهایی رو ندیدم'].map(t=>`<p>${t}</p>`).join('')+S.sent.map(t=>`<p class="me" dir="auto">${esc(t)}</p>`).join('')
+$('#send').onclick=()=>{if(D.phase!='idle'||!S.text.chat.trim())return;S.sent.push(S.text.chat.trim());S.text.chat='';chat();$('#msgs').scrollTop=1e5;texts()}
+const BACK=icon('<path d="M21 5.5H9.200L3 12l6.200 6.500H21zM12.200 9.400l5.200 5.200M17.400 9.400l-5.200 5.200"/>',23),ENTER=icon('<path d="M20 5v6.500a3 3 0 0 1-3 3H4.500M9 10l-4.500 4.500L9 19"/>',23)
+$('#sys').innerHTML=['ضصثقفغعهخحجچ','شسیبلاتنمکگ','ظطزرذدپو'].map((r,i)=>`<div>${[...r].map(c=>`<button data-k="${c}">${c}</button>`).join('')}${i==2?`<button class="w" data-k="back" aria-label="پاک کردن" style="display:grid;place-items:center">${BACK}</button>`:''}</div>`).join('')+'<div><button class="w" data-k="،">،</button><button class="sp" data-k=" " style="font-size:14px">فاصله</button><button class="w" data-k=".">.</button></div>'
+$('#ks').innerHTML=`<button data-k="leave" aria-label="برگشت به کیبورد خودت">${icon('<rect x="2.500" y="5.500" width="19" height="13" rx="2.500"/><path d="M6.500 9.800h.01M10.200 9.800h.01M13.800 9.800h.01M17.500 9.800h.01M8 14.500h8"/>')}</button><button data-k="،">،</button><button class="sp" data-k=" ">فاصله</button><button data-k=".">.</button><button data-k="؟">؟</button><button data-k="back" aria-label="پاک کردن">${BACK}</button><button data-k="enter" aria-label="فرستادن">${ENTER}</button>`
+for(const b of $$('[data-k]')){const k=b.dataset.k;if(k=='back'){let t;const end=()=>{clearTimeout(t);clearInterval(t)};b.onpointerdown=()=>{t=setTimeout(()=>t=setInterval(rub,60),420)};b.onpointerup=b.onpointerleave=b.onpointercancel=end}
+ b.onclick=()=>k=='back'?rub():k=='leave'?go('chat'):k=='enter'?$('#send').click():put(k)}
+
+// ------------------------------------------------ the strip above
+const TABS={setup:['راه‌اندازی','سه قدم، فقط بار اول.'],home:['صفحهٔ اصلی','دکمهٔ سیاه و همهٔ تنظیم‌ها را امتحان کن.'],chat:['دکمه','بزن و حرف بزن. بکش تا جابه‌جا شود، نگه دار تا اپ باز شود.'],keyboard:['کیبورد','کادر بزرگ را بزن. بقیهٔ کلیدها هم کار می‌کنند.'],windows:['ویندوز','دکمه پایین یادداشت است؛ با موس جابه‌جا می‌شود.']}
+$('#tabs').innerHTML=Object.entries(TABS).map(([k,[t]])=>`<button data-tab="${k}">${t}</button>`).join('')
+function go(t){stop(true);shut();$('#undo').hidden=true;S.tab=t;view();try{history.replaceState(null,'','#'+t)}catch{}all()}
+function view(){const t=S.tab,kb=t=='keyboard',win=t=='windows';$('#phone').hidden=win;$('#pc').hidden=!win
+ for(const id of['setup','home','words','chat']){const el=$('#'+id),on=id==t||kb&&id=='chat';if(on&&el.hidden!==false||el.hidden==on){el.hidden=!on;if(on){el.classList.remove('fade');void el.offsetWidth;el.classList.add('fade')}}}
+ $('#sys').hidden=kb;$('#kb').hidden=!kb;fab.x=null;if(S.y==null)fab.ty=null;pcFab.x=pcFab.tc=null
+ $$('#tabs button').forEach(b=>{const on=b.dataset.tab==(t=='words'?'home':t);b.setAttribute('aria-current',on);if(on)b.scrollIntoView({inline:'nearest',block:'nearest'})});$('#again').hidden=t!='setup'}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(b)go(b.dataset.tab)}
+$('#again').onclick=()=>{stop(true);Object.assign(S,{step:0,done:false,tried:false,button:true});S.text.setup='';D.turn.setup=0;$('#setup').scrollTop=0;all()}
+const theme=d=>{R.classList.toggle('dark',d);$('#theme').textContent=d?'روشن':'تیره';$('#theme').setAttribute('aria-label',d?'نمایش روشن':'نمایش تیره')}
+$('#theme').onclick=()=>theme(!R.classList.contains('dark'))
+function all(){setup();settings();texts();fab.sync();pcFab.sync()
+ $('#hint').textContent=(S.tab=='chat'&&!S.button?'دکمه خاموش است. از صفحهٔ اصلی روشنش کن.':TABS[S.tab=='words'?'home':S.tab][1])+' صدا نمایشی است.';wake()}
+
+// ------------------------------------------------ begin
+const pref=R.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')
+new MutationObserver(()=>{const t=R.dataset.theme;if(t)theme(t=='dark')}).observe(R,{attributeFilter:['data-theme']})
+function begin(d){const s=d?.s;if(s){Object.assign(S,s);theme(!!d.dark)}else theme(pref=='dark')
+ const h=location.hash.slice(1);if(TABS[h])S.tab=h;chat();view();all()}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({s:S,dark:R.classList.contains('dark')}))
+hot?.ready?hot.ready(begin):begin(hot?.data)
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(TABS[h]&&h!=S.tab)go(h)})
+}
+</script></body></html>

@@ -1,0 +1,277 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Shapes;
+using static Minevisam.UI.Lang;
+using Minevisam.Core;
+
+namespace Minevisam.UI;
+
+/// <summary>What is set once: a short list, and behind it a page for each subject. And what was said before.</summary>
+public partial class SettingsWindow
+{
+    internal enum Page { All, Speech, Button, Writing, Apps, History, Text, Sound }
+
+    private Page _page;
+    private int _most = 30;
+
+    internal void ShowMore(bool on)
+    {
+        if (on) Open(Page.All); else { Turn(MorePage, Home); More.Focus(); }
+    }
+
+    private void GoBack()
+    {
+        switch (_page)
+        {
+            case Page.All: ShowMore(false); break;
+            case Page.History: Turn(MorePage, Home); Before.Focus(); break;
+            case Page.Sound: Turn(MorePage, Home); FromSound.Focus(); break;
+            case Page.Text: Open(_one != null ? Page.Sound : Page.History); break;
+            case Page.Apps: Open(Page.Button); break;
+            default: Open(Page.All); break;
+        }
+    }
+
+    internal void Open(Page p)
+    {
+        _page = p;
+        _most = 30;
+        Fill();
+        Turn(Home, MorePage);
+        MorePage.ScrollToTop();
+        MoreBack.Focus();
+    }
+
+    private void Fill()
+    {
+        Rows.Children.Clear();
+        MoreTitle.Text = _page switch
+        {
+            Page.Speech => T("گفتار", "Speech"),
+            Page.Button => T("دکمهٔ شناور", "Floating button"),
+            Page.Writing => T("نوشتن", "Writing"),
+            Page.Apps => T("توی این برنامه‌ها نباشه", "Hide in these apps"),
+            Page.Sound => T("صدا و فایل به متن", "Sound and files to text"),
+            Page.Text when _one != null => _one.Name,
+            Page.Text => When((_past ??= Core.History.Read().FirstOrDefault() ?? new(DateTime.Now, "")).Time),
+            Page.History => T("سابقهٔ گفته‌ها", "What I said"),
+            _ => T("تنظیمات", "Settings"),
+        };
+        switch (_page)
+        {
+            case Page.Speech: Speech(); break;
+            case Page.Button: Floating(); break;
+            case Page.Writing: Writing(); break;
+            case Page.Apps: Apps(); break;
+            case Page.History: Past(); break;
+            case Page.Text: Whole(); break;
+            case Page.Sound: Sounds(); break;
+            default: All(); break;
+        }
+    }
+
+    // ------------------------------------------------------------------ rows
+
+    private void Go(string name, Action act, string value = "")
+    {
+        var b = new Button { Style = (Style)FindResource("Row"), Content = name, Tag = value };
+        b.Click += (_, _) => act();
+        Rows.Children.Add(b);
+    }
+
+    private void Flag(string name, bool on, Action<bool> set)
+    {
+        var c = new CheckBox { Content = name, IsChecked = on };
+        c.Click += (_, _) => { set(c.IsChecked == true); Save(); };
+        Rows.Children.Add(c);
+    }
+
+    private void Pick<V>(string name, (V Value, string Name)[] all, V now, Action<V> set)
+    {
+        var i = Array.FindIndex(all, a => Equals(a.Value, now));
+        Go(name, () => Ask(name, all.Select(a => a.Name).ToArray(), i, k =>
+        {
+            set(all[k].Value);
+            Dispatcher.BeginInvoke(Fill);
+            return null;
+        }), i < 0 ? "" : all[i].Name);
+    }
+
+    /// <summary>Explains the row above it.</summary>
+    private void Note(string text)
+    {
+        var t = new TextBlock { Text = text, FontSize = 14, LineHeight = 23, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 14) };
+        t.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+        Rows.Children.Add(t);
+    }
+
+    // ------------------------------------------------------------------ pages
+
+    private void All()
+    {
+        Pick(T("زبان برنامه", "App language"), AppLanguages, En ? "en" : "fa", v =>
+        {
+            if (_s.AppLanguage == v) return;
+            _s.AppLanguage = v;
+            Dispatcher.BeginInvoke(_translate);
+        });
+        Pick(T("ظاهر", "Appearance"), [("", T("مثل ویندوز", "As Windows")), ("light", T("روشن", "Light")), ("dark", T("تیره", "Dark"))], _s.Theme, v => _s.Theme = v);
+        Go(T("گفتار", "Speech"), () => Open(Page.Speech));
+        Go(T("دکمهٔ شناور", "Floating button"), () => Open(Page.Button));
+        Go(T("نوشتن", "Writing"), () => Open(Page.Writing));
+        Flag(T("نگه داشتن سابقهٔ گفته‌ها", "Keep a history of what I say"), _s.History, v =>
+        {
+            _s.History = v;
+            if (!v && Core.History.Read().Count > 0) Confirm(T("حرف‌های قبلی هم پاک بشه؟", "Delete what is already kept, too?"), T("همه رو پاک کن", "Delete all"), T("نه، بمونه", "Keep them"), () => Core.History.Write([]));
+        });
+        Note(T("متن حرف‌هات فقط روی کامپیوتر خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this computer only. Your voice is never kept."));
+        Flag(T("با روشن شدن ویندوز باز بشه", "Start with Windows"), Settings.AutoStart, v => Settings.AutoStart = v);
+        Go(T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
+    }
+
+    private void Speech()
+    {
+        Flag(T("علامت‌گذاری خودکار", "Automatic punctuation"), _s.Punctuation, v => _s.Punctuation = v);
+        Note(T("نقطه و ویرگول و علامت سؤال رو خودم می‌ذارم.", "Puts full stops, commas and question marks by itself."));
+        Flag(T("رفتن به خط بعد با صدا", "Say “new line”"), _s.Lines, v => _s.Lines = v);
+        Note(T("بگو «خط جدید» یا «پاراگراف جدید» تا برم خط بعد.", "“New line” or “new paragraph” moves on to the next line. In Persian: «خط\u00A0جدید» and «پاراگراف\u00A0جدید»."));
+        Flag(T("گذاشتن علامت‌ها با صدا", "Say the marks"), _s.Marks, v => _s.Marks = v);
+        Note(T("بگو «ویرگول» (یا «کاما»)، «نقطه»، «علامت سؤال» یا «علامت تعجب» تا خود علامت رو بذارم.", "“Comma”, “full stop”, “question mark” and “exclamation mark” are written as marks."));
+        Pick(T("شکل عددها", "Digits"), [("", T("خودکار", "Automatic")), ("fa", "۱۲۳"), ("latin", "123")], _s.Digits, v => _s.Digits = v);
+        Pick(T("اگه ساکت بودی، خاموش بشه بعد از", "Turn off after silence"), [(10, T("۱۰ ثانیه", "10 seconds")), (30, T("۳۰ ثانیه", "30 seconds")), (60, T("۱ دقیقه", "1 minute")), (300, T("۵ دقیقه", "5 minutes"))], _s.StopAfterSilence, v => _s.StopAfterSilence = v);
+        Flag(T("کم‌مصرف", "Save power"), _s.Saving, v => _s.Saving = v);
+        Note(T("کار کمتری از کامپیوتر می‌کشه، ولی متن یه کم دیرتر از حرفت میاد. برای لپ‌تاپی که روی باتریه خوبه.", "Less work for the computer, but the text follows your voice a little later. Good for a laptop on battery."));
+        Flag(T("مدل مخصوص فارسی", "Persian-only model"), _s.Accurate, v => _s.Accurate = v);
+        Note(T("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش کوچیک ما دقتشون توی فارسی تقریباً یکی بود؛ ولی اگه حرف‌هات خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
+            "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our small test both were about equally accurate in Persian; if your speech is not written well, turn it on and compare. While the speech language is English, the normal model is always used."));
+    }
+
+    private void Floating()
+    {
+        Flag(T("ترجمه با دکمهٔ شناور", "Translate with the floating button"), _s.Translate, v => _s.Translate = v);
+        Note(T("فارسی حرف بزن، انگلیسیش نوشته می‌شه؛ انگلیسی حرف بزنی، فارسیش. هر جمله که تموم شد می‌نویسمش. تا وقتی روشنه، روی دکمه FA→EN یا EN→FA می‌بینی. حرف خودت هم توی سابقه می‌مونه. ترجمه ممکنه اشتباه داشته باشه، قبل از فرستادن یه نگاه بهش بنداز.",
+            "Speak Persian, and it is written in English; speak English, and it is written in Persian, each sentence once it is complete. While this is on, the button shows FA→EN or EN→FA. Your own words stay in the history. Translations can contain mistakes: have a look before you send them."));
+        Pick(T("کی دیده بشه", "When to show it"), [(false, T("موقع نوشتن", "While writing")), (true, T("همیشه", "Always"))], _s.AlwaysShow, v => _s.AlwaysShow = v);
+        Pick(T("اندازه", "Size"), [(0.85, T("کوچیک", "Small")), (1.0, T("معمولی", "Normal")), (1.25, T("بزرگ", "Large"))], _s.Scale, v => _s.Scale = v);
+        Pick(T("پررنگی دکمه", "Opacity"), [(1.0, T("کامل", "Full")), (0.75, T("یه کم شفاف", "Slightly see-through")), (0.5, T("شفاف", "See-through"))], _s.Opacity, v => _s.Opacity = v);
+        Go(T("توی این برنامه‌ها نباشه", "Hide in these apps"), () => Open(Page.Apps), _s.HiddenApps.Count == 0 ? T("هیچ‌کدام", "None") : Digits(_s.HiddenApps.Count.ToString()));
+        Note(T("راه سریع‌تر: توی همون برنامه روی دکمه راست‌کلیک کن و «توی این برنامه نباشه» رو بزن. میان‌بر هنوز کار می‌کنه.", "Quicker: right-click the button while in that app, and choose “Hide in this app”. The shortcut still works there."));
+    }
+
+    private void Writing()
+    {
+        Flag(T("هم‌زمان با حرف زدن بنویسه", "While I speak"), _s.LiveTyping, v => _s.LiveTyping = v);
+        Note(T("کلمه‌ها همون موقع میان و شاید یه کم عوض بشن. اگه خاموش باشه، هر جمله وقتی تموم شد نوشته می‌شه.", "Words appear at once, and may still change a little. When off, each sentence is written once it is complete."));
+        Flag(T("قطع شدن آهنگ موقع حرف زدن", "Pause music"), _s.Hush, v => _s.Hush = v);
+        Note(T("تا وقتی حرف می‌زنی آهنگ یا ویدیو وایمیسته، بعدش خودش ادامه پیدا می‌کنه.", "Music or a video stops while you speak, and goes on afterwards."));
+    }
+
+    private async void Apps()
+    {
+        Note(T("هر برنامه‌ای رو که اینجا روشن کنی، دکمه دیگه توش پیداش نمی‌شه. برنامه‌هایی که الان بازن اینجا هستن.", "The button does not show in the apps you turn on here. The apps that are open now are listed."));
+        var hidden = _s.HiddenApps.ToArray();
+        var all = await Task.Run(() => OpenApps(hidden));
+        if (_page != Page.Apps || Rows.Children.Count != 1) return;
+        foreach (var (id, name) in all) Flag(name, hidden.Contains(id), v => { _s.HiddenApps.Remove(id); if (v) _s.HiddenApps.Add(id); });
+    }
+
+    /// <summary>Tests: made-up names in place of what the user has open.</summary>
+    internal static Func<IEnumerable<(string, string)>>? TestApps;
+
+    private static List<(string Id, string Name)> OpenApps(string[] hidden)
+    {
+        var all = hidden.ToDictionary(h => h, h => h);
+        if (TestApps != null) foreach (var (id, name) in TestApps()) all[id] = name;
+        else foreach (var p in Process.GetProcesses())
+        {
+            using (p)
+            {
+                try
+                {
+                    // the frame of store apps belongs to all of them together
+                    if (p.MainWindowHandle == 0 || p.Id == Environment.ProcessId || p.ProcessName is "explorer" or "ApplicationFrameHost" or "TextInputHost") continue;
+                    var name = p.ProcessName;
+                    all[name] = name;
+                    if (p.MainModule?.FileVersionInfo.FileDescription is { Length: > 0 } d) all[name] = d.Trim();
+                }
+                catch { } // it is gone, or runs as administrator
+            }
+        }
+        return all.Select(a => (a.Key, a.Value)).OrderBy(a => !hidden.Contains(a.Key)).ThenBy(a => a.Value, StringComparer.CurrentCultureIgnoreCase).ToList();
+    }
+
+    // ------------------------------------------------------------------ what was said
+
+    internal static string Digits(string s) => En ? s : string.Concat(s.Select(c => char.IsAsciiDigit(c) ? (char)(c - '0' + '۰') : c));
+
+    private static readonly string[] Months = ["فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور", "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"];
+
+    private static string When(DateTime t)
+    {
+        if (En) return t.ToString("d MMMM, HH:mm", CultureInfo.InvariantCulture);
+        var c = new PersianCalendar();
+        return Digits($"{c.GetDayOfMonth(t)} {Months[c.GetMonth(t) - 1]}، {t:HH:mm}");
+    }
+
+    private void Past()
+    {
+        var all = Core.History.Read();
+        Note(!_s.History ? T("این بخش خاموشه و حرف‌های تازه‌ات اینجا نمی‌مونه. از تنظیمات می‌تونی روشنش کنی.", "The history is off: nothing new is kept. You can turn it on in the settings.")
+            : all.Count == 0 ? T("هنوز چیزی اینجا نیست. هر چی بگی اینجا می‌مونه، فقط هم روی کامپیوتر خودت.", "Nothing yet. What you say is kept here, on this computer only.")
+            : T("این‌ها فقط روی کامپیوتر خودته. اگه نخواستی، از تنظیمات خاموشش کن.", "On this computer only. You can turn it off in the settings."));
+        foreach (var s in all.Take(_most)) Rows.Children.Add(Entry(s));
+        if (all.Count > _most) Rows.Children.Add(Plain(T("بیشتر", "More"), () => { _most += 30; Fill(); }));
+        if (all.Count > 0) Rows.Children.Add(Plain(T("پاک کردن همه", "Delete all"), () =>
+            Confirm(T("همه‌اش پاک بشه؟ دیگه نمی‌شه برشون گردوند.", "Delete everything you said? This cannot be undone."), T("همه رو پاک کن", "Delete all"), T("نه", "No"), () => { Core.History.Write([]); Fill(); })));
+    }
+
+    private Button Plain(string text, Action act)
+    {
+        var b = new Button { Style = (Style)FindResource("Outlined"), Content = text, Margin = new Thickness(0, 12, 0, 0) };
+        b.Click += (_, _) => act();
+        return b;
+    }
+
+    private Border Entry(History.Said s)
+    {
+        Button Small(string shape, string name, string color, Action act)
+        {
+            var p = new System.Windows.Shapes.Path { Data = Geometry.Parse(shape), FlowDirection = FlowDirection.LeftToRight, StrokeThickness = 1.7, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
+            p.SetResourceReference(Shape.StrokeProperty, color);
+            var b = new Button { Style = (Style)FindResource("Bare"), Tag = "22", Width = 44, Height = 44, Content = p };
+            AutomationProperties.SetName(b, name);
+            b.Click += (_, _) => act();
+            DockPanel.SetDock(b, Dock.Right);
+            return b;
+        }
+        var delete = Small("M0,0 L10,10 M10,0 L0,10", T("پاک کردن", "Delete"), "Mut", () =>
+        {
+            var gone = Core.History.Read().Find(x => x.Time == s.Time) ?? s; // it may have a translation since
+            Core.History.Write(Core.History.Read().Where(x => x.Time != s.Time));
+            Fill();
+            Offer(T("پاک شد", "Deleted"), () => { Core.History.Write(Core.History.Read().Append(gone).OrderByDescending(x => x.Time)); if (_page == Page.History) Fill(); });
+        });
+        delete.Margin = new Thickness(0, 0, -14, 0);
+        var copy = Small(CopyShape, T("کپی", "Copy"), "Fg", () => Take(s.Text));
+        var open = Small(PageShape, T("باز کردن، و Word و PDF", "Open, and Word and PDF"), "Fg", () => { (_one, _past) = (null, Core.History.Read().Find(x => x.Time == s.Time) ?? s); Open(Page.Text); });
+        var under = new StackPanel();
+        Button? translate = null;
+        translate = Small(TranslateShape, T("ترجمه", "Translate"), "Fg", () => { var t = new Translated(s.Text); t.Start(() => { Below(under, t); translate!.Visibility = Seen(t.Failed); }); });
+        if (s.Translation.Length > 0) { Below(under, new Translated(s.Text, s.Translation)); translate.Visibility = Visibility.Collapsed; }
+        var when = new TextBlock { Text = When(s.Time), FontSize = 13.5, VerticalAlignment = VerticalAlignment.Center };
+        when.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+        var flow = IsPersian(s.Text) ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
+        var text = new TextBlock
+        {
+            Text = s.Text, FontSize = 16, LineHeight = 27, TextWrapping = TextWrapping.Wrap, FlowDirection = flow, MaxHeight = 27 * 5, TextTrimming = TextTrimming.CharacterEllipsis,
+            TextAlignment = flow == Flow ? TextAlignment.Left : TextAlignment.Right, // at the side where the page begins
+        };
+        var line = new Border { BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(0, 10, 0, 0), Child = new StackPanel { Children = { text, new DockPanel { Children = { delete, copy, translate, open, when } }, under } } };
+        line.SetResourceReference(Border.BorderBrushProperty, "Rule");
+        return line;
+    }
+}
