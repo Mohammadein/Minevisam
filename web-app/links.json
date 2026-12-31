@@ -1,5 +1,5 @@
 {
-  "windows": { "url": "", "version": "", "mb": 0 },
-  "android": { "url": "", "version": "", "mb": 0 },
+  "windows": { "url": "https://github.com/Mohammadein/Minevisam/releases/latest/download/Minevisam-Setup.exe", "version": "", "mb": 150 },
+  "android": { "url": "https://github.com/Mohammadein/Minevisam/releases/latest/download/Minevisam.apk", "version": "", "mb": 100 },
   "github": { "url": "https://github.com/Mohammadein/Minevisam" }
 }
