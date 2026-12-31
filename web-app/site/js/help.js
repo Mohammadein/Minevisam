@@ -23,6 +23,9 @@ async function look() {
     $('summary b', el).insertAdjacentHTML('afterend', mark())
     $('.in', el).insertAdjacentHTML('afterbegin', film(v, $('summary b', el).textContent))
   }
+  // who comes from «ویدیوش رو ببین» in an app, which does not know which topics have one
+  const el = here() != 'web' && at()[2] && $(`[data-topic="${CSS.escape(at()[2])}"]`)
+  if (el && !$('.play, .none', el)) $('.in', el).insertAdjacentHTML('afterbegin', `<p class="none">${tr('ویدیوی این بخش هنوز آماده نیست؛ فعلاً متنش رو بخون.', 'The video of this part is not ready yet; here is the text for now.')}</p>`)
 }
 
 export const show = () => {
