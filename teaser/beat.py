@@ -1,6 +1,8 @@
-"""The music and all sounds of the teaser, made here from nothing (no samples): out/beat.wav. 120 beats a minute, the same beats as in teaser.html."""
-import numpy as np, wave, pathlib
-SR = 48000; B = .5; END = 70.5; SH = 0; LEAD = 4; n = int((END + LEAD) * B * SR); rng = np.random.default_rng(7)
+"""The music and all sounds of the teaser, made here from nothing (no samples): out/beat.wav. 120 beats a minute, the same beats as in teaser.html.
+python beat.py web: the music of the website's opening, out/beat-web.wav, where the keyboard has no beats of its own."""
+import numpy as np, wave, pathlib, sys
+WEB = 'web' in sys.argv; KEYS = 0 if WEB else 4; DOUBT = 8  # beats of the keyboard, and of the doubtful word
+SR = 48000; B = .5; END = 66.5 + KEYS + DOUBT; SH = 0; LEAD = 4; n = int((END + LEAD) * B * SR); rng = np.random.default_rng(7)
 dry = np.zeros((n + SR * 3, 2)); duck = dry.copy(); wet = np.zeros(n + SR * 3)
 def put(x, beat, g=1., pan=0., rev=0., bus=None):
     i = int((beat + SH + LEAD) * B * SR); x = x[:len(dry) - i]; b = dry if bus is None else bus
@@ -92,14 +94,14 @@ put(pop(260, 4.2, .3), 5, .55, -.2, .3); put(pop(320, 4.2, .3), 5.2, .45, .2, .3
 for b in (7, 7.5): put(tom(False), b, .9, 0, .2); put(chomp(.5), b, .5)
 # ---- 5..18: the hunt, already with the whole drum ----
 put(noise(1.2, 3500, 15000) * np.exp(-T(1.2) * 4), 5, .28, 0, .3)
-for b in [*np.arange(5, 17.5, .25), *np.arange(19.5, 21.5, .25)]:
+for b in [*np.arange(5, 17.5, .25), *(() if WEB else np.arange(19.5, 21.5, .25))]:
     k = b % 4
     if k in (1, 3): put(SN, b, .5, 0, .15); put(C, b, .35, 0, .2)
     if k % .5 == .25: put(HT, b, .14, -.3)
     if k in (.5, 1.5, 2.5, 3.5): put(HO, b, .16, .25)
     if b >= 8 and k in (.5, 1.25, 2.5): put(stab((62, 66, 69) if k != 1.25 else (63, 67, 70), .18, 4500), b, .24, .3 * (-1) ** int(b), .3, duck)
-for b in np.arange(3, 28, .5):  # softer where the logo swallows and burps, so that those are heard
-    pulse(b, 39 if b % 4 == 3.5 else 38, .6 if b < 5 else .55 if 23.5 <= b < 27 else 1)
+for b in np.arange(3, 24 + KEYS, .5):  # softer where the logo swallows and burps, so that those are heard
+    pulse(b, 39 if b % 4 == 3.5 else 38, .6 if b < 5 else .55 if 19.5 + KEYS <= b < 23 + KEYS else 1)
 for b in (9.5, 11.5): put(HEY, b, .32, 0, .3)
 line = [38, 0, 39, 0, 42, 0, 39, 38]
 for q in range(24):
@@ -111,12 +113,12 @@ for i, b in enumerate((8, 11.05, 12.2, 13.2, 14.2)): put(whoosh(.35), b - .3, .1
 crunch = (10, 12, 13, 14, 15)
 for i, b in enumerate(crunch): put(chomp(), b, .95, 0, .12); put(C, b, .35, 0, .2); put(pluck(62 + [0, 1, 4, 5, 7][i]), b, .5, 0, .4); put(gulp(), b + .55, .32); put(pop(300, 2, .09), b + 2, .28, -.5, .3)
 # the two big ones: Wispr Flow on 18, the keyboard on 22 (a step higher)
-for at, long, up in ((18, 2.6, 0), (22, 2, 1)):
+for at, long, up in ((18, 2.6, 0), (22, 2, 1))[:1 if WEB else 2]:
     t = T(long * B); put(fade(np.sin(ph(np.linspace(38, 55 + 6 * up, len(t)))) * (t / t[-1]) + .25 * noise(long * B, 60, 300) * (t / t[-1]) ** 2, .1, .02), at - long - .1, .55)
     for i, b in enumerate(np.arange(at - 1.5, at - .3, .125)): put(BK, b, .12 + .05 * i, .2, .2)
     for i, b in enumerate((at, at + .5, at + 1)): put(chomp(1.2), b, 1, 0, .15); put(K, b, .7); put(C, b, .5, 0, .3); put(pluck([62, 63, 50][i] + up, 1.4), b, .6, 0, .5); put(stab(tuple(m + up for m in (50, 62, 66, 69)), .35), b, .4, 0, .4)
-put(gulp(), 19.45, .6, 0, .2); put(whoosh(.35), 19.3, .14, .5); put(pop(300, 2, .09), 21.3, .28, -.5, .3)
-SH = 4  # from here on the beats are written as if the keyboard had not come
+if not WEB: put(gulp(), 19.45, .6, 0, .2); put(whoosh(.35), 19.3, .14, .5); put(pop(300, 2, .09), 21.3, .28, -.5, .3)
+SH = KEYS  # from here on the beats are written as if the keyboard had not come
 for b in (19.7, 20.2): put(chomp(.3), b, .5)
 fill(23, 4, .45)
 put(gulp(), 20.75, .75, 0, .2); put(gulp(), 21.15, .5, 0, .2)
@@ -133,8 +135,8 @@ memo = {}
 def once(f, *a):
     if (f, a) not in memo: memo[f, a] = f(*a)
     return memo[f, a]
-for bar in range(8):
-    s = 24 + 4 * bar; up = 2 if 4 <= bar < 8 else 0; r = roots[bar % 4] + up; ch = tuple(m + up for m in chords[bar % 4]); last = bar in (3, 7)  # from beat 40 on everything is a step higher
+for place, bar in enumerate((0, 1, 2, 3, 8, 9, 4, 5, 6, 7)):  # 8 and 9: the doubtful word
+    s = 24 + 4 * place; up = 2 if 4 <= bar < 8 else 0; r = roots[bar % 4] + up; ch = tuple(m + up for m in chords[bar % 4]); last = bar in (3, 9, 7)  # from beat 48 on everything is a step higher
     for q in range(4):
         pulse(s + q, r, 1.15); pulse(s + q + .5, r + (1 if q == 3 else 0), 1.15); put(SN if q % 2 else HT, s + q, .5 if q % 2 else .1, 0, .12)
         if q % 2: put(C, s + q, .5, 0, .25)
@@ -148,20 +150,25 @@ for bar in range(8):
     for b, m in hook:
         if last and b > 2.9: continue
         m2 = var.get(bar % 4, {}).get(m, m) + up
-        put(once(lead, m2, .28), s + b, .22, .1, .4, duck); put(once(pluck, m2), s + b, .5, .3, .3)
-        if bar >= 4: put(once(pluck, m2 - 12), s + b, .32, -.35, .3)
+        if bar != 8: put(once(lead, m2, .28), s + b, .22, .1, .4, duck); put(once(pluck, m2), s + b, .5, .3, .3)
+        if 4 <= bar < 8: put(once(pluck, m2 - 12), s + b, .32, -.35, .3)
     for b in ((1.5, 3.5) if bar % 2 else (3.5,)):
         if not last: put(HEY, s + b, .42, 0, .3)
     if last: fill(s + 3, 4, .5); put(HEY, s + 3, .5, 0, .3); put(HEY, s + 3.5, .5, 0, .3)
 put(np.sin(ph(110 * np.exp(-T(1.2) * 2.2) + 30)) * np.exp(-T(1.2) * 3), 24, .7)
 crash = noise(1.6, 3500, 15000) * np.exp(-T(1.6) * 3.2)
-for b in (24, 32, 40, 48, 56): put(crash, b, .3, 0, .3); put(whoosh(.45), b - .9, .16) if b > 24 else None
-for b in (28, 36, 44, 50, 52, 54): put(whoosh(.3), b - .6, .11, .3)
+for b in (24, 32, 40, 48, 56, 64): put(crash, b, .3, 0, .3); put(whoosh(.45), b - .9, .16) if b > 24 else None
+for b in (28, 36, 42, 52, 58, 60, 62): put(whoosh(.3), b - .6, .11, .3)
 put(chomp(.4), 30, .5); put(pop(900, .6, .07), 30, .5); put(pop(500), 33.2, .5)          # the lock, the tap
 for i in range(5): put(tick(), 33.5 + i * .35, .5, .2)
-for i in range(3): put(pop(700 + 120 * i), 44.5 + i * .25, .3); put(pop(1300 + 200 * i, 1.4, .08), 45.9 + i * .5, .3, 0, .3)
-for i in range(5): put(pop(500 + 110 * i), 50.25 + i * .15, .35, -.4 + .2 * i, .2)
-# ---- 56..: the logo again, one last bite ----
+for b, m in ((42.25, 74), (42.5, 80)): put(pluck(m, 1.2), b, .55, .2, .5)  # hm?
+for b in (43.5, 45.45): put(tick(), b, .7); put(pop(600), b, .45)
+put(pop(900, .7, .1), 43.65, .4, 0, .2)
+for i, m in enumerate((74, 78, 81, 86)): put(pluck(m, 1.4), 45.75 + i * .125, .5, .3 * (-1) ** i, .5)  # right!
+for i in range(3): put(pop(700 + 120 * i), 52.5 + i * .25, .3); put(pop(1300 + 200 * i, 1.4, .08), 53.9 + i * .5, .3, 0, .3)
+for i in range(5): put(pop(500 + 110 * i), 58.25 + i * .15, .35, -.4 + .2 * i, .2)
+# ---- the logo again, one last bite: written from 56 on ----
+SH += DOUBT
 put(K, 56, 1); put(np.sin(ph(110 * np.exp(-T(1.2) * 2.2) + 30)) * np.exp(-T(1.2) * 3), 56, .7); put(pad((50, 62, 66, 69), 6), 56, .5, 0, .5)
 for b, m in hook: put(pluck(m, 1.6), 56 + b, .5, .2, .5)
 for b, m in ((60, 78), (60.75, 81), (61.6, 79), (62.3, 74)): put(pluck(m, 1.8), b, .4, -.2, .5)
@@ -182,5 +189,5 @@ env = np.sqrt(np.convolve((mix ** 2).mean(1), np.ones(4800) / 4800, 'same')) + 1
 e0 = int((56.3 + SH + LEAD) * B * SR); gain[e0:] = 1; gain[e0 - SR // 4:e0] = np.linspace(gain[e0 - SR // 4], 1, SR // 4); mix *= gain[:, None]  # but let the end die away by itself
 mix = np.tanh(mix * 1.0); mix[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]; mix *= .72 / np.abs(mix).max()
 o = pathlib.Path(__file__).parent / 'out'; o.mkdir(exist_ok=True)
-with wave.open(str(o / 'beat.wav'), 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
+with wave.open(str(o / ('beat-web.wav' if WEB else 'beat.wav')), 'wb') as w: w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR); w.writeframes((mix * 32767).astype('<i2').tobytes())
 for a in range(0, 74, 4): print(a, round(20 * np.log10(np.sqrt((mix[int(a * B * SR):int((a + 4) * B * SR)] ** 2).mean()) + 1e-9), 1), end=' | ')

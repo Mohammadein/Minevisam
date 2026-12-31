@@ -1,4 +1,4 @@
-"""Writes web/intro.js: the drawing code of web-scenes.html (the fourth version of teaser.html, which has other things to eat since) inside a player that fits any window. python build_intro.py"""
+"""Writes web/intro.js: the drawing code of web-scenes.html (the fourth version of teaser.html, which has other things to eat since) and the doubtful word of teaser.html, inside a player that fits any window. python build_intro.py"""
 import pathlib, re
 H = pathlib.Path(__file__).parent; s = (H / 'web-scenes.html').read_text(encoding='utf8'); s = s[s.index('const { sin, cos'):s.index('</script>')]
 def cut(a, b): i = s.index(a); return s[i:s.index(b, i)]
@@ -24,6 +24,7 @@ opening = r(opening, ("const RIVALS = [[", "const RIVALS = o.rivals ? [["), ("'#
     ("c.direction = 'rtl'; c.fillText(s, 0, 0)", "c.direction = tr('rtl', 'ltr'); c.fillText(s, 0, 0)"))
 opening = opening.replace("c.translate(wide ? CX - DIR * -690 * (o.lang == 'en' ? 1 : -1) * -1 : CX", "c.translate(wide ? CX - 690 : CX")
 shapes = cut('const N = 360', '// [beat, shape, y, stroke]')
+T = (H / 'teaser.html').read_text(encoding='utf8'); i = T.index('// ---------- a doubtful word'); doubt = r(T[i:T.index('// [beat, shape, y, stroke]', i)], ("'✓ همین درسته'", "tr('✓ همین درسته', '\u2066✓ It is right\u2069')"), ("col: MUT, head: false }", "col: MUT, head: false, dir: 'rtl' }"))
 mic = cut('function mic(', 'function chip('); chip = r(cut('function chip(', 'function scenes('), ("dir = 'rtl' } = {}", "dir = tr('rtl', 'ltr') } = {}"))
 write = cut('/** words come one by one', 'const sub = ')
 write = r(write, ("dir = 'rtl', w0", "dir = tr('rtl', 'ltr'), head = true, w0"),
@@ -42,6 +43,6 @@ sound = cut("  if (b >= 48 && b < 50) {", "  write(['یه منو *دور")
 menu = cut("  if (b >= 50 && b < 52) {", "  write(['جمله‌های *همیشگیت'")
 menu = r(menu, ("'کپی'", "tr('کپی', 'Copy')"), ("'عبارت‌ها'", "tr('عبارت‌ها', 'Phrases')"), ("'زبان'", "tr('زبان', 'Language')"), ("'ترجمه'", "tr('ترجمه', 'Translate')"), ("'فرستادن'", "tr('فرستادن', 'Share')"))
 js = (H / 'intro.src.js').read_text(encoding='utf8')
-for k, v in dict(BASE=base, OPENING=opening, SHAPES=shapes, WRITE=write, MIC=mic + chip, VIEW=view, FILES=files, SOUND=sound, MENU=menu).items(): js = r(js, (f'//@{k}@', v.rstrip().replace('W / 2', 'CX')))
+for k, v in dict(BASE=base, OPENING=opening, SHAPES=shapes, DOUBT=doubt, WRITE=write, MIC=mic + chip, VIEW=view, FILES=files, SOUND=sound, MENU=menu).items(): js = r(js, (f'//@{k}@', v.rstrip().replace('W / 2', 'CX')))
 js = re.sub(r"(px) V([`'])", r"\1 ${F}\2", js); js = re.sub(r"'(\d+ \d+px) \$\{F\}'", r"`\1 ${F}`", js)
 (H / 'web/intro.js').write_text(js, encoding='utf8', newline='\n'); print(len(js))

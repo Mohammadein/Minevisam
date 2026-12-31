@@ -151,14 +151,41 @@ const S = {
 const wave = (t, h, w = 440, waves = 4) => Array.from({ length: N }, (_, i) => { const u = i / (N - 1), lv = .45 + .55 * abs(sin(t * 5.3 - u * 3) * sin(t * 2.9 - u * 1.7 + 1)); return [mix(w, -w, u), -(sin(PI * u) ** .8) * lv * h * sin(2 * PI * waves * u - 7.5 * t)] })
 const lineCol = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = u < .5 ? cl((u - .12) / .2) : 1 - cl((u - .66) / .22); return rgb(u < .5 ? G : R, WH, a) })
 const logoCol = Array.from({ length: N }, (_, i) => word[Math.round(i / (N - 1) * (NW - 1))].col)
+// ---------- a doubtful word (beats 40 to 48): the line goes under it, a tap shows the other reading, the line smiles ----------
+S.flat = Array.from({ length: N }, (_, i) => [mix(330, -330, i / (N - 1)), 0]); S.doubt = Array.from({ length: N }, (_, i) => [mix(165, -165, i / (N - 1)), 0])
+S.smile = Array.from({ length: N }, (_, i) => { const u = i / (N - 1); return [mix(175, -175, u), 40 * sin(PI * u) - 6] })
+const AMBER = [245,179,46], plain = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = u < .5 ? cl((u - .12) / .2) : 1 - cl((u - .66) / .22), q = u < .5 ? G : R; return q.map((v, k) => mix(v, WH[k], a)) })
+/** the colours of the line; under the doubtful word it is yellow, and green once the word is right */
+function tint(j, b) { if (b < 42 || b > 49) return lineCol[j]; const g = sm((b - 45.9) / .4); return rgb(plain[j], AMBER.map((v, k) => mix(v, [76,203,133][k], g)), sm((b - 42) / .4) * (1 - sm((b - 48) / .6))) }
+function doubtful(b) {
+  if (b < 40 || b >= 48) return
+  const gone = inn((b - 47.72) / .28), x = W / 2, fix = cl((b - 45.7) / .5), nudge = b > 42.3 && b < 43.3 ? sin((b - 42.3) * 2 * PI * 3) * 7 * (1 - (b - 42.3)) : 0
+  write(['آخر هفته بریم'], 850, 40.8, 48, b, { size: 84, gap: .3, w0: 400, col: MUT, head: false })
+  // the word, first as it was heard, then as it was said
+  c.font = `800 170px V`; c.textAlign = 'center'; c.direction = 'rtl'; c.textBaseline = 'alphabetic'
+  const word1 = (s, o, y, z) => { if (o <= 0) return; c.save(); c.globalAlpha = o * (1 - gone); c.translate(x + nudge, 1040 + y); c.scale(z, z); c.fillStyle = FG; c.fillText(s, 0, 0); c.restore() }
+  const came = out((b - 41.6) / .6), press = 1 - .07 * exp(-(((b - 43.5) / .1) ** 2))
+  word1('شمار', came * (1 - sm(fix * 2)), 40 * (1 - came) - 70 * inn(fix), press); if (fix > 0) word1('شمال', sm(fix * 2 - .4), 0, .6 + .4 * spring(fix * 1.1, 1.4, 6))
+  // what else it could be
+  const p = show(43.65, 46.15, b); if (b > 43.65 && p > 0) { const A = 'شمال', B = '✓ همین درسته', f1 = `700 58px V`, f2 = `400 46px V`; c.font = f1; const a = c.measureText(A).width + 100; c.font = f2; const w = a + c.measureText(B).width + 90, on = sm((b - 45.45) / .12)
+    c.save(); c.translate(x, 1310); c.scale(p, p); rr(-w / 2, -66, w, 132, 40); c.fillStyle = PILL; c.fill(); c.save(); c.clip(); c.globalAlpha = on; c.fillStyle = '#158347'; c.fillRect(w / 2 - a, -66, a, 132); c.restore()
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(w / 2 - a, -30); c.lineTo(w / 2 - a, 30); c.stroke()
+    c.fillStyle = '#fff'; c.font = f1; c.fillText(A, w / 2 - a / 2, 18); c.font = f2; c.fillStyle = MUT; c.fillText(B, -a / 2, 15); c.restore()
+    c.font = f1; tap(b, 45.45, x + w / 2 - a / 2, 1318) }
+  tap(b, 43.5, x, 1000)
+}
+/** a finger: a soft dot that comes, presses, and leaves a ring */
+function tap(b, s, x, y) { const d = b - s; if (d < -.5 || d > .7) return; const o = d < 0 ? sm((d + .5) / .3) : 1 - sm(d / .35); c.globalAlpha = .38 * o; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 52 - 14 * exp(-((d / .12) ** 2)), 0, 7); c.fill()
+  if (d > 0) { c.globalAlpha = .7 * (1 - d / .7); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, 45 + 80 * out(d / .7), 0, 7); c.stroke() } c.globalAlpha = 1 }
+
 // [beat, shape, y, stroke]
-const LINE = [[24, 'wave', 1010, 22], [28, 'open', 1010, 24], [30, 'shut', 1010, 24], [32, 'field', 930, 9], [36, 'under', 1105, 13], [40, 'swap', 1000, 20], [44, 'doc', 890, 20], [48, 'phone', 1010, 20], [50, 'gear', 1010, 24], [52, 'star', 960, 24], [54, 'clock', 1000, 24], [56, 'logo', 760, 37.7]]
+const LINE = [[24, 'wave', 1010, 22], [28, 'open', 1010, 24], [30, 'shut', 1010, 24], [32, 'field', 930, 9], [36, 'under', 1105, 13], [40, 'flat', 1118, 12], [42, 'doubt', 1118, 15], [46, 'smile', 1118, 17], [48, 'swap', 1000, 20], [52, 'doc', 890, 20], [56, 'phone', 1010, 20], [58, 'gear', 1010, 24], [60, 'star', 960, 24], [62, 'clock', 1000, 24], [64, 'logo', 760, 37.7]]
 function theLine(b, t) {
   let i = LINE.findLastIndex(l => b >= l[0]); if (i < 0) return
   const pts = k => k == 'wave' ? wave(t, 190) : S[k], [at, k, y, w] = LINE[i], [, k0, y0, w0] = i ? LINE[i - 1] : [0, 'logo', 900, 37.7]
-  const A = pts(k0), B = pts(k), x = (b - at) / 2, kick = exp(-(b % 1) * 5) * (b < 56 ? 1 : 0); c.save(); c.translate(W / 2, 0); c.lineCap = 'round'; let p0
+  const A = pts(k0), B = pts(k), x = (b - at) / 2, kick = exp(-(b % 1) * 5) * (b < 64 ? 1 : 0); c.save(); c.translate(W / 2, 0); c.lineCap = 'round'; let p0
   for (let j = 0; j < N; j++) { const u = j / (N - 1), m = spring(x - u * .07, 1.15, 8.5), X = mix(A[j][0], B[j][0], m), Y = mix(A[j][1] + y0, B[j][1] + y, m)
-    if (p0) { c.strokeStyle = k == 'logo' ? logoCol[j] : k0 == 'logo' && x < .15 ? logoCol[j] : lineCol[j]; c.lineWidth = mix(w0, w, cl(m)) * (1 + .16 * kick); c.beginPath(); c.moveTo(...p0); c.lineTo(X, Y); c.stroke() } p0 = [X, Y] }
+    if (p0) { c.strokeStyle = k == 'logo' ? logoCol[j] : k0 == 'logo' && x < .15 ? logoCol[j] : tint(j, b); c.lineWidth = mix(w0, w, cl(m)) * (1 + .16 * kick); c.beginPath(); c.moveTo(...p0); c.lineTo(X, Y); c.stroke() } p0 = [X, Y] }
   c.restore()
 }
 
@@ -239,11 +266,12 @@ function ending(b) {
 }
 const END = 66.5, LEAD = 4 // the pen begins 4 beats before beat 0
 const MORE = 4 // the keyboard's own beats: the features begin at beat 28, and are written as if it were 24
-window.duration = (END + MORE + LEAD) * 60 / BPM
+const DOUBT = 8 // and those of the doubtful word, 40 to 48: what comes after it is written as if it had not been there
+window.duration = (END + MORE + DOUBT + LEAD) * 60 / BPM
 window.draw = t => { let b = t * BPM / 60 - LEAD; const first = b < 24 + MORE; if (!first) b -= MORE; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = BG; c.fillRect(0, 0, W, H)
   // rings of the big hits
-  if (!first) for (const s of [24, 32, 40, 48, 56]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(W / 2, s < 56 ? 960 : 760, 1250 * out(x), 0, 7); c.stroke() } }
-  if (first) opening(b); else { if (b < 57.2) theLine(b, t); scenes(b, t); ending(b) }
+  if (!first) for (const s of [24, 32, 40, 48, 56, 64]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(W / 2, s < 64 ? 960 : 760, 1250 * out(x), 0, 7); c.stroke() } }
+  if (first) opening(b); else { const q = b < 48 ? b : b - DOUBT; if (b < 65.2) theLine(b, t); if (b < 40 || b >= 48) scenes(q, t); else { write(['*کلمهٔ *مشکوک؟', 'بزن روش، *درست *می‌شه'], 440, 40, 48, b, { gap: .3, size: 104 }); doubtful(b) } if (b >= 48) ending(q) }
   const f = !first && b < 25 ? .5 * (1 - out((b - 24) / .6)) : 0; if (f) { c.fillStyle = `rgba(255,255,255,${f})`; c.fillRect(0, 0, W, H) } }
 window.ready = Promise.all([...[300, 400, 500, 600, 700, 800].map(w => document.fonts.load(`${w} 50px V`, 'سلام Aa')), ...Object.values(img).map(i => i.decode())])
 await window.ready; window.go = 1; draw(0)

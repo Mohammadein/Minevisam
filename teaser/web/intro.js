@@ -8,7 +8,7 @@ export function play(o = {}) {
   const DIR = o.lang == 'en' ? 1 : -1, tr = (fa, en) => o.lang == 'en' ? en : fa, F = o.font || 'Vazirmatn', here = f => new URL(f, import.meta.url).href
   o = { logos: here('logos/'), sound: here('intro.m4a'), ...o }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !o.anyway) { o.leave?.(); o.done?.(true); return { skip() {}, el: null } }
-  const BPM = 120, LEAD = 4, LAND = 62.6, GONE = 64.6, CX = 540
+  const BPM = 120, LEAD = 4, LAND = 62.6, GONE = 64.6, DOUBT = 8 /* the beats of the doubtful word, 40 to 48; everything after it, LAND and GONE too, is written as if it had not been there */, CX = 540
   const el = document.createElement('div'), cv = document.createElement('canvas'); let c = cv.getContext('2d')
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tr('معرفی کوتاه می‌نویسم', 'A short introduction to Minevisam')); el.dir = tr('rtl', 'ltr')
   el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;color-scheme:dark;touch-action:none'
@@ -177,16 +177,42 @@ const S = {
 const wave = (t, h, w = 440, waves = 4) => Array.from({ length: N }, (_, i) => { const u = i / (N - 1), lv = .45 + .55 * abs(sin(t * 5.3 - u * 3) * sin(t * 2.9 - u * 1.7 + 1)); return [mix(w, -w, u), -(sin(PI * u) ** .8) * lv * h * sin(2 * PI * waves * u - 7.5 * t)] })
 const lineCol = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = u < .5 ? cl((u - .12) / .2) : 1 - cl((u - .66) / .22); return rgb(u < .5 ? G : R, WH, a) })
 const logoCol = Array.from({ length: N }, (_, i) => word[Math.round(i / (N - 1) * (NW - 1))].col)
+// ---------- a doubtful word (beats 40 to 48): the line goes under it, a tap shows the other reading, the line smiles ----------
+S.flat = Array.from({ length: N }, (_, i) => [mix(330, -330, i / (N - 1)), 0]); S.doubt = Array.from({ length: N }, (_, i) => [mix(165, -165, i / (N - 1)), 0])
+S.smile = Array.from({ length: N }, (_, i) => { const u = i / (N - 1); return [mix(175, -175, u), 40 * sin(PI * u) - 6] })
+const AMBER = [245,179,46], plain = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = u < .5 ? cl((u - .12) / .2) : 1 - cl((u - .66) / .22), q = u < .5 ? G : R; return q.map((v, k) => mix(v, WH[k], a)) })
+/** the colours of the line; under the doubtful word it is yellow, and green once the word is right */
+function tint(j, b) { if (b < 42 || b > 49) return lineCol[j]; const g = sm((b - 45.9) / .4); return rgb(plain[j], AMBER.map((v, k) => mix(v, [76,203,133][k], g)), sm((b - 42) / .4) * (1 - sm((b - 48) / .6))) }
+function doubtful(b) {
+  if (b < 40 || b >= 48) return
+  const gone = inn((b - 47.72) / .28), x = CX, fix = cl((b - 45.7) / .5), nudge = b > 42.3 && b < 43.3 ? sin((b - 42.3) * 2 * PI * 3) * 7 * (1 - (b - 42.3)) : 0
+  write(['آخر هفته بریم'], 850, 40.8, 48, b, { size: 84, gap: .3, w0: 400, col: MUT, head: false, dir: 'rtl' })
+  // the word, first as it was heard, then as it was said
+  c.font = `800 170px ${F}`; c.textAlign = 'center'; c.direction = 'rtl'; c.textBaseline = 'alphabetic'
+  const word1 = (s, o, y, z) => { if (o <= 0) return; c.save(); c.globalAlpha = o * (1 - gone); c.translate(x + nudge, 1040 + y); c.scale(z, z); c.fillStyle = FG; c.fillText(s, 0, 0); c.restore() }
+  const came = out((b - 41.6) / .6), press = 1 - .07 * exp(-(((b - 43.5) / .1) ** 2))
+  word1('شمار', came * (1 - sm(fix * 2)), 40 * (1 - came) - 70 * inn(fix), press); if (fix > 0) word1('شمال', sm(fix * 2 - .4), 0, .6 + .4 * spring(fix * 1.1, 1.4, 6))
+  // what else it could be
+  const p = show(43.65, 46.15, b); if (b > 43.65 && p > 0) { const A = 'شمال', B = tr('✓ همین درسته', '⁦✓ It is right⁩'), f1 = `700 58px ${F}`, f2 = `400 46px ${F}`; c.font = f1; const a = c.measureText(A).width + 100; c.font = f2; const w = a + c.measureText(B).width + 90, on = sm((b - 45.45) / .12)
+    c.save(); c.translate(x, 1310); c.scale(p, p); rr(-w / 2, -66, w, 132, 40); c.fillStyle = PILL; c.fill(); c.save(); c.clip(); c.globalAlpha = on; c.fillStyle = '#158347'; c.fillRect(w / 2 - a, -66, a, 132); c.restore()
+    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(w / 2 - a, -30); c.lineTo(w / 2 - a, 30); c.stroke()
+    c.fillStyle = '#fff'; c.font = f1; c.fillText(A, w / 2 - a / 2, 18); c.font = f2; c.fillStyle = MUT; c.fillText(B, -a / 2, 15); c.restore()
+    c.font = f1; tap(b, 45.45, x + w / 2 - a / 2, 1318) }
+  tap(b, 43.5, x, 1000)
+}
+/** a finger: a soft dot that comes, presses, and leaves a ring */
+function tap(b, s, x, y) { const d = b - s; if (d < -.5 || d > .7) return; const o = d < 0 ? sm((d + .5) / .3) : 1 - sm(d / .35); c.globalAlpha = .38 * o; c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 52 - 14 * exp(-((d / .12) ** 2)), 0, 7); c.fill()
+  if (d > 0) { c.globalAlpha = .7 * (1 - d / .7); c.strokeStyle = '#fff'; c.lineWidth = 6; c.beginPath(); c.arc(x, y, 45 + 80 * out(d / .7), 0, 7); c.stroke() } c.globalAlpha = 1 }
 // [beat, shape, y, stroke, the y in the middle of its picture]
-const LINE = [[24, 'wave', 1010, 22, 1010], [28, 'open', 1010, 24, 985], [30, 'shut', 1010, 24, 985], [32, 'field', 930, 9, 1080], [36, 'under', 1105, 13, 1110], [40, 'swap', 1000, 20, 1060], [44, 'doc', 890, 20, 1095], [48, 'phone', 1010, 20, 1010], [50, 'gear', 1010, 24, 1020], [52, 'star', 960, 24, 1110], [54, 'clock', 1000, 24, 1000], [56, 'logo', 760, 37.7, 760]]
+const LINE = [[24, 'wave', 1010, 22, 1010], [28, 'open', 1010, 24, 985], [30, 'shut', 1010, 24, 985], [32, 'field', 930, 9, 1080], [36, 'under', 1105, 13, 1110], [40, 'flat', 1118, 12, 1060], [42, 'doubt', 1118, 15, 1060], [46, 'smile', 1118, 17, 1060], [48, 'swap', 1000, 20, 1060], [52, 'doc', 890, 20, 1095], [56, 'phone', 1010, 20, 1010], [58, 'gear', 1010, 24, 1020], [60, 'star', 960, 24, 1110], [62, 'clock', 1000, 24, 1000], [64, 'logo', 760, 37.7, 760]]
 S.field = S.field.map(([x, y]) => [-DIR * x, y])
 function theLine(b, t) {
   let i = LINE.findLastIndex(l => b >= l[0]); if (i < 0) return
   const pts = k => k == 'wave' ? wave(t, 190) : S[k], [a0, k, y, w1, m1] = LINE[i], [, k0, y0, w0, m0] = i ? LINE[i - 1] : [0, 'logo', OY, 37.7, 0]
-  const A = pts(k0), B = pts(k), x = (b - a0) / 2, kick = exp(-(b % 1) * 5) * (b < 56 ? 1 : 0), ax = wide && i ? VX : 0, ay = wide && i ? y0 + 960 - m0 : y0, bx = wide ? VX : 0, by = wide ? y + 960 - m1 : y
+  const A = pts(k0), B = pts(k), x = (b - a0) / 2, kick = exp(-(b % 1) * 5) * (b < 64 ? 1 : 0), ax = wide && i ? VX : 0, ay = wide && i ? y0 + 960 - m0 : y0, bx = wide ? VX : 0, by = wide ? y + 960 - m1 : y
   c.save(); c.translate(CX, 0); c.lineCap = 'round'; let p0
   for (let j = 0; j < N; j++) { const u = j / (N - 1), m = spring(x - u * .07, 1.15, 8.5), X = mix(A[j][0] + ax, B[j][0] + bx, m), Y = mix(A[j][1] + ay, B[j][1] + by, m)
-    stroke(p0, X, Y, k == 'logo' || k0 == 'logo' && x < .15 ? logoCol[j] : lineCol[j], mix(w0, w1, cl(m)) * (1 + .16 * kick)); p0 = [X, Y] }
+    stroke(p0, X, Y, k == 'logo' || k0 == 'logo' && x < .15 ? logoCol[j] : tint(j, b), mix(w0, w1, cl(m)) * (1 + .16 * kick)); p0 = [X, Y] }
   flush(); c.restore()
 }
 
@@ -277,11 +303,11 @@ function landing(b) {
 }
 
 function draw(t) {
-  const b = t * BPM / 60 - LEAD, veil = b < LAND ? 1 : 1 - sm((b - LAND - .2) / 1)
+  const b = t * BPM / 60 - LEAD, q = b < 48 ? b : b - DOUBT, veil = q < LAND ? 1 : 1 - sm((q - LAND - .2) / 1)
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(0, 0, cv.width, cv.height); c.globalAlpha = 1
   c.setTransform(k * dpr, 0, 0, k * dpr, cv.width / 2 - 540 * k * dpr, cv.height / 2 - 960 * k * dpr)
-  for (const s of [24, 32, 40, 48, 56]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(CX + VX, s < 56 ? 960 : endY(), 1500 * out(x), 0, 7); c.stroke() } }
-  if (b < 24) opening(b); else { if (b < 57.2) theLine(b, t); scenes(b, t); ending(b); landing(b) }
+  for (const s of [24, 32, 40, 48, 56, 64]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(CX + VX, s < 64 ? 960 : endY(), 1500 * out(x), 0, 7); c.stroke() } }
+  if (b < 24) opening(b); else { if (b < 65.2) theLine(b, t); if (b < 40 || b >= 48) scenes(q, t); else { write(tr(['*کلمهٔ *مشکوک؟', 'بزن روش، *درست *می‌شه'], ['A *doubtful *word?', 'Tap it, *fixed']), 440, 40, 48, b, { gap: .3, size: tr(104, 118) }); at(1060, () => doubtful(b)) } if (b >= 48) { ending(q); landing(q) } }
 }
 
   // ---------- the player ----------
@@ -319,7 +345,7 @@ function draw(t) {
   say2(tr('با صدا پخش کن', 'Play with sound')); voice.style.cssText += `;height:68px;padding:0 34px;gap:12px;border-radius:34px;background:${FG};color:${BG};font-size:20px;font-weight:700;position:relative`
   const pass = button(tr('رد شدن', 'Skip'), () => skip()); pass.style.cssText += `;background:none;color:${MUT}`
   gate.append(
-    part('position:absolute;inset-inline:24px;bottom:calc(50% + 72px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۳۵ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 35 seconds? Tap and I’ll show you what I do.'))),
+    part('position:absolute;inset-inline:24px;bottom:calc(50% + 72px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۴۰ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 40 seconds? Tap and I’ll show you what I do.'))),
     part('position:absolute;inset-inline:0;top:calc(50% - 52px);display:flex;flex-direction:column;align-items:center', play1, ...low ? [] : [quiet]),
     part(`position:absolute;inset-inline:0;bottom:max(${low ? 8 : 20}px,env(safe-area-inset-bottom));display:flex;flex-direction:${low ? 'row' : 'column'};gap:6px;align-items:center;justify-content:center`, voice, pass))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -353,7 +379,7 @@ function draw(t) {
     // a weak device gets fewer pixels
     if (t - now > .024 && t - now < .2) slow++; if (++seen == 60) { if (slow > 30 && most > 1) { most = Math.max(1, dpr - .5); fit() } seen = slow = 0 }
     now = t; draw(t)
-    const b = t * BPM / 60 - LEAD; if (b > LAND) leave(); if (b > GONE) return end(false)
+    const b = t * BPM / 60 - LEAD - DOUBT; if (b > LAND) leave(); if (b > GONE) return end(false)
     raf = requestAnimationFrame(tick)
   }
   // nothing behind it can be reached meanwhile
@@ -363,5 +389,5 @@ function draw(t) {
   // letters and pictures first, but never more than 2.5 s of waiting
   const ready = Promise.race([wait(2500), Promise.all([...[300, 400, 500, 600, 700, 800].map(x => document.fonts.load(`${x} 50px ${F}`, 'سلام Aa')), ...Object.values(img).map(i => i.decode())]).catch(() => {})])
   if (!o.still) ready.then(() => { gate.style.opacity = 1 })
-  return { el, skip, ready, at: t => { now = t; draw(t); if (t * BPM / 60 - LEAD > LAND) leave() } }
+  return { el, skip, ready, at: t => { now = t; draw(t); if (t * BPM / 60 - LEAD - DOUBT > LAND) leave() } }
 }

@@ -8,7 +8,7 @@ export function play(o = {}) {
   const DIR = o.lang == 'en' ? 1 : -1, tr = (fa, en) => o.lang == 'en' ? en : fa, F = o.font || 'Vazirmatn', here = f => new URL(f, import.meta.url).href
   o = { logos: here('logos/'), sound: here('intro.m4a'), ...o }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches && !o.anyway) { o.leave?.(); o.done?.(true); return { skip() {}, el: null } }
-  const BPM = 120, LEAD = 4, LAND = 62.6, GONE = 64.6, CX = 540
+  const BPM = 120, LEAD = 4, LAND = 62.6, GONE = 64.6, DOUBT = 8 /* the beats of the doubtful word, 40 to 48; everything after it, LAND and GONE too, is written as if it had not been there */, CX = 540
   const el = document.createElement('div'), cv = document.createElement('canvas'); let c = cv.getContext('2d')
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', tr('معرفی کوتاه می‌نویسم', 'A short introduction to Minevisam')); el.dir = tr('rtl', 'ltr')
   el.style.cssText = 'position:fixed;inset:0;z-index:1000;overflow:hidden;color-scheme:dark;touch-action:none'
@@ -42,16 +42,17 @@ function drawn(k, s) {
 //@OPENING@
 
 //@SHAPES@
+//@DOUBT@
 // [beat, shape, y, stroke, the y in the middle of its picture]
-const LINE = [[24, 'wave', 1010, 22, 1010], [28, 'open', 1010, 24, 985], [30, 'shut', 1010, 24, 985], [32, 'field', 930, 9, 1080], [36, 'under', 1105, 13, 1110], [40, 'swap', 1000, 20, 1060], [44, 'doc', 890, 20, 1095], [48, 'phone', 1010, 20, 1010], [50, 'gear', 1010, 24, 1020], [52, 'star', 960, 24, 1110], [54, 'clock', 1000, 24, 1000], [56, 'logo', 760, 37.7, 760]]
+const LINE = [[24, 'wave', 1010, 22, 1010], [28, 'open', 1010, 24, 985], [30, 'shut', 1010, 24, 985], [32, 'field', 930, 9, 1080], [36, 'under', 1105, 13, 1110], [40, 'flat', 1118, 12, 1060], [42, 'doubt', 1118, 15, 1060], [46, 'smile', 1118, 17, 1060], [48, 'swap', 1000, 20, 1060], [52, 'doc', 890, 20, 1095], [56, 'phone', 1010, 20, 1010], [58, 'gear', 1010, 24, 1020], [60, 'star', 960, 24, 1110], [62, 'clock', 1000, 24, 1000], [64, 'logo', 760, 37.7, 760]]
 S.field = S.field.map(([x, y]) => [-DIR * x, y])
 function theLine(b, t) {
   let i = LINE.findLastIndex(l => b >= l[0]); if (i < 0) return
   const pts = k => k == 'wave' ? wave(t, 190) : S[k], [a0, k, y, w1, m1] = LINE[i], [, k0, y0, w0, m0] = i ? LINE[i - 1] : [0, 'logo', OY, 37.7, 0]
-  const A = pts(k0), B = pts(k), x = (b - a0) / 2, kick = exp(-(b % 1) * 5) * (b < 56 ? 1 : 0), ax = wide && i ? VX : 0, ay = wide && i ? y0 + 960 - m0 : y0, bx = wide ? VX : 0, by = wide ? y + 960 - m1 : y
+  const A = pts(k0), B = pts(k), x = (b - a0) / 2, kick = exp(-(b % 1) * 5) * (b < 64 ? 1 : 0), ax = wide && i ? VX : 0, ay = wide && i ? y0 + 960 - m0 : y0, bx = wide ? VX : 0, by = wide ? y + 960 - m1 : y
   c.save(); c.translate(CX, 0); c.lineCap = 'round'; let p0
   for (let j = 0; j < N; j++) { const u = j / (N - 1), m = spring(x - u * .07, 1.15, 8.5), X = mix(A[j][0] + ax, B[j][0] + bx, m), Y = mix(A[j][1] + ay, B[j][1] + by, m)
-    stroke(p0, X, Y, k == 'logo' || k0 == 'logo' && x < .15 ? logoCol[j] : lineCol[j], mix(w0, w1, cl(m)) * (1 + .16 * kick)); p0 = [X, Y] }
+    stroke(p0, X, Y, k == 'logo' || k0 == 'logo' && x < .15 ? logoCol[j] : tint(j, b), mix(w0, w1, cl(m)) * (1 + .16 * kick)); p0 = [X, Y] }
   flush(); c.restore()
 }
 
@@ -107,11 +108,11 @@ function landing(b) {
 }
 
 function draw(t) {
-  const b = t * BPM / 60 - LEAD, veil = b < LAND ? 1 : 1 - sm((b - LAND - .2) / 1)
+  const b = t * BPM / 60 - LEAD, q = b < 48 ? b : b - DOUBT, veil = q < LAND ? 1 : 1 - sm((q - LAND - .2) / 1)
   c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); c.globalAlpha = veil; c.fillStyle = BG; c.fillRect(0, 0, cv.width, cv.height); c.globalAlpha = 1
   c.setTransform(k * dpr, 0, 0, k * dpr, cv.width / 2 - 540 * k * dpr, cv.height / 2 - 960 * k * dpr)
-  for (const s of [24, 32, 40, 48, 56]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(CX + VX, s < 56 ? 960 : endY(), 1500 * out(x), 0, 7); c.stroke() } }
-  if (b < 24) opening(b); else { if (b < 57.2) theLine(b, t); scenes(b, t); ending(b); landing(b) }
+  for (const s of [24, 32, 40, 48, 56, 64]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(CX + VX, s < 64 ? 960 : endY(), 1500 * out(x), 0, 7); c.stroke() } }
+  if (b < 24) opening(b); else { if (b < 65.2) theLine(b, t); if (b < 40 || b >= 48) scenes(q, t); else { write(tr(['*کلمهٔ *مشکوک؟', 'بزن روش، *درست *می‌شه'], ['A *doubtful *word?', 'Tap it, *fixed']), 440, 40, 48, b, { gap: .3, size: tr(104, 118) }); at(1060, () => doubtful(b)) } if (b >= 48) { ending(q); landing(q) } }
 }
 
   // ---------- the player ----------
@@ -149,7 +150,7 @@ function draw(t) {
   say2(tr('با صدا پخش کن', 'Play with sound')); voice.style.cssText += `;height:68px;padding:0 34px;gap:12px;border-radius:34px;background:${FG};color:${BG};font-size:20px;font-weight:700;position:relative`
   const pass = button(tr('رد شدن', 'Skip'), () => skip()); pass.style.cssText += `;background:none;color:${MUT}`
   gate.append(
-    part('position:absolute;inset-inline:24px;bottom:calc(50% + 72px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۳۵ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 35 seconds? Tap and I’ll show you what I do.'))),
+    part('position:absolute;inset-inline:24px;bottom:calc(50% + 72px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۴۰ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 40 seconds? Tap and I’ll show you what I do.'))),
     part('position:absolute;inset-inline:0;top:calc(50% - 52px);display:flex;flex-direction:column;align-items:center', play1, ...low ? [] : [quiet]),
     part(`position:absolute;inset-inline:0;bottom:max(${low ? 8 : 20}px,env(safe-area-inset-bottom));display:flex;flex-direction:${low ? 'row' : 'column'};gap:6px;align-items:center;justify-content:center`, voice, pass))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -183,7 +184,7 @@ function draw(t) {
     // a weak device gets fewer pixels
     if (t - now > .024 && t - now < .2) slow++; if (++seen == 60) { if (slow > 30 && most > 1) { most = Math.max(1, dpr - .5); fit() } seen = slow = 0 }
     now = t; draw(t)
-    const b = t * BPM / 60 - LEAD; if (b > LAND) leave(); if (b > GONE) return end(false)
+    const b = t * BPM / 60 - LEAD - DOUBT; if (b > LAND) leave(); if (b > GONE) return end(false)
     raf = requestAnimationFrame(tick)
   }
   // nothing behind it can be reached meanwhile
@@ -193,5 +194,5 @@ function draw(t) {
   // letters and pictures first, but never more than 2.5 s of waiting
   const ready = Promise.race([wait(2500), Promise.all([...[300, 400, 500, 600, 700, 800].map(x => document.fonts.load(`${x} 50px ${F}`, 'سلام Aa')), ...Object.values(img).map(i => i.decode())]).catch(() => {})])
   if (!o.still) ready.then(() => { gate.style.opacity = 1 })
-  return { el, skip, ready, at: t => { now = t; draw(t); if (t * BPM / 60 - LEAD > LAND) leave() } }
+  return { el, skip, ready, at: t => { now = t; draw(t); if (t * BPM / 60 - LEAD - DOUBT > LAND) leave() } }
 }
