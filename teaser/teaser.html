@@ -1,0 +1,251 @@
+<!doctype html><meta charset="utf-8"><title>Teaser</title>
+<!-- One canvas, one function: draw(seconds). render.py takes its frames; opened through a local server with #play it plays by itself. -->
+<style>
+@font-face{font-family:V;src:url(../web-app/site/fonts/Vazirmatn.woff2);font-weight:100 900}
+body{margin:0;background:#000}canvas{height:100vh;display:block;margin:auto}
+</style><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import { pose, STILL } from '../design/mascot.js'
+const W = 1080, H = 1920, BPM = 120, c = document.getElementById('c').getContext('2d')
+const BG = '#0E1512', FG = '#F3F7F4', MUT = '#A3B1A9', PILL = '#1A2520', G = [31,163,91], WH = [255,255,255], R = [224,57,62]
+const { sin, cos, PI, abs, min, max, exp, hypot, floor } = Math
+const cl = (x, a = 0, b = 1) => min(b, max(a, x)), mix = (a, b, t) => a + (b - a) * t
+const sm = x => { x = cl(x); return x * x * (3 - 2 * x) }, out = x => 1 - (1 - cl(x)) ** 4, inn = x => cl(x) ** 3
+const spring = (x, f = 1.6, d = 5) => x <= 0 ? 0 : 1 - exp(-d * x) * cos(2 * PI * f * x)
+const rgb = (a, b, t) => `rgb(${a.map((v, i) => mix(v, b[i], t) | 0)})`
+const rnd = i => { const x = sin(i * 127.1 + 311.7) * 43758.5453; return x - floor(x) }
+
+// ---------- the logo as one path ----------
+const LOGO = ['M452 92C428.8 92 410 73.2 410 50C410 26.8 428.8 8 452 8C475.2 8 494 26.8 494 50C494 73.2 475.2 92 452 92C338.7 92 225.3 92 112 92',
+  'M112 92C82.4 92 58 115.5 58 145C58 174.5 82.4 198 112 198', 'M112 198C236.7 198 361.3 198 486 198',
+  'M486 198C532.8 198 568 239.7 568 288C568 344.1 554.3 404 506 404C484.4 404 491.6 312 470 312C449.6 312 456.4 404 436 404C418 404 400 404 382 404C358.8 404 340 385.2 340 362C340 338.8 358.8 320 382 320C405.2 320 424 338.8 424 362C424 417.2 399.1 472 350 472',
+  'M350 472C311.1 472 282.6 436.3 284 396',
+  'M284 396C285.4 357.2 289.5 312 256 312C235.6 312 242.4 404 222 404C201.6 404 208.4 334 188 334C167.6 334 174.4 404 154 404C133.6 404 140.4 320 120 320C99.6 320 106.4 404 86 404C65.6 404 72.4 334 52 334C31.6 334 38.4 404 18 404C6.7 404 -4.7 404 -16 404C-38.1 404 -56 386.1 -56 364C-56 341.9 -38.1 324 -16 324C6.1 324 24 341.9 24 364C24 386.1 6.1 404 -16 404C-42.6 404 -66 422.5 -66 448C-66 464.1 -64.8 480.2 -62 496']
+const el = d => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); return p }
+const sample = (d, n) => { const p = el(d), L = p.getTotalLength(); return Array.from({ length: n }, (_, i) => { const q = p.getPointAtLength(L * i / (n - 1)); return [q.x, q.y] }) }
+const word = []
+LOGO.forEach((d, k) => { const L = el(d).getTotalLength(), n = Math.round(L / 3); sample(d, n).forEach(([x, y], i) => {
+  if (k && !i) return
+  const col = k < 2 ? rgb(G, G, 0) : k == 2 ? rgb(G, WH, cl((x - 325) / 90)) : k == 3 ? rgb(WH, WH, 0) : k == 4 ? rgb(WH, R, cl(((x - 330) * -42 + (y - 470) * -58) / (42 * 42 + 58 * 58))) : rgb(R, R, 0)
+  let jaw = k == 0 ? 1 : 0; if (k == 1) { let a = Math.atan2(112 - x, 145 - y); if (a < 0) a += 2 * PI; jaw = 1 - cl(a / PI) }
+  word.push({ x, y, col, jaw, k }) }) })
+const NW = word.length, HINGE = [112, 145], sMouth = word.findIndex(p => p.k == 1)
+const turn = (x, y, a) => { const u = x - HINGE[0], v = y - HINGE[1]; return [HINGE[0] + u * cos(a) + v * sin(a), HINGE[1] - u * sin(a) + v * cos(a)] } // up is positive
+const DOTS = [[470, 254, WH, 2.55], [250, 466, R, 3.25], [202, 466, R, 3.5]], EYES = [[304, 145, 3], [256, 145, 3.0]]
+
+/** the logo creature. o: written 0..1, jaw (rad), eyes 0..1 (up), look [x,y], lid 0..1, bulges [[pos 0..1, size]], beat for the dots */
+function creature(o) {
+  const bul = o.bulges || [], n = floor(NW * cl(o.written ?? 1)); c.lineCap = 'round'
+  let pr = null
+  for (let i = 0; i < n; i++) {
+    const p = word[i], [x, y] = p.jaw ? turn(p.x, p.y, o.jaw * p.jaw) : [p.x, p.y]; let w = 29
+    for (const [b, s] of bul) { const at = mix(sMouth + 20, NW, b); w += s * exp(-(((i - at) / 13) ** 2)) }
+    if (pr) { c.strokeStyle = p.col; c.lineWidth = w; c.beginPath(); c.moveTo(...pr); c.lineTo(x, y); c.stroke() } pr = [x, y]
+  }
+  if (o.pen && pr) { c.fillStyle = '#fff'; c.beginPath(); c.arc(...pr, 21 * o.pen, 0, 7); c.fill() }
+  const dot = (x, y, r, col) => { if (r > 0) { c.fillStyle = col; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill() } }
+  for (const [x, y, col, at] of DOTS) dot(x, y, 19 * spring((o.beat - at) / 1.2, 1.6, 5), rgb(col, col, 0))
+  EYES.forEach(([x, y, at], i) => {
+    const e = o.eyes, s = spring((o.beat - at - i * .25) / 1.2); if (s <= 0) return
+    const [ux, uy] = turn(i ? 192 : 260, 46, o.jaw), hop = sin(PI * cl(e)) * 34, l = o.look || [0, 0], up = cl(e)
+    const px = mix(x, ux, e) + l[0] * 9 * up, py = mix(y, uy, e) - hop + l[1] * 6 * up + (o.jig || 0) * (i ? 1 : -1), r = mix(19, 28 * mix(1, o.pupil ?? 1, .35), up) * s
+    const st = 1 + .22 * sin(PI * cl(e)); const lid = mix(1, max(.35, o.lid ?? 1), up); c.save(); c.translate(px, py + r * (1 - lid) * .85); c.scale(1 / st, st * lid); dot(0, 0, r, rgb(G, G, 0)); c.restore()
+  })
+}
+
+// ---------- rivals ----------
+const RIVALS = [['net', 'اینترنت', 10, 2, '#5fb39a'], ['willow', 'Willow', 12, 1.5, '#6a66cc'], ['superwhisper', 'Superwhisper', 13, 1, '#8a8f8c'], ['aqua', 'Aqua Voice', 14, 1, '#3f9dff'], ['typeless', 'Typeless', 15, 1, '#e8e8e8']]
+// the big ones: eaten in three bites. picture, name, beats of the bites, when it comes, how long that takes, crumbs
+const BOSSES = [['wispr', 'Wispr Flow', [18, 18.5, 19], 15.2, 1.7, '#ffffeb'], ['keys', 'تایپ با انگشت', [22, 22.5, 23], 19.4, 1.5, '#cfd8d2']], img = {}
+for (const k of [...RIVALS.map(r => r[0]), 'wispr'].filter(k => k != 'net')) { img[k] = new Image(); img[k].src = `logos/${k}.jpg` }
+/** every bite: when, colour of the crumbs, of a big one, its first, whether something is swallowed then */
+const CH = [...RIVALS.map(r => ({ at: r[2], col: r[4], gulp: true })), ...BOSSES.flatMap(o => o[2].map((at, i) => ({ at, col: o[5], big: true, first: !i, gulp: i == 2 })))]
+function drawn(k, s) { // the two that are no app: the internet and the keyboard
+  const h = s / 2; c.fillStyle = k == 'net' ? '#22403a' : '#232a27'; c.fillRect(-h, -h, s, s); c.save(); c.scale(s / 100, s / 100); c.strokeStyle = c.fillStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; c.beginPath()
+  if (k == 'net') { c.lineWidth = 6; for (const r of [14, 28, 42]) { c.moveTo(r * cos(-2.36), 24 + r * sin(-2.36)); c.arc(0, 24, r, -2.36, -.78) } c.stroke(); c.beginPath(); c.arc(0, 23, 5, 0, 7); c.fill() }
+  else { c.lineWidth = 3; c.roundRect(-41, -25, 82, 50, 8); c.stroke(); for (let y = 0; y < 3; y++) for (let x = 0; x < (y == 2 ? 1 : 7); x++) { c.beginPath(); y == 2 ? c.roundRect(-20, 10, 40, 7, 3) : c.roundRect(-34 + x * 10, -17 + y * 13, 7.5, 7.5, 2); c.fill() } }
+  c.restore()
+}
+function rr(x, y, w, h, r) { c.beginPath(); c.roundRect(x, y, w, h, r) }
+function icon(k, x, y, s, rot = 0, sx = 1, bites = 0) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(sx, 1 / sx); const h = s / 2
+  if (bites) { const p = new Path2D(); p.rect(-h * 1.3, -h * 1.3, s * 1.3, s * 1.3); c.beginPath(); const X = -h + bites * s * .34
+    c.moveTo(h * 1.2, -h * 1.2); c.lineTo(X, -h * 1.2); for (let i = 0; i < 4; i++) { const y0 = -h * 1.0 + i * s * .25; c.lineTo(X, y0); c.arc(X, y0 + s * .125, s * .125, -PI / 2, PI / 2) } c.lineTo(X, h * 1.2); c.lineTo(h * 1.2, h * 1.2); c.closePath(); c.clip() }
+  rr(-h, -h, s, s, s * .225); c.save(); c.clip(); img[k] ? c.drawImage(img[k], -h, -h, s, s) : drawn(k, s); c.restore()
+  rr(-h, -h, s, s, s * .225); c.strokeStyle = 'rgba(255,255,255,.5)'; c.lineWidth = 2.5; c.stroke(); c.restore()
+}
+// jaw opening in degrees at beat b
+function jawAt(b) {
+  let a = 0
+  for (const s of [7, 7.5]) if (b > s - .35 && b < s + .4) a = b < s ? 24 * sm((b - s + .35) / .28) : 24 * (1 - out((b - s) / .12)) - 6 * sin(min(1, (b - s) / .4) * PI)
+  for (const { at: s, big: boss, first } of CH) { const o = boss ? (first ? 1.8 : .32) : .8, top = boss ? 52 : 40
+    if (b > s - o && b <= s) a = max(a, top * (first ? sm((b - s + o) / 1.3) : sm((b - s + o) / (o * .8))))
+    if (b > s && b < s + 1) { const x = b - s; a = min(a || 9e9, mix(top, -10, out(x / .14))); if (x > .14) a = -10 * exp(-(x - .14) * 5) * cos((x - .14) * 14) } }
+  if (b > 23.3 && b < 25) a += 4 * abs(sin((b - 23.3) * 2 * PI)) * (1 - sm((b - 24.4) / .5))
+  if (b > 25.75 && b < 26.7) a = 20 * sm((b - 25.75) / .2) * (1 - sm((b - 26.3) / .35)) + sin(b * 90) * 1.5 * sm((b - 25.9) * 9) * (1 - sm((b - 26.2) / .1))
+  return a * PI / 180
+}
+function camera(b) { // zoom, centre in logo units
+  const z = sm((b - 5) / 2) * (1 - sm((b - 26.6) / 1.2)); let s = mix(1.3, 1.46, z), x = mix(251, 262, z), y = mix(252, 178, z), sh = 0
+  for (const { at: s0, big } of CH) if (b >= s0) sh += exp(-(b - s0) * 7) * (big ? 15 : 9)
+  sh += b > 25.9 && b < 26.4 ? 4 : 0; for (const [, , [f]] of BOSSES) if (b > f - 1.5 && b < f) sh += 2.5 * sm((b - f + 1.5) / 1.4)
+  s *= 1 + sh * .0022; return [s, x, y, sh]
+}
+
+function opening(b) {
+  const [s, cx, cy, sh] = camera(b), jaw = jawAt(b), e = b < 13 ? cl(spring((b - 5) / 1.5, 1, 4.5), 0, 1.15) : 1 - sm((b - 26.7) / .75)
+  c.save(); c.translate(W / 2 + sin(b * 61) * sh, 900 + cos(b * 53) * sh); c.scale(s, s)
+  // the bite throws the body: a small squash about the foot
+  let q = 0; for (const { at: s0 } of CH) if (b >= s0) q += exp(-(b - s0) * 6) * cos((b - s0) * 16) * .045
+  c.scale(1 + q, 1 - q); c.translate(-cx, -cy)
+  // rivals behind the jaws
+  let look = [0, 0], front = null
+  const hungry = b > 6.4 && b < 7; if (b > 6.3 && b < 8) look = [b < 6.7 ? -1 : b < 7.2 ? 1 : 0, 0]
+  for (const [k, name, at, len, col] of RIVALS) { if (b < at - len - .1 || b > at) continue
+    const x = (b - at + len) / len, inx = out(cl(x / .5)), go = inn(cl((x - .62) / .38)), bob = sin(b * 5 + at) * 8
+    const px = mix(mix(790, 560, inx), 262, go), py = mix(mix(-60, 92, inx) + bob, 138, go), sz = mix(142, 96, go)
+    icon(k, px, py, sz, .1 * sin(b * 4 + at) + (1 - inx) * .7 - go * .5, 1 - .12 * go + (go > 0 && go < .1 ? .1 : 0))
+    if (go < .3) { c.globalAlpha = inx * (1 - go * 3.3); c.fillStyle = MUT; c.font = '500 24px V'; c.textAlign = 'center'; c.direction = k == 'net' ? 'rtl' : 'ltr'; c.fillText(name, px, py - 90); c.globalAlpha = 1 }
+    const d = hypot(px - 220, py - 30); look = [(px - 220) / d, (py - 30) / d] }
+  let pupil = 1
+  for (const [k, name, bites, from, len] of BOSSES) { const f = bites[0]; if (b < from || b >= bites[2]) continue
+    const i = bites.filter(s0 => b >= s0).length, inx = sm((b - from) / len), px = mix(800, 478, inx) - 88 * i + 88 * (i ? 1 - out((b - bites[i - 1]) / .3) : 0), scared = b > f - .9 ? sin(b * 75) * 4 : 0
+    icon(k, px + scared, 42 + 5 * sin(b * 3), 285, .05 * sin(b * 2.2), 1, i)
+    if (b < f) { c.globalAlpha = inx * (1 - sm((b - f + .35) / .3)); c.fillStyle = MUT; c.font = '500 30px V'; c.textAlign = 'center'; c.direction = k == 'keys' ? 'rtl' : 'ltr'; c.fillText(name, px, -124); c.globalAlpha = 1; pupil = 1 + .5 * sm((b - f + 1) / .4) }
+    look = [.95, mix(-.1, 0, inx)] }
+  // what was swallowed runs along the line
+  const bulges = []
+  for (const { at: s0, big, gulp } of CH) { if (!gulp) continue; const x = (b - s0 - .1) / (big ? 2.2 : 1.9); if (x > 0 && x < 1) bulges.push([x, (big ? 46 : 25) * min(1, x * 9) * min(1, (1 - x) * 12)]) }
+  let lid = 1; for (const s0 of [6.3, 8.6, 11.1, 16.6, 20.6, 24.6]) lid *= 1 - .95 * exp(-(((b - s0) / .07) ** 2))
+  for (const { at: s0 } of CH) if (b >= s0 && b < s0 + .35) lid = min(lid, mix(.25, 1, sm((b - s0) / .35)))
+  if (b > 25.2 && b < 26.8) { lid = min(lid, .4); look = [0, .3] } if (b > 23.4 && b < 25.2) look = [cos(b * 3) * .6, .8]
+  const jig = b > 4 && b < 5 ? sin(b * 2 * PI * 4) * 9 * sin((b - 4) * PI) : 0
+  creature({ written: sm((b + 3.8) / 6.8) * .45 + cl((b + 3.8) / 6.8) * .55, pen: b < 3.3 ? 1 - sm((b - 3) / .3) : 0, jaw, eyes: e, look, lid, pupil, bulges, beat: b, jig })
+  // crumbs and strokes of the bite; dots out of the tail
+  for (const [i, { at: s0, col, big, gulp }] of CH.entries()) { const x = b - s0
+    if (x > 0 && x < 1.3) for (let j = 0; j < 14; j++) { const a = -PI * (.55 * rnd(j + i * 20) - .15), v = 260 + 420 * rnd(j * 3 + i), tt = x * .5
+      c.fillStyle = col; c.globalAlpha = 1 - sm((x - .7) / .6); const z = 5 + 9 * rnd(j * 7 + i); c.save(); c.translate(400 + cos(a) * v * tt, 140 + sin(a) * v * tt + 900 * tt * tt); c.rotate(j + x * 9); rr(-z, -z, 2 * z, 2 * z, z * .45); c.fill(); c.restore() }
+    c.globalAlpha = 1
+    if (x > 0 && x < .4) { c.strokeStyle = FG; c.lineWidth = 7 * (1 - x / .4); for (let j = 0; j < 5; j++) { const a = -1.05 + j * .42, r0 = 110 + 130 * out(x / .4), r1 = r0 + 55 * (1 - x / .4); c.beginPath(); c.moveTo(430 + cos(a) * r0, 130 + sin(a) * r0); c.lineTo(430 + cos(a) * r1, 130 + sin(a) * r1); c.stroke() } }
+    const y = !gulp ? -1 : (b - s0 - .1 - (big ? 2.2 : 1.9)); if (y > 0 && y < 1) { c.fillStyle = col; c.globalAlpha = 1 - y; c.beginPath(); c.arc(-62 + 26 * y * (i % 2 ? 1 : -1), 520 + 150 * y * y + 20 * y, 12 * (1 - y * .5), 0, 7); c.fill(); c.globalAlpha = 1 } }
+  if (b > 25.9 && b < 27) for (let j = 0; j < 4; j++) { const x = cl((b - 25.9 - j * .1) / .8); if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.8 * (1 - x)})`; c.lineWidth = 6 * (1 - x); c.beginPath(); c.arc(530 + 130 * x, 120 - 90 * x - j * 14, 14 + 40 * x + j * 5, 0, 7); c.stroke() } }
+  c.restore()
+  say('گشنمه…', 6.5, 8.2, b); say('به‌به!', 16.4, 18, b); say('اینم روش!', 20.4, 22, b); say('آخیش…', 26, 27.2, b)
+}
+function say(s, a, z, b) { if (b < a || b > z) return; const p = spring((b - a) / 1.2, 1.5, 6), o = 1 - sm((b - z + .25) / .25); c.save(); c.translate(W / 2, 1450); c.scale(.85 + .15 * p, .85 + .15 * p); c.globalAlpha = o * cl(p * 2); c.fillStyle = FG; c.font = '300 92px V'; c.textAlign = 'center'; c.direction = 'rtl'; c.fillText(s, 0, 0); c.restore() }
+
+// ---------- the line that becomes everything ----------
+const N = 360, box = (w, h, r) => `M0 ${-h / 2}H${-w / 2 + r}A${r} ${r} 0 0 0 ${-w / 2} ${-h / 2 + r}V${h / 2 - r}A${r} ${r} 0 0 0 ${-w / 2 + r} ${h / 2}H${w / 2 - r}A${r} ${r} 0 0 0 ${w / 2} ${h / 2 - r}V${-h / 2 + r}A${r} ${r} 0 0 0 ${w / 2 - r} ${-h / 2}H0`
+const lock = l => `M85 ${-30 - l}V${-105 - l}A85 85 0 0 0 -85 ${-105 - l}V-30H-105A35 35 0 0 0 -140 5V135A35 35 0 0 0 -105 170H105A35 35 0 0 0 140 135V5A35 35 0 0 0 105 -30H-85`
+const ring = (n, f) => 'M' + Array.from({ length: n + 1 }, (_, i) => f(i / n * 2 * PI - PI / 2).map(v => v.toFixed(2)).join(' ')).join('L')
+const wpts = Array.from({ length: N }, (_, i) => { const p = word[Math.round(i / (N - 1) * (NW - 1))]; return [(p.x - 251) * 1.3, (p.y - 252) * 1.3] })
+const S = {
+  logo: wpts, open: sample(lock(62), N), shut: sample(lock(0), N), field: sample(box(880, 190, 54), N),
+  under: Array.from({ length: N }, (_, i) => { const u = i / (N - 1); return [mix(185, -185, u) - 148, 9 * sin(u * 2 * PI * 5)] }),
+  swap: sample('M130 -125L190 -70L130 -15M190 -70'.replace(/M190.*/, '') + 'L190 -70H-140C-230 -70 -230 0 -140 0H140C230 0 230 70 140 70H-190L-130 15L-190 70L-130 125', N),
+  doc: sample('M-75 105H60A22 22 0 0 0 60 60H-60A22 22 0 0 1 -60 15H60A22 22 0 0 0 60 -30H-75H60A22 22 0 0 0 60 -30H140V-105L65 -180H-105A35 35 0 0 0 -140 -145V145A35 35 0 0 0 -105 180H105A35 35 0 0 0 140 145V-30', N),
+  phone: sample(box(230, 440, 44), N), gear: sample(ring(400, a => { const r = 118 + 24 * cl(sin(a * 8) * 2.4, -1, 1); return [cos(a) * r, sin(a) * r] }), N),
+  star: sample(ring(400, a => { const k = ((a + PI / 2) / (2 * PI) * 5 + 1e-9) % 1, d = abs(k - .5) * 2, A = 170, B = 78, th = PI / 5, t = 1 - d, p = [A, 0], q = [B * cos(th), B * sin(th)], x = mix(p[0], q[0], t), y = mix(p[1], q[1], t), r = hypot(x, y), g = Math.atan2(y, x), sg = k < .5 ? 1 : -1, base = Math.round((a + PI / 2) / (2 * PI) * 5 + (k == .5 ? .01 : 0)) * 2 * PI / 5 - PI / 2; return [cos(base + sg * g) * r, sin(base + sg * g) * r] }), N),
+  clock: sample('M60 60L0 0V-95V0M0 0'.replace(/M0 0$/, '') + 'V-150A150 150 0 1 0 1 -150', N),
+}
+const wave = (t, h, w = 440, waves = 4) => Array.from({ length: N }, (_, i) => { const u = i / (N - 1), lv = .45 + .55 * abs(sin(t * 5.3 - u * 3) * sin(t * 2.9 - u * 1.7 + 1)); return [mix(w, -w, u), -(sin(PI * u) ** .8) * lv * h * sin(2 * PI * waves * u - 7.5 * t)] })
+const lineCol = Array.from({ length: N }, (_, i) => { const u = i / (N - 1), a = u < .5 ? cl((u - .12) / .2) : 1 - cl((u - .66) / .22); return rgb(u < .5 ? G : R, WH, a) })
+const logoCol = Array.from({ length: N }, (_, i) => word[Math.round(i / (N - 1) * (NW - 1))].col)
+// [beat, shape, y, stroke]
+const LINE = [[24, 'wave', 1010, 22], [28, 'open', 1010, 24], [30, 'shut', 1010, 24], [32, 'field', 930, 9], [36, 'under', 1105, 13], [40, 'swap', 1000, 20], [44, 'doc', 890, 20], [48, 'phone', 1010, 20], [50, 'gear', 1010, 24], [52, 'star', 960, 24], [54, 'clock', 1000, 24], [56, 'logo', 760, 37.7]]
+function theLine(b, t) {
+  let i = LINE.findLastIndex(l => b >= l[0]); if (i < 0) return
+  const pts = k => k == 'wave' ? wave(t, 190) : S[k], [at, k, y, w] = LINE[i], [, k0, y0, w0] = i ? LINE[i - 1] : [0, 'logo', 900, 37.7]
+  const A = pts(k0), B = pts(k), x = (b - at) / 2, kick = exp(-(b % 1) * 5) * (b < 56 ? 1 : 0); c.save(); c.translate(W / 2, 0); c.lineCap = 'round'; let p0
+  for (let j = 0; j < N; j++) { const u = j / (N - 1), m = spring(x - u * .07, 1.15, 8.5), X = mix(A[j][0], B[j][0], m), Y = mix(A[j][1] + y0, B[j][1] + y, m)
+    if (p0) { c.strokeStyle = k == 'logo' ? logoCol[j] : k0 == 'logo' && x < .15 ? logoCol[j] : lineCol[j]; c.lineWidth = mix(w0, w, cl(m)) * (1 + .16 * kick); c.beginPath(); c.moveTo(...p0); c.lineTo(X, Y); c.stroke() } p0 = [X, Y] }
+  c.restore()
+}
+
+// ---------- words ----------
+/** words come one by one on eighths, written from the right to the left; *word is bold */
+function write(lines, y, a, z, b, { size = 118, gap = .5, col = FG, lead = 1.38, dir = 'rtl', w0 = 300, w1 = 800 } = {}) {
+  if (b < a || b > z) return; let k = 0; const leave = inn((b - z + .28) / .28)
+  c.textAlign = dir == 'rtl' ? 'right' : 'left'; c.direction = dir; c.textBaseline = 'alphabetic'
+  lines.forEach((ln, li) => { const ws = ln.split(' ').map(s => [s.replace(/^\*/, ''), s[0] == '*']), f = q => `${q ? w1 : w0} ${size}px V`, sp = size * .26
+    const m = ws.map(([s, q]) => { c.font = f(q); return c.measureText(s).width }), total = m.reduce((p, q) => p + q, 0) + sp * (ws.length - 1); let x = W / 2 + (dir == 'rtl' ? 1 : -1) * total / 2; const Y = y + li * size * lead
+    ws.forEach(([s, q], i) => { const p = out((b - a - k * gap) / .7); k++; if (p > 0) { c.save(); c.beginPath(); const x0 = dir == 'rtl' ? x - m[i] - 14 : x - 14, w = m[i] + 28
+      if (dir == 'rtl') c.rect(x0 + w * (1 - p), Y - size * 1.25, w * p - w * leave, size * 2); else c.rect(x0 + w * leave, Y - size * 1.25, w * p - w * leave, size * 2)
+      c.clip(); c.font = f(q); c.fillStyle = Array.isArray(col) ? (q ? col[1] : col[0]) : col; c.fillText(s, x, Y + (1 - p) * size * .25); c.restore() } x += (dir == 'rtl' ? -1 : 1) * (m[i] + sp) }) })
+}
+const sub = (s, a, z, b, y = 1430) => write([s], y, a, z, b, { size: 54, gap: .12, col: MUT, w0: 400 })
+const show = (a, z, b) => cl(spring((b - a) / 1.3, 1.4, 6), 0, 1.2) * (1 - inn((b - z + .25) / .25))
+
+function mic(x, y, s, p) { // mascot.js draw(), on a canvas
+  const L = -mix(9.6, 13.2, p.leftArm) + p.leftX, l = mix(-3, -10.5, p.leftArm) + p.handsY * p.leftArm, Rr = mix(9.6, 13.2, p.rightArm) + p.rightX, r = mix(-3, -10.5, p.rightArm) + p.handsY * p.rightArm
+  c.save(); c.translate(x, y); c.scale(s, s); c.translate(0, 12.6 - p.rise); c.rotate(p.lean * PI / 180); c.scale(2 - p.tall, p.tall); c.translate(0, -12.6)
+  c.strokeStyle = rgb(R, R, 0); c.lineWidth = 2.6; c.lineCap = c.lineJoin = 'round'
+  c.stroke(new Path2D(`M${L} ${l}Q${-mix(9.6, 11.2, p.leftArm)} ${mix(-2.6, -3, p.leftArm)} -9.6 -2A9.6 9.6 0 0 0 9.6 -2Q${mix(9.6, 11.2, p.rightArm)} ${mix(-2.6, -3, p.rightArm)} ${Rr} ${r}M0 7.6V12.4M-4.6 12.6H4.6`))
+  c.fillStyle = '#fff'; rr(-6.6, -14, 13.2, 18.6, 6.6); c.fill(); c.fillStyle = rgb(R, R, 0)
+  for (const [u, X, Y] of [[p.leftArm, L, l], [p.rightArm, Rr, r]]) if (u > .3) { c.beginPath(); c.arc(X, Y, mix(1.3, 2.3, sm(u * 2 - .6)), 0, 7); c.fill() }
+  for (const [d, o] of [[-1, p.left], [1, p.right]]) { const X = d * 2.7 + p.lookX, Y = -5.8 + p.lookY
+    if (p.glad < 1) { c.globalAlpha = 1 - p.glad; c.fillStyle = rgb(G, G, 0); c.beginPath(); c.ellipse(X, Y, 1.6, 1.6 * max(.28, o), 0, 0, 7); c.fill() }
+    if (p.glad > 0) { c.globalAlpha = p.glad; c.strokeStyle = rgb(G, G, 0); c.lineWidth = 1.3; c.beginPath(); c.ellipse(X, Y + .6, 1.7, 1.8, 0, PI + .35, 2 * PI - .35); c.stroke() } c.globalAlpha = 1 }
+  c.restore()
+}
+function chip(s, x, y, a, z, b, { on = false, size = 46, dir = 'rtl' } = {}) { const p = show(a, z, b); if (p <= 0 || b < a) return; c.save(); c.translate(x, y); c.scale(p, p); c.font = `600 ${size}px V`; c.direction = dir; c.textAlign = 'center'; const w = c.measureText(s).width + size * 1.7, h = size * 2.05
+  c.fillStyle = on ? '#158347' : PILL; rr(-w / 2, -h / 2, w, h, h / 2); c.fill(); c.fillStyle = '#fff'; c.fillText(s, 0, size * .34); c.restore() }
+
+function scenes(b, t) {
+  const HY = 480
+  write(['تو *حرف *بزن،'], 560, 24, 28, b, { size: 140 }); write(['من *می‌نویسم.'], 1530, 26, 28, b, { size: 140 })
+  write(['*بدون *اینترنت'], HY + 40, 28, 32, b, { size: 140 }); sub('همه‌چیز روی دستگاه خودت می‌مونه', 30, 32, b)
+
+  write(['توی *هر *برنامه‌ای', 'که می‌نویسی'], HY - 60, 32, 36, b, { gap: .25 })
+  if (b >= 32 && b < 36) { const o = sm((b - 32.3) * 4) * (1 - inn((b - 35.75) / .25)), ap = ['تلگرام', 'واتساپ', 'ایمیل', 'ورد'][min(3, floor(b - 32))]
+    c.globalAlpha = o; c.font = '600 44px V'; c.direction = 'rtl'; c.textAlign = 'right'; c.fillStyle = MUT; c.fillText(ap, W / 2 + 420, 800 - 10 * exp(-(b % 1) * 9)); c.font = '400 52px V'
+    const ws = 'سلام، پنج دقیقه دیگه می‌رسم'.split(' '), n = cl(floor((b - 33.5) / .35) + 1, 0, ws.length), s = ws.slice(0, n).join(' '); c.fillStyle = FG; c.fillText(s, W / 2 + 385, 948)
+    if (b % 1 < .55 || n && n < 5) { c.fillStyle = '#4CCB85'; c.fillRect(W / 2 + 385 - c.measureText(s).width - (n ? 14 : 0), 895, 5, 70) } c.globalAlpha = 1
+    const m = sm((b - 33.25) / .3), sc = show(32.2, 36, b), press = 1 - .1 * exp(-(((b - 33.2) / .09) ** 2)); c.save(); c.translate(W / 2, 1250); c.scale(sc * press, sc * press); const w = mix(270, 640, m), h = mix(270, 190, m)
+    c.fillStyle = PILL; rr(-w / 2, -h / 2, w, h, h / 2); c.fill()
+    if (m < .6) { c.globalAlpha = 1 - m / .6; mic(0, 0, 6.1, pose('wave', cl((b - 32.2) / 1.6))); c.globalAlpha = 1 }
+    if (m > .4) { const q = wave(t, 62, 250, 4); c.globalAlpha = (m - .4) / .6; c.lineWidth = 11; c.lineCap = 'round'; for (let i = 3; i < N; i += 3) { c.strokeStyle = lineCol[i]; c.beginPath(); c.moveTo(...q[i - 3]); c.lineTo(...q[i]); c.stroke() } c.globalAlpha = 1 } c.restore() }
+
+  write(['*انگلیسی', 'وسط *فارسی'], HY - 40, 36, 40, b, { gap: .3 }); write(['فردا یه *meeting', 'مهم دارم'], 1055, 37.5, 40, b, { size: 104, gap: .28, lead: 1.75, col: [MUT, '#fff'] })
+  write(['*ترجمه، آفلاین'], HY, 40, 44, b, { size: 130 }); write(['امروز هوا عالیه'], 800, 41, 44, b, { size: 84, gap: .2, w0: 400 }); write(['The weather is', '*great today'], 1260, 42, 44, b, { size: 84, gap: .2, w0: 400, w1: 400, dir: 'ltr', col: '#fff' })
+
+  write(['*ویس و *ویدیو', 'به *متن'], HY - 80, 44, 48, b, { gap: .25 })
+  if (b >= 44.4 && b < 48) ['ویس تلگرام', 'پادکست', 'ویدیو'].forEach((s, i) => { const a = 44.5 + i * .25, p = show(a, 48, b); if (b < a) return; const y = 1195 + i * 118, f = sm((b - a - .3) / (1.1 + i * .25)); c.save(); c.translate(W / 2, y); c.scale(p, p); rr(-330, -48, 660, 96, 48); c.save(); c.clip(); c.fillStyle = PILL; c.fillRect(-330, -48, 660, 96); c.fillStyle = '#158347'; c.fillRect(330 - 660 * f, -48, 660 * f, 96); c.restore()
+    c.font = '600 42px V'; c.fillStyle = '#fff'; c.direction = 'rtl'; c.textAlign = 'right'; c.fillText(s, 285, 15); c.textAlign = 'left'; c.direction = 'ltr'; if (f < 1) c.fillText((floor(f * 100) + '٪').replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]), -285, 15); else { c.strokeStyle = '#fff'; c.lineWidth = 8; c.lineCap = c.lineJoin = 'round'; c.beginPath(); c.moveTo(-285, 2); c.lineTo(-268, 18); c.lineTo(-236, -16); c.stroke() } c.restore() })
+  chip('Word', 540 - 290, 890, 46.5, 48, b, { dir: 'ltr' }); chip('PDF', 540 + 290, 890, 47, 48, b, { dir: 'ltr' })
+
+  write(['*صدای خود گوشی', 'هم *می‌شه *متن'], HY - 50, 48, 50, b, { gap: .14 })
+  if (b >= 48 && b < 50) { for (let j = 0; j < 3; j++) { const x = ((b * 1 + j / 3) % 1); c.strokeStyle = `rgba(243,247,244,${.55 * (1 - x) * sm((b - 48.2) * 4) * (1 - sm((b - 49.7) / .3))})`; c.lineWidth = 9; for (const d of [0, PI]) { c.beginPath(); c.arc(W / 2, 1010, 175 + 190 * x, d - .55, d + .55); c.stroke() } } }
+  if (b >= 48.3 && b < 50) [150, 110, 140, 70].forEach((w, i) => { const p = out((b - 48.4 - i * .3) / .3) * (1 - sm((b - 49.75) / .2)); c.strokeStyle = FG; c.lineWidth = 12; c.lineCap = 'round'; if (p > .02) { c.beginPath(); c.moveTo(W / 2 + 75, 900 + i * 58); c.lineTo(W / 2 + 75 - w * p, 900 + i * 58); c.stroke() } })
+
+  write(['یه منو *دور *دکمه'], HY, 50, 52, b, { gap: .14 })
+  if (b >= 50 && b < 52) { const e = sm((b - 50.1) * 5) * (1 - sm((b - 51.8) * 6)); c.fillStyle = rgb(G, G, 0); for (const d of [-1, 1]) { c.beginPath(); c.arc(W / 2 + d * 26, 1005, 16 * e, 0, 7); c.fill() }
+    [['copy', 'کپی'], ['star', 'عبارت‌ها'], ['EN', 'زبان'], ['A', 'ترجمه'], ['share', 'فرستادن']].forEach(([k, s], i) => { const a = -PI / 2 + i * 2 * PI / 5, p = show(50.25 + i * .15, 52, b); if (b < 50.25 + i * .15) return; c.save(); c.translate(W / 2 + cos(a) * 315 * p, 1010 + sin(a) * 285 * p); c.scale(p, p); c.fillStyle = PILL; c.beginPath(); c.arc(0, 0, 78, 0, 7); c.fill(); c.strokeStyle = c.fillStyle = '#fff'; c.lineWidth = 6; c.lineJoin = c.lineCap = 'round'; c.textAlign = 'center'; c.direction = 'ltr'
+      if (k == 'copy') { rr(-12, -12, 38, 38, 9); c.stroke(); c.beginPath(); c.moveTo(-26, 12); c.lineTo(-26, -18); c.quadraticCurveTo(-26, -26, -18, -26); c.lineTo(12, -26); c.stroke() } else if (k == 'star') { c.beginPath(); for (let j = 0; j < 10; j++) { const r = j % 2 ? 14 : 32, q = -PI / 2 + j * PI / 5; c.lineTo(cos(q) * r, sin(q) * r) } c.closePath(); c.stroke() } else if (k == 'share') { c.beginPath(); c.moveTo(20, -20); c.lineTo(-20, 0); c.lineTo(20, 20); c.stroke(); for (const [x, y] of [[20, -20], [-20, 0], [20, 20]]) { c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill() } } else { c.font = '700 48px V'; c.fillText(k == 'EN' ? 'EN' : 'آA', 0, 17) }
+      c.font = '500 36px V'; c.direction = 'rtl'; c.fillStyle = MUT; c.fillText(s, 0, i ? 122 : -98); c.restore() }) }
+
+  write(['جمله‌های *همیشگیت', 'با *دو *ضربه'], HY - 50, 52, 54, b, { gap: .14, size: 106 }); chip('سلام، چطوری؟ خوبی؟', 540, 1270, 52.6, 54, b); chip('الان می‌رسم', 540, 1390, 53, 54, b, { on: true })
+  write(['*سابقهٔ گفته‌هات'], HY, 54, 56, b, { gap: .14 }); sub('فقط پیش خودت', 54.7, 56, b, 1330)
+}
+
+function ending(b) {
+  if (b < 57.2) return
+  const j = b > 60 && b < 62.6, e = b < 61.6 ? cl(spring((b - 59.5) / 1.3, 1, 5), 0, 1.12) : 1 - sm((b - 61.7) / .6); let jaw = 0
+  for (const s of [60.5, 61]) if (b > s - .3 && b < s + .35) jaw = b < s ? 24 * sm((b - s + .3) / .25) : 24 * (1 - out((b - s) / .12)) - 5 * sin(min(1, (b - s) / .35) * PI)
+  c.fillStyle = BG; c.fillRect(0, 300, W, 860); c.save(); c.translate(W / 2, 760); c.scale(1.3, 1.3); c.translate(-251, -252)
+  creature({ jaw: jaw * PI / 180, eyes: b < 59.5 ? 0 : max(0, e), look: [b < 61.2 ? 0 : .4, .2], lid: 1 - .95 * exp(-(((b - 61.35) / .07) ** 2)), beat: b - 57.2 + 2.5 }); c.restore()
+  write(['*رایگان، آفلاین، *فارسی'], 1290, 58, 99, b, { size: 84, gap: .5 })
+  write(['minevisamapp.ir'], 1440, 60, 99, b, { size: 74, dir: 'ltr', w0: 700, col: '#4CCB85' }); write(['اندروید، ویندوز و مرورگر'], 1550, 61, 99, b, { size: 48, gap: .2, w0: 400, col: MUT })
+}
+const END = 66.5, LEAD = 4 // the pen begins 4 beats before beat 0
+const MORE = 4 // the keyboard's own beats: the features begin at beat 28, and are written as if it were 24
+window.duration = (END + MORE + LEAD) * 60 / BPM
+window.draw = t => { let b = t * BPM / 60 - LEAD; const first = b < 24 + MORE; if (!first) b -= MORE; c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.fillStyle = BG; c.fillRect(0, 0, W, H)
+  // rings of the big hits
+  if (!first) for (const s of [24, 32, 40, 48, 56]) { const x = (b - s) / 1.6; if (x > 0 && x < 1) { c.strokeStyle = `rgba(243,247,244,${.22 * (1 - x)})`; c.lineWidth = 60 * (1 - x) + 1; c.beginPath(); c.arc(W / 2, s < 56 ? 960 : 760, 1250 * out(x), 0, 7); c.stroke() } }
+  if (first) opening(b); else { if (b < 57.2) theLine(b, t); scenes(b, t); ending(b) }
+  const f = !first && b < 25 ? .5 * (1 - out((b - 24) / .6)) : 0; if (f) { c.fillStyle = `rgba(255,255,255,${f})`; c.fillRect(0, 0, W, H) } }
+window.ready = Promise.all([...[300, 400, 500, 600, 700, 800].map(w => document.fonts.load(`${w} 50px V`, 'سلام Aa')), ...Object.values(img).map(i => i.decode())])
+await window.ready; window.go = 1; draw(0)
+if (location.hash == '#play') { const a = new Audio('out/beat.wav'); a.controls = true; document.body.append(a); const f = () => { draw(a.currentTime); requestAnimationFrame(f) }; f() }
+</script>

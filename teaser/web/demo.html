@@ -1,0 +1,12 @@
+<!doctype html><html lang="fa" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Intro</title>
+<!-- served from the project's folder: python -m http.server, then /teaser/web/demo.html ; ?en ?rivals ?light -->
+<script type="importmap">{"imports":{"/teaser/web/mascot.js":"/design/mascot.js"}}</script>
+<style>@font-face{font-family:Vazirmatn;src:url(../../web-app/site/fonts/Vazirmatn.woff2);font-weight:100 900}
+body{margin:0;background:#0E1512;color:#F3F7F4;font:300 44px/1.6 Vazirmatn;padding:60px 24px}body.light{background:#fff;color:#0E1512}#logo svg{width:300px;display:block}main{max-width:560px;margin:auto}</style>
+<main>تو حرف بزن، من<div id="logo"></div></main>
+<script type="module">
+import { play } from './intro.js'
+const q = new URLSearchParams(location.search), box = document.getElementById('logo'); document.body.classList.toggle('light', q.has('light'))
+box.innerHTML = await (await fetch(`../../logo/word-on-${q.has('light') ? 'light' : 'dark'}.svg`)).text(); const target = box.firstChild; target.style.visibility = 'hidden'
+window.intro = play({ lang: q.has('en') ? 'en' : 'fa', rivals: q.has('rivals'), target, still: q.has('still'), anyway: true, done: s => { target.style.visibility = ''; window.over = s ? 'skipped' : 'ended' } }); await window.intro.ready; window.go = 1
+</script></html>

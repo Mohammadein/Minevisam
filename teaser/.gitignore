@@ -1,0 +1,5 @@
+logos/
+out/
+*.m4a
+# the music of the opening: made by beat.py, the site needs it
+!/web/intro.m4a
