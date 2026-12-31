@@ -1,5 +1,6 @@
 // Small things every part of the page uses.
 import { S } from './store.js'
+import ICONS from './icons.js' // written by build.mjs
 
 export const $ = (q, r = document) => r.querySelector(q), $$ = (q, r = document) => [...r.querySelectorAll(q)]
 export const tr = (fa, en) => S.ui == 'en' ? en : fa
@@ -8,12 +9,11 @@ export const percent = p => tr(`${num(Math.floor(p * 100))}٪`, `${Math.floor(p 
 export const esc = s => s.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`)
 
 const icon = (d, s = 22, c = '') => `<svg class="i ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`
-export const GO = icon('<path d="M14.5 5.5L8 12l6.500 6.500"/>', 20, 'go-on'), DOWN = icon('<path d="M6 9.500l6 6 6-6"/>', 18), BACK = icon('<path d="M9.500 5.500L16 12l-6.500 6.500"/>', 24)
-export const COPY = icon('<path d="M11 8.500h6.500a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6.500a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.500 15v-8.500a2 2 0 0 1 2-2h7.500"/>'), CLOSE = icon('<path d="M6 6l12 12M18 6L6 18"/>', 20)
-export const EDIT = icon('<path d="M5 19l.9-3.900L16.600 4.400a1.600 1.600 0 0 1 2.300 0l.7.7a1.600 1.600 0 0 1 0 2.300L8.900 18.100z"/>'), PAGE = icon('<path d="M13.500 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.500zM13.500 4v4.500h4.500M9.500 13h5M9.500 16h3.500"/>')
-export const STAR = icon('<path d="M12 3.600l2.600 5.300l5.800.850l-4.200 4.100l1 5.800l-5.200-2.750l-5.200 2.750l1-5.800l-4.200-4.100l5.800-.850z"/>', 22, 'star')
-export const TURN = icon('<path d="M11.500 20l4.500-11.500l4.500 11.500M13 16.200h6M6.500 8v8.500M3.200 5.200c.9-1.500 2.100-1.500 3.300-.7c1.200.8 2.400.8 3.300-.7"/>'), DONE = icon('<path pathLength="1" d="M5 12.500l4.800 4.800L19.500 7"/>', 22, 'done')
-export const LOCK = icon('<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V7.800a4 4 0 0 1 8 0v2.700"/>', 20)
+/** An icon of the set all three apps share: ../../../design/icons. */
+export const pic = (k, s = 22, c = 'of') => icon(`<path d="${ICONS[k]}"/>`, s, c)
+export const GO = icon('<path d="M14.5 5.5L8 12l6.500 6.500"/>', 20, 'go-on'), DOWN = icon('<path d="M6 9.500l6 6 6-6"/>', 18, 'down-on'), BACK = icon('<path d="M9.500 5.500L16 12l-6.500 6.500"/>', 24)
+export const COPY = pic('copy', 22, ''), CLOSE = pic('close', 20, ''), EDIT = pic('writing', 22, ''), PAGE = pic('page', 22, ''), STAR = pic('phrases', 22, 'star'), TURN = pic('translate', 22, ''), LOCK = pic('lock', 20, '')
+export const DONE = icon('<path pathLength="1" d="M5 12.500l4.800 4.800L19.500 7"/>', 22, 'done')
 
 /** New lines are words of their own in what the engine says. */
 export const plain = t => t.replace(/ *(\n+) */g, '$1').replace(/ {2,}/g, ' ')

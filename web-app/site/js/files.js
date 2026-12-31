@@ -1,5 +1,5 @@
 // Files to text: several at the same time, each with its own way, text and stop.
-import { $, tr, num, percent, esc, plain, copy, told, offer, paper, glide, COPY, CLOSE, EDIT, PAGE, TURN } from './common.js'
+import { pic, $, tr, num, percent, esc, plain, copy, told, offer, paper, glide, COPY, CLOSE, EDIT, PAGE, TURN } from './common.js'
 import { E, watch, fetched, quit, take, tell, another, most, how, loading, old } from './brain.js'
 import { S, said } from './store.js'
 import { Line, Voice } from './line.js'
@@ -160,7 +160,7 @@ export function draw() {
   })
   for (const [id, v] of cards) if (!list.some(f => f.id == id)) { v.li.remove(); cards.delete(id) }
   })
-  $('#choose', box).textContent = list.length ? tr('فایل دیگه‌ای هم اضافه کن', 'Add more files') : tr('فایل‌ها رو انتخاب کن', 'Choose files')
+  $('#choose', box).innerHTML = pic(list.length ? 'add' : 'folder') + (list.length ? tr('فایل دیگه‌ای هم اضافه کن', 'Add more files') : tr('فایل‌ها رو انتخاب کن', 'Choose files'))
   const top = many + left < 2 ? '' : `<div class="count"><span>${many ? tr(`${num(many)} تا داره نوشته می‌شه`, `${many} being written`) : ''}${left ? tr(`، ${num(left)} تا تو نوبته`, `, ${left} waiting`) : ''}</span><button data-f="stopall">${tr('همه رو نگه دار', 'Stop all')}</button></div>`
   if (cards.top != top || !$('#ftop', box).innerHTML != !top) $('#ftop', box).innerHTML = cards.top = top
   $('#fall', box).innerHTML = ready.length > 1 ? `<div class="all"><b>${tr('همه با هم', 'All together')}</b><div class="acts" data-all>${acts(ready.some(plainly))}</div></div>` : ''

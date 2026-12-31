@@ -9,6 +9,7 @@
 - ترجمه: `engine/translate` همان کد ترجمه‌ی اپ‌ها (`../engine/core`) را برای مرورگر می‌سازد؛ `site/js/translate.js` طرف صفحه است و `translator.js` طرف کارگر. مدل هر جهت (حدود ۱۵ مگابایت) اولین بار که لازم شود دانلود می‌شود.
 - میکروفون بامزه: `site/js/mic.js`؛ شکل و حرکت‌هایش از `../design/mascot.js` می‌آید (`../design/MASCOT.md`).
 - راهنما: متن‌ها در `../design/help.json`، ویدیوها در `videos/` با اسم `android-menu.mp4` و مانند آن (`../design/HELP.md`). بعد از هر تغییر: `build.mjs`، `release.mjs`، `publish.py`. برای ویدیو `ffmpeg` لازم است.
+- آیکون‌ها: از مجموعه‌ی مشترک `../design/icons`؛ `build.mjs` آن را در `site/js/icons.js` می‌گذارد و `pic('نام')` یکی را می‌کشد.
 - صفحه‌ی دانلود و لینک‌ها (`#download`): نشانی، نسخه و حجم (مگابایت) در `links.json`. لینکی که نشانی ندارد «به‌زودی» نشان داده می‌شود.
 - عبارت‌های پرکاربرد: `site/js/often.js`
 - در گیت، چیزهایی که `build.mjs` می‌سازد نیست (`.gitignore`).

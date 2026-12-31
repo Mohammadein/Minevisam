@@ -1,18 +1,20 @@
 // The help: one topic for each ability of the Android app, the Windows app and the site. Texts: ../../../design/help.json; addresses: design/HELP.md
-import { $, tr, esc, DOWN } from './common.js'
+import { $, tr, esc, pic, DOWN } from './common.js'
 import topics from './topics.js' // written by build.mjs
 
 const PLAY = '<svg width="64" height="64" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="32"/><path d="M26 21.500v21l17-10.500z"/></svg>'
+// the topics whose icon has another name
+const OF = { start: 'download', denied: 'lock', language: 'speech', look: 'size', offline: 'lock' }
 const at = () => location.hash.slice(1).split('/')
 const here = () => topics[at()[1]] ? at()[1] : 'web'
 
 export const show = () => {
   const app = here(), names = { web: tr('سایت', 'Website'), android: tr('اندروید', 'Android'), windows: tr('ویندوز', 'Windows') }
   return `<p>${tr('روی هر کدوم بزن تا بگم چطوری کار می‌کنه.', 'Tap one to see how it works.')}</p>
-    <nav class="tabs" aria-label="${tr('راهنمای', 'Help for')}">${Object.entries(names).map(([k, n]) => `<a href="#help/${k}"${k == app ? ' aria-current="true"' : ''}>${n}</a>`).join('')}</nav>`
+    <nav class="tabs" aria-label="${tr('راهنمای', 'Help for')}">${Object.entries(names).map(([k, n]) => `<a href="#help/${k}"${k == app ? ' aria-current="true"' : ''}>${pic(k == 'web' ? 'language' : k, 20)}${n}</a>`).join('')}</nav>`
     + topics[app].map(o => {
       const [t, ...all] = tr(o.fa, o.en), v = o.video
-      return `<details class="topic" data-topic="${o.id}"${o.id == at()[2] ? ' open' : ''}><summary class="row"><b>${esc(t)}</b>${v ? `<em>${tr('ویدیو', 'Video')}</em>` : ''}${DOWN}</summary><div class="in">`
+      return `<details class="topic" data-topic="${o.id}"${o.id == at()[2] ? ' open' : ''}><summary class="row">${pic(app == 'web' && o.id == 'start' ? 'speak' : OF[o.id] || o.id)}<b>${esc(t)}</b>${v ? `<em>${tr('ویدیو', 'Video')}</em>` : ''}${DOWN}</summary><div class="in">`
         + (v ? `<button class="play" data-play="${v.src}" style="--w:${v.w};--h:${v.h}" aria-label="${tr('پخش ویدیوی', 'Play the video of')} ${esc(t)}"><img src="${v.poster}" alt="" loading="lazy" width="${v.w}" height="${v.h}">${PLAY}</button>` : '')
         + all.map(p => `<p>${esc(p)}</p>`).join('') + '</div></details>'
     }).join('')

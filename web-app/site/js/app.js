@@ -1,5 +1,5 @@
 import { S, save, said } from './store.js'
-import { $, $$, tr, num, percent, esc, plain, copy, told, offer, paper, calm, glide, melt, GO, DOWN, BACK, COPY, CLOSE, EDIT, LOCK, TURN, STAR } from './common.js'
+import { pic, $, $$, tr, num, percent, esc, plain, copy, told, offer, paper, calm, glide, melt, GO, DOWN, BACK, COPY, CLOSE, EDIT, LOCK, TURN, STAR } from './common.js'
 import { E, watch, fetched, quit, take, tell, how, loading, old, megabytes } from './brain.js'
 import * as Files from './files.js'
 import { Line, Voice } from './line.js'
@@ -234,19 +234,20 @@ function edit(t, y = '') {
 Files.onEdit(edit)
 
 // ------------------------------------------------ rows and pages
+const OF = { lang: 'speech', theme: 'look', silence: 'timer', lines: 'newline', playful: 'animation' } // options whose icon has another name
 const row = {
-  go: (k, t, v = '', s = '') => `<a class="row" href="#${k}"><b>${t}${s && `<small>${s}</small>`}</b><em>${v}</em>${GO}</a>`,
-  sw: (k, t, s = '', on = S[k]) => `<button class="row" role="switch" aria-checked="${!!on}" data-sw="${k}"><b>${t}${s && `<small>${s}</small>`}</b><i class="sw"></i></button>`,
-  pick: (k, t, all, s = '') => `<label class="row"><b>${t}${s && `<small>${s}</small>`}</b><select data-pick="${k}">${all.map(([v, n]) => `<option value="${v}"${String(S[k]) == String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>${DOWN}</label>`,
+  go: (k, t, v = '', s = '') => `<a class="row" href="#${k}">${pic(k)}<b>${t}${s && `<small>${s}</small>`}</b><em>${v}</em>${GO}</a>`,
+  sw: (k, t, s = '', on = S[k]) => `<button class="row" role="switch" aria-checked="${!!on}" data-sw="${k}">${pic(k == 'history' ? 'keep' : OF[k] || k)}<b>${t}${s && `<small>${s}</small>`}</b><i class="sw"></i></button>`,
+  pick: (k, t, all, s = '') => `<label class="row">${pic(OF[k] || k)}<b>${t}${s && `<small>${s}</small>`}</b><select data-pick="${k}">${all.map(([v, n]) => `<option value="${v}"${String(S[k]) == String(v) ? ' selected' : ''}>${n}</option>`).join('')}</select>${DOWN}</label>`,
 }
 const speech = () => row.pick('lang', tr('<span>زبان</span> گفتار', '<span>Speech</span> language'), [['fa', tr('فارسی', 'Persian')], ['en', tr('انگلیسی', 'English')]])
 const title = t => `<div class="title"><a class="back" href="#" aria-label="${tr('برگشت', 'Back')}">${BACK}</a><h2 tabindex="-1">${t}</h2></div>`
 
 const PAGES = {
   files: () => title(tr('فایل به متن', 'Files to text')) + `<p>${tr('ویس، ضبط جلسه، پادکست یا ویدیو رو بده، متنش رو بگیر. چند تا هم می‌تونی با هم بدی؛ هم‌زمان می‌نویسمشون.', 'Give a voice message, a meeting, a podcast or a video, and get its text. Give several, and they are written at the same time.')}</p>
-    <div class="give"><button class="go" id="choose">${tr('فایل‌ها رو انتخاب کن', 'Choose files')}</button><p class="drag">${tr('یا بکششون روی صفحه و ول کن.', 'Or drag them onto the page.')}</p></div><div class="only">${speech()}</div><div id="ftop"></div><ul id="fl"></ul><div id="fall"></div>`,
+    <div class="give"><button class="go" id="choose">${pic('folder')}${tr('فایل‌ها رو انتخاب کن', 'Choose files')}</button><p class="drag">${tr('یا بکششون روی صفحه و ول کن.', 'Or drag them onto the page.')}</p></div><div class="only">${speech()}</div><div id="ftop"></div><ul id="fl"></ul><div id="fall"></div>`,
   words: () => title(tr('کلمه‌های من', 'My words')) + `<p>${tr('اگه یه کلمه رو درست نمی‌نویسم، اینجا بهم بگو درستش چیه.', 'If I do not write a word as you want it, tell me here what it should be.')}</p>
-    <form id="wf"><label>${tr('من چی می‌نویسم', 'What I write')}<input id="w1" dir="rtl" required placeholder="فیگما" autocomplete="off"></label><label>${tr('باید چی باشه', 'What it should be')}<input id="w2" dir="auto" required placeholder="Figma" autocomplete="off"></label><button class="go">${tr('اضافه کن', 'Add')}</button></form>
+    <form id="wf"><label>${tr('من چی می‌نویسم', 'What I write')}<input id="w1" dir="rtl" required placeholder="فیگما" autocomplete="off"></label><label>${tr('باید چی باشه', 'What it should be')}<input id="w2" dir="auto" required placeholder="Figma" autocomplete="off"></label><button class="go">${pic('add')}${tr('اضافه کن', 'Add')}</button></form>
     <ul>${S.words.map(([a, b], i) => `<li class="word"><b><bdi>${esc(b)}</bdi></b><span><bdi>${esc(a)}</bdi></span><button class="ic" data-del="${i}" aria-label="${tr('حذف', 'Remove')} ${esc(b)}">${CLOSE}</button></li>`).join('')}</ul>`,
   phrases: () => title(tr('عبارت‌های پرکاربرد', 'Phrases I use a lot')) + Often.page(),
   help: () => title(tr('راهنما', 'Help')) + Help.show(),
@@ -306,9 +307,9 @@ const go = h => { if (page() != (h || 'home')) location.hash = h }
 
 function rows() {
   $('#rows').setAttribute('aria-label', tr('بخش‌ها', 'Sections'))
-  $('#rows').innerHTML = `<a class="row home" href="#"><b>${tr('حرف زدن', 'Speak')}</b>${GO}</a>`
+  $('#rows').innerHTML = `<a class="row home" href="#">${pic('speak')}<b>${tr('حرف زدن', 'Speak')}</b>${GO}</a>`
     + row.go('files', tr('فایل به متن', 'Files to text'), '', tr('ویس، جلسه، ویدیو؛ چند تا با هم', 'Voice, meetings, videos, many at once'))
-    + (canTab ? `<button class="row" data-way="tab"><b>${tr('صدای یه تب مرورگر', 'The sound of a browser tab')}<small>${tr('ویدیو یا جلسه‌ای که توی یه تب دیگه پخش می‌شه.', 'A video or a meeting that plays in another tab.')}</small></b>${GO}</button>` : '')
+    + (canTab ? `<button class="row" data-way="tab">${pic('tab')}<b>${tr('صدای یه تب مرورگر', 'The sound of a browser tab')}<small>${tr('ویدیو یا جلسه‌ای که توی یه تب دیگه پخش می‌شه.', 'A video or a meeting that plays in another tab.')}</small></b>${GO}</button>` : '')
     + speech() + (S.lang == 'fa' ? row.go('words', tr('کلمه‌های من', 'My words'), S.words.length ? num(S.words.length) : '') : '')
     + row.go('history', tr('سابقه‌ی گفته‌ها', 'What I said')) + row.go('settings', tr('تنظیمات', 'Settings')) + row.go('help', tr('راهنما', 'Help')) + row.go('download', tr('دانلود و لینک‌ها', 'Downloads and links'), '', tr('اپ ویندوز و اندروید، و گیت‌هاب', 'The Windows and Android apps, and GitHub')).replace('"row"', '"row down"')
   const at = page()
@@ -331,7 +332,7 @@ async function past() {
   if (!el) return
   $('#hp').textContent = !S.history ? tr('سابقه خاموشه و حرف‌های تازه رو نگه نمی‌دارم. از تنظیمات می‌تونی روشنش کنی.', 'The history is off: nothing new is kept. You can turn it on in the settings.') : all.length ? tr('فقط توی همین مرورگره. اگه نمی‌خوایش، از تنظیمات خاموشش کن.', 'In this browser only. If you do not want it, turn it off in the settings.') : tr('هنوز چیزی اینجا نیست. هر چی بگی اینجا می‌مونه، فقط هم توی همین مرورگر.', 'Nothing here yet. What you say is kept here, in this browser only.')
   const fill = () => el.innerHTML = all.slice(0, most).map(o => `<div class="past" data-t="${o.t}">${o.n ? `<b><bdi>${esc(o.n)}</bdi></b>` : ''}<p class="${o.x.length > 500 ? 'cut' : ''}" dir="auto">${esc(o.x)}</p><div><time>${when.format(o.t)}</time>${o.y || turns.has(o.t) ? '' : `<button class="ic" data-past="turn" aria-label="${tr('ترجمه', 'Translate')}">${TURN}</button>`}<button class="ic" data-past="star" aria-pressed="${Often.has(o.x)}" aria-label="${tr('عبارت پرکاربرد', 'A phrase I use a lot')}">${STAR}</button><button class="ic" data-past="open" aria-label="${tr('ویرایش', 'Edit')}">${EDIT}</button><button class="ic" data-past="copy" aria-label="${tr('کپی', 'Copy')}">${COPY}</button><button class="ic" data-past="del" aria-label="${tr('پاک کردن', 'Delete')}">${CLOSE}</button></div></div>`).join('')
-    + (all.length > most ? `<button class="quiet" data-past="more">${tr('بیشتر', 'More')}</button>` : '') + (all.length ? `<button class="quiet" data-past="all">${tr('همه رو پاک کن', 'Delete all')}</button>` : '')
+    + (all.length > most ? `<button class="quiet" data-past="more">${tr('بیشتر', 'More')}</button>` : '') + (all.length ? `<button class="quiet" data-past="all">${pic('delete')}${tr('همه رو پاک کن', 'Delete all')}</button>` : '')
   const under = o => {
     const d = Object.assign(document.createElement('div'), { className: o.x.length > 500 ? 'under cut' : 'under' })
     d.append((turns.get(o.t) || new Translation(o.x, o.y)).el)
@@ -452,10 +453,11 @@ function speak() {
   root.lang = S.ui
   root.dir = S.ui == 'en' ? 'ltr' : 'rtl'
   document.title = tr('می‌نویسم: تو حرف بزن، من می‌نویسم', 'Minevisam: you talk, I write')
+  $('.foot .down').innerHTML = pic('download', 18) + '<span data-t="links"></span>'
   const T = { tap: tr('بزن روش و حرف بزن', 'Tap it and speak'), links: tr('دانلود و لینک‌ها', 'Downloads'), maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
   for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t]
   text.setAttribute('aria-label', tr('متن', 'Text'))
-  $('#hello a').innerHTML = tr('تازه اومدی؟ <u>راهنما رو ببین</u>', 'New here? <u>See how it works</u>')
+  $('#hello a').innerHTML = pic('help') + `<span>${tr('تازه اومدی؟ <u>راهنما رو ببین</u>', 'New here? <u>See how it works</u>')}</span>`
   $('#hello button').setAttribute('aria-label', tr('بستن', 'Close'))
   const u = $('#ui'), en = S.ui == 'en'
   u.textContent = en ? 'فارسی' : 'English'

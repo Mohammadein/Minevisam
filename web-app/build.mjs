@@ -82,13 +82,15 @@ fs.writeFileSync(path.join(site, 'licenses.txt'), [
 
 // the page, with the logo and the icons drawn into it
 const word = (file, k) => read(app, 'logo', file).toString().replace(/ xmlns="[^"]*"/, ` class="${k}"`).replace(/id="(g\w*)"/g, `id="${k}-$1"`).replace(/url\(#(g\w*)\)/g, `url(#${k}-$1)`).replaceAll('<path ', '<path pathLength="1" ')
-const icon = d => `<svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`
+const ICONS = JSON.parse(read(app, 'design/icons/icons.json'))
+fs.writeFileSync(path.join(site, 'js/icons.js'), `// written by build.mjs from ../design/icons\nexport default ${JSON.stringify(ICONS)}\n`)
+const icon = k => `<svg class="i" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[k]}"/></svg>`
 fs.writeFileSync(path.join(site, 'index.html'), read(here, 'index.src.html').toString()
   .replace('@WORD@', word('word-on-light.svg', 'light') + word('word-on-dark.svg', 'dark'))
-  .replaceAll('@COPY@', icon('M11 8.5h6.5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-6.5a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2zM5.500 15v-8.500a2 2 0 0 1 2-2h7.500'))
-  .replaceAll('@TURN@', icon('M11.500 20l4.500-11.500l4.500 11.500M13 16.200h6M6.500 8v8.500M3.200 5.200c.9-1.500 2.100-1.500 3.300-.7c1.200.8 2.400.8 3.300-.7'))
-  .replaceAll('@PAGE@', icon('M13.500 4H8a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V8.500zM13.500 4v4.500h4.500M9.500 13h5M9.500 16h3.500'))
-  .replaceAll('@CLOSE@', icon('M6 6l12 12M18 6L6 18')))
+  .replaceAll('@COPY@', icon('copy'))
+  .replaceAll('@TURN@', icon('translate'))
+  .replaceAll('@PAGE@', icon('page'))
+  .replaceAll('@CLOSE@', icon('close')))
 
 let sum = 0
 const walk = d => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); f.isDirectory() ? walk(p) : sum += fs.statSync(p).size } }

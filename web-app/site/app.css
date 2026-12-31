@@ -14,7 +14,7 @@ a { color: inherit }
 [hidden] { display: none !important }
 :focus-visible { outline: 3px solid #1FA35B; outline-offset: 2px }
 ::selection { background: #1FA35B; color: #fff }
-svg.i { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round }
+svg.i { flex: none; display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round }
 
 /* ---- the page */
 .top { display: flex; align-items: center; justify-content: space-between; padding: 14px var(--side) 0; max-width: 1144px; margin: 0 auto }
@@ -26,7 +26,8 @@ svg.i { flex: none; display: block; fill: none; stroke: currentColor; stroke-wid
 .scr { scroll-margin-top: 100vh }
 /* who made it: at the bottom right, in both languages; on the first page always in sight */
 .foot { direction: rtl; max-width: 1144px; margin: auto auto 0; padding: 0 var(--side) calc(10px + env(safe-area-inset-bottom)) }
-.foot a.down { display: none }
+[dir=ltr] .foot .down { direction: ltr }
+.foot a.down { display: none; align-items: center; gap: 7px }
 .foot a { display: inline-block; padding: 0 4px; margin: 0 -4px; line-height: 48px; font-size: 14px; color: var(--mut); text-decoration: none }
 @keyframes in { from { opacity: 0 } }
 
@@ -90,7 +91,7 @@ h1 .en, [lang=en] h1 .fa { display: none }
 
 /* ---- under the button: the help on the first visit, and the phrases */
 .hello { display: flex; align-items: center; min-height: 48px; margin-bottom: 6px }
-.hello a { flex: 1; font-weight: 500; font-size: 15px; line-height: 48px; text-decoration: none }
+.hello a { flex: 1; display: flex; align-items: center; gap: 9px; font-weight: 500; font-size: 15px; line-height: 48px; text-decoration: none }
 .hello u, .link { text-decoration-line: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; text-decoration-color: var(--mut) }
 .hello u { font-weight: 600 }
 .hello .ic { margin-inline-end: -14px }
@@ -112,7 +113,7 @@ h1 .en, [lang=en] h1 .fa { display: none }
 
 /* ---- the help */
 .tabs { display: flex; gap: 6px; margin: 14px 0 16px }
-.tabs a { flex: 1; max-width: 140px; min-height: 48px; display: grid; place-items: center; border-radius: 24px; border: 1px solid var(--rule); font-weight: 600; font-size: 15px; text-decoration: none }
+.tabs a { flex: 1; max-width: 140px; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 7px; border-radius: 24px; border: 1px solid var(--rule); font-weight: 600; font-size: 15px; text-decoration: none }
 .tabs [aria-current] { background: var(--fg); color: var(--bg); border-color: var(--fg) }
 .topic { interpolate-size: allow-keywords; scroll-margin-top: 12px }
 .topic summary { list-style: none; cursor: pointer }
@@ -178,13 +179,14 @@ body[data-page=home] { height: 100dvh }
   [data-page=home] .rows { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; margin-top: clamp(0px, 3dvh - 16px, 8px) }
   [data-page=home] .rows .row { min-height: var(--row); padding: 0; gap: 6px }
   .rows .down, .rows .home, .rows .row b small { display: none }
+  .rows .row > .of { align-self: center; margin-top: 0 }
   .rows b { font-size: 15.5px }
   [data-page=home] .rows [data-pick] { font-size: 15px }
   .rows label b { font-size: 0 }
   .rows label b span { font-size: 15.5px }
   [data-page=home] .foot { padding-bottom: env(safe-area-inset-bottom); display: flex; justify-content: space-between }
   [data-page=home] .foot a { line-height: 44px }
-  [data-page=home] .foot a.down { display: block; color: var(--fg); font-weight: 500 }
+  [data-page=home] .foot a.down { display: flex; color: var(--fg); font-weight: 500 }
 }
 @media (max-width: 899px) and (max-height: 700px) { .often p { display: none } }
 @media (max-width: 899px) and (max-height: 600px) {
@@ -204,7 +206,10 @@ body[data-page=home] { height: 100dvh }
   .often button { padding: 0 14px }
   .often button svg { display: none }
 }
-@media (max-width: 340px) { #acts button { padding: 0 7px } [data-page=home] .status { font-size: 13.5px } [data-page=home] .rows :is(.row:not(label) b, label b span) { font-size: 14.5px } [data-page=home] .rows [data-pick] { font-size: 14px } [data-page=home] .rows { column-gap: 18px } .rows .go-on { width: 16px; height: 16px } }
+@media (max-width: 380px) { [data-page=home] .rows .go-on { display: none } }
+/* beside its icon the English name has no room; it stays for screen readers */
+@media (max-width: 400px) { [data-page=home][data-page] .rows label:lang(en) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } [data-page=home] .rows label:lang(en) select { flex: 1; text-align: start; text-align-last: start } }
+@media (max-width: 340px) { .tabs svg, [data-page=home] .rows .down-on { display: none } [data-page=home] .rows select { padding: 0; margin: 0 } .rows b { white-space: nowrap } #acts button { padding: 0 7px } [data-page=home] .status { font-size: 13.5px } [data-page=home] .rows :is(.row:not(label) b, label b span) { font-size: 14.5px } [data-page=home] .rows [data-pick] { font-size: 14px } [data-page=home] .rows { column-gap: 18px } .rows .go-on { width: 16px; height: 16px } }
 @media (min-width: 900px) and (max-width: 1099px) {
   [data-page] h1 { font-size: 44px }
   [data-page] .page { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px }
@@ -213,6 +218,7 @@ body[data-page=home] { height: 100dvh }
 @media (min-width: 900px) and (max-height: 840px) {
   .top { padding-top: 12px }
   .rows .row b small { display: none }
+  .rows .row > .of { align-self: center; margin-top: 0 }
   .rows .row { min-height: 46px; padding: 4px 0 }
 }
 @media (min-width: 900px) and (max-height: 700px) { .often p { display: none } }
@@ -250,6 +256,8 @@ body[data-page=home] { height: 100dvh }
 .row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; padding: 10px 0; text-decoration: none; text-align: start }
 .row b { flex: 1; font-weight: 500; line-height: 1.6 }
 .row b small { display: block; color: var(--mut); font-weight: 400; font-size: 14px; line-height: 1.65 }
+/* every option has its icon; beside more lines it stands at the first */
+:where(.row:has(small)) > .of { align-self: flex-start; margin-top: 2px }
 .row em { font-style: normal; color: var(--mut); font-size: 15px }
 .row svg { color: var(--fg) }
 [dir=ltr] .row .go-on, [dir=ltr] .back svg { transform: scaleX(-1) }
@@ -273,8 +281,8 @@ body[data-page=home] { height: 100dvh }
 .text p + p { margin-top: 10px }
 .text .who { color: var(--fg); font-size: 17px; font-weight: 600 }
 .link { display: inline-block; min-height: 44px; padding-top: 8px; font-size: 15px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 7px; text-decoration-color: var(--mut) }
-.go { display: flex; align-items: center; justify-content: center; width: 100%; height: 56px; border-radius: 28px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 17px; transition: transform .14s ease-out }
-.quiet { width: 100%; min-height: 50px; font-weight: 600; text-align: center; color: var(--fg) }
+.go { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 56px; border-radius: 28px; background: var(--fg); color: var(--bg); font-weight: 700; font-size: 17px; transition: transform .14s ease-out }
+.quiet { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 50px; font-weight: 600; text-align: center; color: var(--fg) }
 form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 }
 form label { font-size: 14px; color: var(--mut) }
 form input { display: block; width: 100%; height: 52px; margin-top: 4px; border-radius: 14px; border: 1px solid var(--off); background: var(--bg); color: var(--fg); padding: 0 14px; font-size: 16px }

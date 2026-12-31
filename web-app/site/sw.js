@@ -2,7 +2,7 @@
 // The model is not here: engine.js keeps it.
 const R = '' // where this version is, written by release.mjs
 const NAME = 'minevisam-page'
-const FILES = ['./', 'licenses.txt', 'manifest.webmanifest', ...['app.css', 'js/early.js', 'js/app.js', 'js/model.js', 'js/store.js', 'js/common.js', 'js/brain.js', 'js/files.js', 'js/line.js', 'js/mic.js', 'js/mascot.js', 'js/help.js', 'js/topics.js', 'js/often.js', 'js/ways.js', 'js/links.js', 'js/engine.js', 'js/parts.js', 'js/translate.js', 'js/translator.js', 'js/capture.js', 'js/papers.js',
+const FILES = ['./', 'licenses.txt', 'manifest.webmanifest', ...['app.css', 'js/early.js', 'js/app.js', 'js/model.js', 'js/store.js', 'js/common.js', 'js/brain.js', 'js/files.js', 'js/line.js', 'js/mic.js', 'js/mascot.js', 'js/help.js', 'js/topics.js', 'js/often.js', 'js/ways.js', 'js/icons.js', 'js/links.js', 'js/engine.js', 'js/parts.js', 'js/translate.js', 'js/translator.js', 'js/capture.js', 'js/papers.js',
   'lib/mediabunny.js', 'lib/hb.js', 'lib/harfbuzz.js', 'lib/harfbuzz.wasm', 'fonts/Vazirmatn.woff2', 'fonts/Vazirmatn-Regular.ttf', 'img/icon.svg', 'img/icon-tiny.svg', 'img/icon-192.png'].map(f => R + f)]
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'no-cache' }))))) })
 self.addEventListener('activate', e => e.waitUntil((async () => {
