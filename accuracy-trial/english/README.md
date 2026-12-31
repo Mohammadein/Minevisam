@@ -41,7 +41,7 @@ Not tried: real speech with effort, medium, large, normal; live dictation.
 
 ## Letters and decimals (2026-12-31, asked for by the user)
 
-**Letters** («آر یا ام» as "R یا M", «جی پی تی» as GPT): "Letters" in `english.rs`, 46 new lines in `english.tsv` (438 in all).
+**Letters** («آر یا ام» as "R یا M", «جی پی تی» as GPT): "Letters" in `english.rs`, 53 new lines in `english.tsv` (438 in all).
 - Always: R F H X W G S U, which are no Persian words here. Q alone stays: «کیو» was a province in the test texts.
 - M, L, N, T, I, B, C, D, P ... only beside one of those with «یا», «و» or a comma, in a row of letters, or after حرف، سایز، ویتامین، هپاتیت، پلن، درایو. A lone «ام» cannot be told from the Persian word.
 - A row needs a letter that is no Persian word, or a line in the list (CNN, NBA, CD): «سی‌ام دی» is a date.
