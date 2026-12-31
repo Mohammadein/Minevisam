@@ -33,3 +33,8 @@ Wrong words %, with English and Persian spelling counted as the same (`canon.py`
 5. Words that people mostly write in Persian (فایل, مدل, تیم) stay Persian, unless the user wants otherwise.
 
 Note: the website builds the same `english.rs` and list (`web-app/engine/src/lib.rs`), so one change serves all three, faults included.
+
+**Built on 2026-12-31** after the user's yes (everyday words stay Persian): `engine/core/src/english.tsv`, 385 words. On the same 515 clips: fa 4.9 / 11.0 / 5.6, en-fa 5.6 / 14.3 / 5.8 wrong
+words, and no English word that is not a spelling of what was said was seen in the output. «کراش» is left out: it is crash and crush. «سئو» too: it reads like «سیو» (save).
+To add words: a line in `english.tsv`, `cargo test english` in `engine/core`, then `python check.py` here. `more.tsv` is the trial list, no longer used.
+Not tried: real speech with effort, medium, large, normal; live dictation.

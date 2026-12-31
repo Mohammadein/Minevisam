@@ -43,7 +43,7 @@ impl Engine {
             Source::Live(Box::new(Session::new(&self.models, lang, Options { low_cpu, ..Options::default() })?))
         };
         let map = english::Map::new(words, english && lang == "fa");
-        const BOOST: f32 = 1.3; // more brings in English words nobody said
+        const BOOST: f32 = 1.3; // for the user's own words; more brings in words nobody said
         let style = style::Style::read(style);
         let mut expect = map.spoken();
         if style.marks {

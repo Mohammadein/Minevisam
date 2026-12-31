@@ -101,7 +101,7 @@ pub unsafe extern "C" fn bn_free(e: *mut Engine) {
 }
 
 /// `english`: write known English words in Latin letters in Persian speech. `words`: the user's own, one per line:
-/// "English = فارسی, فارسی" (or only a word to prefer). `style`: see `Style::read`.
+/// "English = فارسی, فارسی" (or only a word to prefer). "-English" keeps a word of the list in Persian letters. `style`: see `Style::read`.
 /// # Safety: e came from bn_load and outlives the session.
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bn_session_new(e: *const Engine, lang: *const c_char, low_cpu: i32, english: i32, words: *const c_char, style: *const c_char, err: *mut c_char, err_len: usize) -> *mut CSession {
@@ -150,6 +150,13 @@ pub unsafe extern "C" fn bn_session_free(s: *mut CSession) {
     if !s.is_null() {
         drop(unsafe { Box::from_raw(s) });
     }
+}
+
+/// The English words the app knows by itself: lines "English <tab> spellings with commas". Never to be freed.
+#[unsafe(no_mangle)]
+pub extern "C" fn bn_english_list() -> *const c_char {
+    static LIST: std::sync::OnceLock<CString> = std::sync::OnceLock::new();
+    LIST.get_or_init(|| CString::new(crate::english::lines()).unwrap_or_default()).as_ptr()
 }
 
 /// Ask Windows for full speed while recording (1) or let it decide (0).

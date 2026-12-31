@@ -101,6 +101,12 @@ pub extern "system" fn Java_ir_minevisamapp_Engine_doubts(mut env: JNIEnv, _: JC
     }
 }
 
+/// The English words the app knows by itself: lines "English <tab> spellings with commas".
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_ir_minevisamapp_Engine_englishList(env: JNIEnv, _: JClass) -> jstring {
+    env.new_string(crate::english::lines()).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
 /// Keeps the calling thread (and the recognizer's threads it starts) on the fast cores; returns how many there are.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_ir_minevisamapp_Engine_useFastCores(_: JNIEnv, _: JClass) -> jint {

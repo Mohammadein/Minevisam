@@ -1,37 +1,313 @@
-# English word <tab> how Persian speech recognition may spell it (comma separated). Everyday loanwords that people
-# write in Persian letters (فایل، ایمیل، لپ‌تاپ، موبایل، اینترنت ...) are left out on purpose.
+# English words that are said inside Persian speech, and how the recognizer spells them in Persian letters.
+#
+# To add one: a line of its own, English <tab> spellings with commas between them. Endings («ددلاینش», «فیچرها») need no
+# spelling of their own, and آ/ا, ی/ئ and half spaces make no difference (but a space does: بک اند, بک‌اند).
+# Then run `cargo test english` here, and `python check.py` in accuracy-trial/english: it finds spellings that are
+# ordinary Persian words. Those must stay out (بکند, سوری): the text of everybody who says them would be wrong.
+# Words that people mostly write in Persian letters (فایل، مدل، تیم، ایمیل، لپ‌تاپ، موبایل، اینترنت) are left out on purpose.
+#
+# Lines with ! are Persian words and phrases that stay as they are, although a part of them is in the list.
+!	هرج و مرج
+!	بلکه,بلکم,لوله,لولو,لولی,فانی,مودم,مودی,لیدی,دیلم,باگت,باتو
+
+# ---- work
 meeting	میتینگ
-presentation	پرزنتیشن,پرزنتشن,پرزنتیش
 deadline	ددلاین,دد لاین,ددلین
+effort	افورت
+task	تسک
+project	پراجکت,پروجکت
 project manager	پراجکت منیجر,پروجکت منیجر
+product manager	پروداکت منیجر
+product	پروداکت
+manager	منیجر
+team lead	تیم لید
+team work	تیم ورک,تیم‌ورک
+business	بیزینس,بیزنس
+business plan	بیزینس پلن,بیزنس پلن
+startup	استارتاپ,استارت آپ
+sprint	اسپرینت
+roadmap	رودمپ,رود مپ
+report	ریپورت
+interview	اینترویو
+remote	ریموت
+hybrid	هیبرید
+freelancer	فریلنسر
+freelance	فریلنس
+schedule	اسکجول
+reminder	ریمایندر
+checklist	چک‌لیست,چک لیست
+template	تمپلیت
+feedback	فیدبک,فید بک
+presentation	پرزنتیشن,پرزنتشن,پرزنتیش
+present	پرزنت
+proposal	پروپوزال
+workshop	ورکشاپ,ورک شاپ
+onboarding	آنبوردینگ,آن بوردینگ
+part time	پارت‌تایم,پارت تایم
+full time	فول‌تایم,فول تایم
+overtime	اورتایم,اور تایم
+management	منیجمنت
+time	تایم
+offer	آفر
+HR	اچ‌آر,اچ آر
+CEO	سی‌ای‌او,سی ای او
+CV	سی‌وی,سی وی
+junior	جونیور
+senior	سینیور
+mid level	مید لول,میدلول
+level	لول
+skill	اسکیل
+skills	اسکیلز
+soft skill	سافت اسکیل
+target	تارگت
+budget	باجت
+priority	پرایوریتی
+progress	پراگرس,پروگرس
+process	پراسس
+solution	سولوشن
+issue	ایشو
+detail	دیتیل
+details	دیتیلز
+example	اگزمپل
+context	کانتکست
+concept	کانسپت
+pattern	پترن
+plan	پلن
+planning	پلنینگ
+brainstorm	برین‌استورم,برین استورم
+deliver	دلیور
+delivery	دلیوری
+support	ساپورت
+session	سشن
+network	نتورک
+networking	نتورکینگ
+leader	لیدر
+leadership	لیدرشیپ
+partner	پارتنر
+partnership	پارتنرشیپ
+stakeholder	استیک‌هولدر,استیک هولدر
+outsource	اوت‌سورس,اوت سورس
+coworking	کوورکینگ,کو ورکینگ
+assign	اساین
+approve	اپروو
+reject	ریجکت
+pending	پندینگ
+urgent	ارجنت
+
+# ---- marketing, shops, social media
+marketing	مارکتینگ
+digital marketing	دیجیتال مارکتینگ
+branding	برندینگ
+rebrand	ریبرند
+campaign	کمپین
+customer	کاستومر,کاستمر
+sales	سیلز
+lead	لید
+deal	دیل
+content	کانتنت
+content creator	کانتنت کریتور,کانتنت کریتر
+creator	کریتور
+influencer	اینفلوئنسر
+engagement	انگیجمنت
+follow	فالو
+follower	فالوور,فالور,فالوئر
+unfollow	آنفالو
+comment	کامنت
+highlight	هایلایت
+live	لایو
+channel	چنل
+caption	کپشن
+explore	اکسپلور
+direct message	دایرکت مسیج
+mention	منشن
+tag	تگ
+tagged	تگد
+reels	ریلز
+playlist	پلی‌لیست,پلی لیست
+stream	استریم
+streamer	استریمر
+subscribe	سابسکرایب
+subscriber	سابسکرایبر
+trend	ترند
+viral	وایرال
+notification	نوتیفیکیشن,نوتیفیکشن
+shopping	شاپینگ
+online shop	آنلاین شاپ,آنلاین‌شاپ
+discount	دیسکانت
+giveaway	گیوآوی,گیو اوی
+premium	پریمیوم
+landing page	لندینگ پیج,لندینگ‌پیج
+landing	لندینگ
+conversion	کانورژن
+
+# ---- everyday
+normal	نرمال
+medium	مدیوم
+large	لارج
+small	اسمال
+extra large	اکسترا لارج,اکسترالارج
+size	سایز
+oversize	اورسایز,اور سایز
+special	اسپشال
+simple	سیمپل
+basic	بیسیک
+advanced	ادونسد
+professional	پروفشنال
+random	رندوم,رندم
+quality	کوالیتی
+style	استایل
+stylish	استایلیش
+casual	کژوال,کژال
+vintage	وینتیج
+fashion	فشن
+outfit	اوتفیت
+makeup	میکاپ,میک آپ
+skincare	اسکین‌کر,اسکین کر
+black	بلک
+white	وایت
+white board	وایت‌برد,وایت برد
+Black Friday	بلک فرایدی,بلک‌فرایدی
+pink	پینک
+location	لوکیشن
+mood	مود
+vibe	وایب
+chill	چیل
+relax	ریلکس
+fun	فان
+cute	کیوت
+nice	نایس
+perfect	پرفکت
+amazing	امیزینگ
+cringe	کرینج
+weird	ویرد
+toxic	تاکسیک
+friendly	فرندلی
+user friendly	یوزر فرندلی
+exactly	اگزکتلی
+actually	اکچوالی,اکچولی
+basically	بیسیکلی
+literally	لیترالی
+seriously	سیریسلی
+anyway	انی‌وی,انی وی
+by the way	بای د وی
+of course	آف کورس
+never mind	نور مایند
+whatever	وات‌اور,وات اور
+date	دیت
+relationship	ریلیشن‌شیپ,ریلیشن شیپ
+relation	ریلیشن
+friend zone	فرندزون,فرند زون
+ghosting	گوستینگ
+overthink	اورثینک,اورتینک
+overthinking	اورثینکینگ,اورتینکینگ
+burnout	برن‌اوت,برن اوت
+self care	سلف کر
+mindset	مایندست
+mindfulness	مایندفولنس
+focus	فوکوس
+habit	هبیت
+productive	پروداکتیو
+productivity	پروداکتیویتی
+motivation	موتیویشن
+challenge	چلنج,چالنج
+break	بریک
+weekend	ویکند
+off	آف
+holiday	هالیدی
+check in	چک‌این,چک این
+check out	چک‌اوت,چک اوت
+road trip	رود تریپ
+flight	فلایت
+lounge	لانژ
+coffee shop	کافی‌شاپ,کافی شاپ
+fast food	فست‌فود,فست فود
+green card	گرین‌کارت,گرین کارت
+smoothie	اسموتی
+workout	ورک‌اوت,ورک اوت
+cardio	کاردیو
+fit	فیت
+fitness	فیتنس
+game	گیم
+gamer	گیمر
+gameplay	گیم‌پلی,گیم پلی
+movie	مووی
+extra	اکسترا
+average	اوریج
+total	توتال
+limit	لیمیت
+speed	اسپید
+fast	فست
+flexible	فلکسیبل
+available	اویلبل,اوایلبل
+busy	بیزی
+point	پوینت
+note	نوت
+gift card	گیفت‌کارت,گیفت کارت
+gift	گیفت
+voice	ویس
+video call	ویدیوکال,ویدیو کال
+voice message	ویس مسیج
+message	مسیج
+text	تکست
+feeling	فیلینگ
+update	آپدیت,آپ دیت
+upgrade	آپگرید
+
+# ---- study
+research	ریسرچ
+paper	پیپر
+article	آرتیکل
+supervisor	سوپروایزر
+quiz	کوییز
+slide	اسلاید
+apply	اپلای
+position	پوزیشن
+fund	فاند
+scholarship	اسکالرشیپ
+reference	رفرنس
+review	ریویو
+data science	دیتا ساینس
+deep learning	دیپ لرنینگ
+machine learning	ماشین لرنینگ
+AI	ای‌آی,ای آی
+prompt	پرامپت
+dataset	دیتاست
+training	ترینینگ
+fine tune	فاین‌تیون,فاین تیون,فاین‌تون,فاین تون
+fine tuning	فاین‌تیونینگ,فاین تیونینگ,فاین‌تونینگ,فاین تونینگ
+overfit	اورفیت
+
+# ---- software
 feature	فیچر
-update	آپدیت,اپدیت,آپ‌دیت
-upgrade	آپگرید,اپگرید
 bug	باگ
-debug	دیباگ,دی‌باگ
-backup	بکاپ,بک‌آپ,بک آپ,بک‌اپ
+debug	دیباگ
+backup	بکاپ,بک آپ
 database	دیتابیس,دیتا بیس,دیتابیز
 server	سرور
 restart	ریستارت,ری‌استارت,ری استارت
-reset	ریست,ری‌ست
-login	لاگین,لاگ‌این
+reset	ریست
+login	لاگین,لاگ‌این,لاگ این
 logout	لاگ‌اوت,لاگ اوت
+sign up	ساین‌آپ,ساین آپ
+sign in	ساین‌این,ساین این
 password	پسورد,پسوورد
 username	یوزرنیم,یوزر نیم
 user	یوزر
 admin	ادمین
+account	اکانت
 design	دیزاین
 designer	دیزاینر
 developer	دولوپر,دیولوپر,دولپر
 development	دولوپمنت,دیولوپمنت
-frontend	فرانت‌اند,فرانت اند,فرانتند,فرانت‌ند
-backend	بک‌اند,بک اند,بکند
+UI	یو‌آی,یو آی
+UX	یو‌ایکس,یو ایکس
+frontend	فرانت‌اند,فرانت اند,فرانتند
+backend	بک‌اند,بک اند
 full stack	فول استک,فول‌استک
-framework	فریمورک,فریم‌ورک,فریم ورک
+framework	فریمورک,فریم ورک
 library	لایبرری
 code review	کد ریویو
-review	ریویو
-pull request	پول ریکوئست,پول‌ریکوئست,پول ریکوست
+pull request	پول ریکوئست,پول ریکوست
 request	ریکوئست,ریکوست
 commit	کامیت
 branch	برنچ
@@ -47,7 +323,65 @@ web app	وب اپ,وب‌اپ
 hosting	هاستینگ
 domain	دامین
 cloud	کلاود
-GitHub	گیت‌هاب,گیتهاب,گیت هاب
+script	اسکریپت
+function	فانکشن
+string	استرینگ
+loop	لوپ
+token	توکن
+query	کوئری
+index	ایندکس
+plugin	پلاگین
+extension	اکستنشن
+icon	آیکون,آیکن
+footer	فوتر
+slider	اسلایدر
+mockup	ماکاپ,موکاپ
+wireframe	وایرفریم
+prototype	پروتوتایپ
+setting	ستینگ
+settings	ستینگز
+option	آپشن
+default	دیفالت
+dark mode	دارک مود
+light mode	لایت مود
+button	باتن
+layout	لی‌اوت,لی اوت
+responsive	ریسپانسیو
+performance	پرفورمنس
+security	سکیوریتی
+error	ارور
+crash	کرش
+bot	بات
+search	سرچ
+sort	سورت
+export	اکسپورت
+import	ایمپورت
+install	اینستال
+uninstall	آن‌اینستال
+save	سیو
+submit	سابمیت
+confirm	کانفرم
+manual	منوال
+trial	تریال
+beta	بتا
+audio	آدیو,اودیو
+screenshot	اسکرین‌شات,اسکرین شات
+screen	اسکرین
+screen record	اسکرین رکورد
+hotspot	هات‌اسپات,هات اسپات
+WiFi	وای‌فای,وای فای
+Bluetooth	بلوتوث
+VPN	وی‌پی‌ان,وی پی ان
+GPU	جی‌پی‌یو,جی پی یو
+CPU	سی‌پی‌یو,سی پی یو
+USB	یو‌اس‌بی,یو اس بی
+PDF	پی‌دی‌اف,پی دی اف
+QR code	کیوآر کد,کیو آر کد
+gadget	گجت
+smart watch	اسمارت‌واچ,اسمارت واچ
+
+# ---- names
+GitHub	گیت‌هاب,گیت هاب,گیتاب
 Docker	داکر
 Linux	لینوکس
 Python	پایتون
@@ -59,65 +393,16 @@ Kotlin	کاتلین
 Google	گوگل
 Google Meet	گوگل میت
 Google Drive	گوگل درایو
-Gmail	جیمیل,جی‌میل
+Google Colab	گوگل کولب
+Colab	کولب
+Gmail	جیمیل,جی میل
 YouTube	یوتیوب,یوتوب
-WhatsApp	واتساپ,واتس‌اپ,واتس اپ
-Twitter	توییتر,توئیتر
+WhatsApp	واتساپ,واتس اپ
+Twitter	توییتر
 LinkedIn	لینکدین,لینکداین
-Netflix	نتفلیکس,نت فلیکس,نت‌فلیکس
+Netflix	نتفلیکس,نت فلیکس
 Spotify	اسپاتیفای
 Skype	اسکایپ
-ChatGPT	چت جی‌پی‌تی,چت جی پی تی,چت‌جی‌پی‌تی
-machine learning	ماشین لرنینگ,ماشین‌لرنینگ
-deep learning	دیپ لرنینگ,دیپ‌لرنینگ
-data science	دیتا ساینس
-AI	ای‌آی,ای آی
-prompt	پرامپت
-WiFi	وای‌فای,وای فای,وایفای
-Bluetooth	بلوتوث
-hotspot	هات‌اسپات,هات اسپات
-VPN	وی‌پی‌ان,وی پی ان
-screenshot	اسکرین‌شات,اسکرین شات,اسکرینشات
-comment	کامنت
-follow	فالو
-follower	فالوور,فالوئر
-channel	چنل
-notification	نوتیفیکیشن
-feedback	فیدبک,فید بک
-marketing	مارکتینگ
-branding	برندینگ
-startup	استارتاپ,استارت‌آپ,استارت آپ
-business	بیزینس,بیزنس
-business plan	بیزینس پلن,بیزنس پلن
-manager	منیجر
-team lead	تیم لید
-product	پروداکت
-product manager	پروداکت منیجر
-project	پراجکت,پروجکت
-task	تسک
-sprint	اسپرینت
-roadmap	رودمپ,رود مپ
-report	ریپورت
-interview	اینترویو
-remote	ریموت
-freelancer	فریلنسر
-freelance	فریلنس
-schedule	اسکجول
-reminder	ریمایندر
-check list	چک‌لیست,چک لیست
-template	تمپلیت
-dark mode	دارک مود
-button	باتن
-layout	لی‌اوت,لی اوت
-responsive	ریسپانسیو
-performance	پرفورمنس
-security	سکیوریتی
-network	نتورک
-error	ارور
-crash	کرش
-support	ساپورت
-delivery	دلیوری
-shopping	شاپینگ
-weekend	ویکند
-sorry	سوری
-anyway	انی‌وی
+ChatGPT	چت‌جی‌پی‌تی,چت جی‌پی‌تی,چت جی پی تی
+Whisper	ویسپر
+Figma	فیگما
