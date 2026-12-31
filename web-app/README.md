@@ -8,7 +8,8 @@
 - بعد از تغییر `index.src.html`، مدل، موتور یا مجوزها: `node build.mjs`
 - ترجمه: `engine/translate` همان کد ترجمه‌ی اپ‌ها (`../engine/core`) را برای مرورگر می‌سازد؛ `site/js/translate.js` طرف صفحه است و `translator.js` طرف کارگر. مدل هر جهت (حدود ۱۵ مگابایت) اولین بار که لازم شود دانلود می‌شود.
 - میکروفون بامزه: `site/js/mic.js`؛ شکل و حرکت‌هایش از `../design/mascot.js` می‌آید (`../design/MASCOT.md`).
-- راهنما: متن‌ها در `../design/help.json`، ویدیوها در `videos/` با اسم `android-menu.mp4` و مانند آن (`../design/HELP.md`). بعد از هر تغییر: `build.mjs`، `release.mjs`، `publish.py`. برای ویدیو `ffmpeg` لازم است.
+- راهنما: متن‌ها در `../design/help.json`، بعد از هر تغییر: `build.mjs`، `release.mjs`، `publish.py`.
+- ویدیوهای راهنما: فایل با یکی از اسم‌های `videos/names.txt` در `videos/`، بعد دو بار کلیک روی `videos/publish.cmd` (همان `node videos.mjs`). نسخه‌ی تازه‌ای از سایت یا اپ‌ها لازم نیست: صفحه‌ی راهنما فهرست `video/list.json` را هر بار از سایت می‌خواند. `ffmpeg` لازم است.
 - انیمیشن آغاز: در `../teaser/web` ساخته می‌شود و `build.mjs` آن را به `site/js/intro.js` و `site/sound` می‌آورد. هر مرورگر یک بار خودش می‌بیند (`seen` در تنظیمات)؛ دوباره دیدنش با دکمه‌ی صفحه‌ی اول، در «تنظیمات»، یا با نشانی `#intro` است که همیشه نشانش می‌دهد (دکمه‌ی اپ‌ها همین را باز می‌کند). با «حرکت کمتر» خودش پخش نمی‌شود.
 - کلمه‌های پیش‌فرض (در «کلمه‌های من»): از `../engine/core/src/english.tsv`. کلمه‌ی تازه آنجا اضافه می‌شود؛ بعد `sh engine/build.sh` و `node build.mjs`.
 - آیکون‌ها: از مجموعه‌ی مشترک `../design/icons`؛ `build.mjs` آن را در `site/js/icons.js` می‌گذارد و `pic('نام')` یکی را می‌کشد.

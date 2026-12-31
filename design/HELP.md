@@ -13,4 +13,4 @@ The texts of all topics are in `design/help.json`: `{ android: […], windows: [
 - web: start, files, tab, translate, phrases, words, marks, history, offline
 
 ## Adding a video
-Put the file into `web-app/videos/` with the name `<app>-<id>`, for example `android-menu.mp4` (also .mov, .mkv, .webm), then build and publish the site as in `web-app/README.md`. The build makes a small version (at most 1280 px on the longer side) and its picture with ffmpeg. To change a video, replace the file; to take it away, delete it.
+Put the file into `web-app/videos/` with the name `<app>-<id>`, for example `android-menu.mp4` (also .mov, .mkv, .webm, .m4v); all names are in `web-app/videos/names.txt`. Then double-click `web-app/videos/publish.cmd` (or `node videos.mjs` in `web-app`). It makes a small version (at most 1280 px on the longer side, at most 45 MB) and its picture with ffmpeg, uploads both and then the list `video/list.json`, which the help page reads each time. Neither the site nor the apps need a new version. To change a video, replace the file; to take it away, delete it; then the same double click.

@@ -5,7 +5,7 @@ import path from 'node:path'
 import zlib from 'node:zlib'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
+import { make } from './videos.mjs'
 
 const here = path.dirname(fileURLToPath(import.meta.url)), app = path.dirname(here), site = path.join(here, 'site')
 const read = (...p) => fs.readFileSync(path.join(...p))
@@ -49,26 +49,13 @@ fs.copyFileSync(path.join(app, 'teaser/web/intro.js'), path.join(site, 'js/intro
 fs.mkdirSync(path.join(site, 'sound'), { recursive: true })
 if (fs.existsSync(path.join(app, 'teaser/web/intro.m4a'))) fs.copyFileSync(path.join(app, 'teaser/web/intro.m4a'), path.join(site, 'sound/intro.m4a'))
 
-// the help: its texts, and for each topic the video that lies in videos/ under its name; made small enough for the web once, kept in videos/.made
-const topics = JSON.parse(read(app, 'design/help.json')), videos = path.join(here, 'videos'), made = path.join(videos, '.made'), MOST = 45 << 20 // the largest file publish.py can upload is near 50 MB
+// the help: its texts. The videos go to the site by themselves (videos.mjs); here only for looking at them on this computer
+const topics = JSON.parse(read(app, 'design/help.json')), films = make(console.log)
+for (const w of films.wrong) console.log('videos/' + w)
 fs.rmSync(path.join(site, 'video'), { recursive: true, force: true })
-for (const f of fs.readdirSync(videos).filter(f => /\.(mp4|mov|mkv|webm|m4v)$/i.test(f))) {
-  const name = path.parse(f).name.toLowerCase(), cut = name.indexOf('-'), topic = topics[name.slice(0, cut)]?.find(o => o.id == name.slice(cut + 1))
-  if (!topic) { console.log(`videos/${f}: no topic has this name, see design/HELP.md`); continue }
-  const from = path.join(videos, f), hash = crypto.createHash('sha256').update(fs.readFileSync(from)).digest('hex').slice(0, 10), out = path.join(made, `${name}-${hash}`)
-  if (!fs.existsSync(out + '.jpg')) {
-    fs.mkdirSync(made, { recursive: true })
-    const run = (...a) => execFileSync('ffmpeg', ['-v', 'error', '-y', ...a], { stdio: ['ignore', 'inherit', 'inherit'] })
-    run('-i', from, '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-vf', "scale='if(gte(iw,ih),min(1280,iw),-2)':'if(gte(iw,ih),-2,min(1280,ih))',scale=trunc(iw/2)*2:trunc(ih/2)*2,format=yuv420p", '-r', '30', '-c:v', 'libx264', '-preset', 'slow', '-crf', '27', '-c:a', 'aac', '-b:a', '96k', '-ac', '2', '-movflags', '+faststart', out + '.mp4')
-    run('-ss', '0.5', '-i', out + '.mp4', '-frames:v', '1', '-q:v', '4', out + '.jpg')
-    if (!fs.existsSync(out + '.jpg')) run('-i', out + '.mp4', '-frames:v', '1', '-q:v', '4', out + '.jpg')
-  }
-  const size = fs.statSync(out + '.mp4').size, [w, h] = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', out + '.mp4']).toString().trim().split(',').map(Number)
-  if (size > MOST) { console.log(`videos/${f}: too long, ${(size / 1048576).toFixed(0)} MB even when made small; left out`); continue }
-  fs.mkdirSync(path.join(site, 'video'), { recursive: true })
-  for (const e of ['.mp4', '.jpg']) fs.copyFileSync(out + e, path.join(site, 'video', `${name}-${hash}${e}`))
-  topic.video = { src: `video/${name}-${hash}.mp4`, poster: `video/${name}-${hash}.jpg`, w, h }
-}
+fs.mkdirSync(path.join(site, 'video'), { recursive: true })
+for (const f of films.files) fs.copyFileSync(path.join(here, 'videos/.made', f), path.join(site, 'video', f))
+fs.writeFileSync(path.join(site, 'video/list.json'), JSON.stringify(films.list))
 for (const k in topics) topics[k] = topics[k].filter(o => !o.hide)
 fs.writeFileSync(path.join(site, 'js/topics.js'), `// written by build.mjs from design/help.json\nexport default ${JSON.stringify(topics)}\n`)
 

@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 
 const site = path.join(path.dirname(fileURLToPath(import.meta.url)), process.env.DIR || 'site'), PORT = +process.env.PORT || 8790, here = `http://localhost:${PORT}/`
-const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', txt: 'text/plain; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', m4a: 'audio/mp4', woff2: 'font/woff2', ttf: 'font/ttf', wasm: 'application/wasm', webmanifest: 'application/manifest+json' }
+const TYPE = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8', txt: 'text/plain; charset=utf-8', svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', mp4: 'video/mp4', json: 'application/json', m4a: 'audio/mp4', woff2: 'font/woff2', ttf: 'font/ttf', wasm: 'application/wasm', webmanifest: 'application/manifest+json' }
 const open = () => { if (process.argv.includes('--open')) spawn('explorer.exe', [here], { detached: true, stdio: 'ignore' }).unref() }
 
 const server = http.createServer((q, r) => {

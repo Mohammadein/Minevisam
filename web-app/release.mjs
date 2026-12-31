@@ -7,11 +7,11 @@ import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 
 const here = path.dirname(fileURLToPath(import.meta.url)), site = path.join(here, 'site'), out = path.join(here, 'release')
-const files = fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => path.relative(site, path.join(f.parentPath, f.name)).replaceAll('\\', '/')).sort()
+const files = fs.readdirSync(site, { recursive: true, withFileTypes: true }).filter(f => f.isFile()).map(f => path.relative(site, path.join(f.parentPath, f.name)).replaceAll('\\', '/')).filter(f => !f.startsWith('video/')).sort() // the videos: videos.mjs
 const sum = crypto.createHash('sha256')
 for (const f of files) sum.update(f + '\0').update(fs.readFileSync(path.join(site, f)))
 const id = sum.digest('hex').slice(0, 20), R = `releases/${id}/`
-const top = f => f.startsWith('model/') || f.startsWith('video/') || !f.includes('/') && f != 'app.css'
+const top = f => f.startsWith('model/') || !f.includes('/') && f != 'app.css'
 
 const change = (t, ...all) => { for (const [a, b] of all) { if (!t.includes(a)) throw new Error('not found: ' + a); t = t.replaceAll(a, b) } return t }
 const edit = {

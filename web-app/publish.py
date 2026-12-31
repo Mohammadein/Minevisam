@@ -11,7 +11,7 @@ import publish as A
 
 BUCKET, DOMAIN = 'minevisam-site', 'minevisamapp.ir'
 A.MIME_TYPES |= {'.js': 'text/javascript', '.wasm': 'application/wasm', '.bin': 'application/octet-stream', '.ttf': 'font/ttf',
-                 '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webmanifest': 'application/manifest+json'}
+                 '.txt': 'text/plain; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.webmanifest': 'application/manifest+json'}
 
 
 class Site(A.Publication):
@@ -34,9 +34,6 @@ class Site(A.Publication):
 
     def there(self, f):
         """Whether this file is already up, the same."""
-        if f.suffix == '.mp4':  # large, and its name has its hash: the size is enough
-            r = A.requests.head(f'{self.origin}/{A.file_path(self.root, f)}', timeout=30)
-            return r.status_code == 200 and int(r.headers.get('Content-Length', -1)) == f.stat().st_size
         try:
             self.verify_file(f'{self.origin}/{A.file_path(self.root, f)}', f)
             return True

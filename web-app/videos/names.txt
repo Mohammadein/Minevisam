@@ -1,0 +1,39 @@
+﻿اسم فایل هر ویدیو (پسوند mov و mkv و webm هم می‌شود):
+
+android-start.mp4	نصب و راه‌اندازی
+android-denied.mp4	گوشی اجازه نداد؟
+android-button.mp4	نوشتن با دکمه‌ی شناور
+android-menu.mp4	منوی دور دکمه
+android-phrases.mp4	عبارت‌های پرکاربرد
+android-language.mp4	زبان گفتار و کلمه‌های انگلیسی
+android-marks.mp4	نقطه، ویرگول و خط جدید
+android-words.mp4	کلمه‌های من
+android-files.mp4	ویس و فایل به متن
+android-sound.mp4	صدای خود گوشی به متن
+android-translate.mp4	ترجمه
+android-history.mp4	سابقه‌ی گفته‌ها
+android-widget.mp4	ویجت صفحه‌ی اصلی گوشی
+android-keyboard.mp4	کیبورد صوتی
+android-look.mp4	شکل و جای دکمه
+windows-start.mp4	نصب و شروع
+windows-button.mp4	نوشتن با دکمه‌ی شناور
+windows-shortcut.mp4	شروع با کیبورد
+windows-menu.mp4	منوی دور دکمه
+windows-phrases.mp4	عبارت‌های پرکاربرد
+windows-language.mp4	زبان گفتار و کلمه‌های انگلیسی
+windows-marks.mp4	نقطه، ویرگول و خط جدید
+windows-words.mp4	کلمه‌های من
+windows-files.mp4	ویس و فایل به متن
+windows-sound.mp4	صدای خود کامپیوتر به متن
+windows-translate.mp4	ترجمه
+windows-history.mp4	سابقه‌ی گفته‌ها
+windows-look.mp4	شکل دکمه و اجرای خودکار
+web-start.mp4	حرف بزن، من می‌نویسم
+web-files.mp4	ویس و فایل به متن
+web-tab.mp4	صدای یه تب مرورگر
+web-translate.mp4	ترجمه
+web-phrases.mp4	عبارت‌های پرکاربرد
+web-words.mp4	کلمه‌های من
+web-marks.mp4	نقطه، ویرگول و خط جدید
+web-history.mp4	سابقه‌ی گفته‌ها
+web-offline.mp4	بدون اینترنت
