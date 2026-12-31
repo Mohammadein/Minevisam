@@ -39,6 +39,11 @@ fs.writeFileSync(path.join(site, 'js/model.js'), `// written by build.mjs\nexpor
 // the microphone character is drawn once for the apps and the site
 fs.copyFileSync(path.join(app, 'design/mascot.js'), path.join(site, 'js/mascot.js'))
 
+// the opening is made in teaser/ (see teaser/web/README.md); without its music it stays silent
+fs.copyFileSync(path.join(app, 'teaser/web/intro.js'), path.join(site, 'js/intro.js'))
+fs.mkdirSync(path.join(site, 'sound'), { recursive: true })
+if (fs.existsSync(path.join(app, 'teaser/web/intro.m4a'))) fs.copyFileSync(path.join(app, 'teaser/web/intro.m4a'), path.join(site, 'sound/intro.m4a'))
+
 // the help: its texts, and for each topic the video that lies in videos/ under its name; made small enough for the web once, kept in videos/.made
 const topics = JSON.parse(read(app, 'design/help.json')), videos = path.join(here, 'videos'), made = path.join(videos, '.made'), MOST = 45 << 20 // the largest file publish.py can upload is near 50 MB
 fs.rmSync(path.join(site, 'video'), { recursive: true, force: true })

@@ -423,3 +423,17 @@ ul { padding: 0; list-style: none }
   .mic, .mic svg, .way > *, .enter > :not(.row), .enter > .row > *, .acts.come button, .file[data-come=true], .other:not(.still) .to { animation: in .2s ease-out !important }
   .said .car, .other .wait::before { animation: none }
 }
+
+/* the opening: dark before its first picture; then the headline waits for its logo, and the rest for both */
+.opens::before { content: ""; position: fixed; inset: 0; z-index: 999; background: #0E1512 }
+/* also beneath the place of the scrollbar */
+:root.opens { background: #0E1512 }
+:root.lands { transition: background-color .5s cubic-bezier(.4, 0, .6, 1) .1s }
+.lands :is(.logo, #talk, #status, #more, .mic, .rows, .foot) { visibility: hidden }
+.first.after :is(.ink, .logo path, .logo circle, .top > *) { animation: none; -webkit-mask: none; mask: none }
+.first.after #talk, .first.after .mic { animation-delay: .05s }
+.first.after .mic svg { animation-delay: .31s }
+.first.after #status { animation-delay: .5s }
+.first.after :is(.foot, #more) { animation-delay: .7s }
+.first.after .rows.enter > .row > * { animation-delay: calc(.15s + var(--d) * 2) }
+.first.after .rows.enter > .row::before { animation-delay: calc(.1s + var(--d) * 2) }

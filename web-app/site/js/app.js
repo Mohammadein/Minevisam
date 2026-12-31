@@ -266,6 +266,7 @@ const PAGES = {
     row.sw('history', tr('نگه داشتن سابقه', 'Keep a history'), tr('متن حرف‌هات فقط توی همین مرورگر می‌مونه. صدات رو هیچ‌وقت نگه نمی‌دارم.', 'The text of what you say stays in this browser only. Your voice is never kept.')),
     row.go('phrases', tr('عبارت‌های پرکاربرد', 'Phrases I use a lot'), Often.count() ? num(Often.count()) : '', tr('تا ۵ تا؛ توی صفحه‌ی اول با یه ضربه کپی می‌شن.', 'Up to 5; on the first page a tap copies one.')),
     row.sw('playful', tr('انیمیشن‌های میکروفون', 'Microphone animations'), tr('میکروفون صفحه‌ی اول هر چند وقت یه بار یه حرکتی می‌کنه. خاموشش کنی، بی‌حرکت می‌مونه.', 'The microphone on the first page appears with a little jump and moves now and then. Turned off, it stays still.')),
+    `<button class="row" data-way="intro">${pic('play')}<b>${tr('انیمیشن آغاز سایت', 'The opening of the site')}<small>${tr('همونی که بار اول پخش شد؛ حدود ۳۵ ثانیه.', 'The one from your first visit; about 35 seconds.')}</small></b>${GO}</button>`,
     row.go('about', tr('درباره و مجوزها', 'About and licenses')),
   ].join(''),
   about: () => title(tr('درباره و مجوزها', 'About and licenses')) + `<div class="text"><p>${tr('می‌نویسم، نسخه‌ی وب ', 'Minevisam for the web, version ')}${num(+VERSION, { minimumFractionDigits: 1 })}</p>
@@ -360,6 +361,7 @@ async function past() {
   }
 }
 
+const enter = (el, on, ms) => { el.classList.toggle('enter', on); if (on) { clearTimeout(el.enters); el.enters = setTimeout(() => el.classList.remove('enter'), ms) } }
 function view(move) {
   const p = page(), was = document.body.dataset.page, first = !was, narrow = innerWidth < 900
   // the microphone is never on where it cannot be seen
@@ -370,9 +372,8 @@ function view(move) {
   if (p == 'help' && !S.helped) { S.helped = true; save() }
   // a page comes from where its arrow points, and home from the other side
   root.style.setProperty('--dx', `${(first || !narrow || p == 'home' ? 1 : -1) * (S.ui == 'en' ? -18 : 18)}px`)
-  const enter = (el, on) => { el.classList.toggle('enter', on); if (on) { clearTimeout(el.enters); el.enters = setTimeout(() => el.classList.remove('enter'), first ? 2400 : 900) } }
-  for (const s of $$('.scr')) enter(s, s.id == p && (move || first && p != 'home'))
-  enter($('#rows'), first || move && narrow && p == 'home')
+  for (const s of $$('.scr')) enter(s, s.id == p && (move || first && p != 'home'), first ? 2400 : 900)
+  enter($('#rows'), first || move && narrow && p == 'home', first ? 2400 : 900)
   for (const s of $$('.scr')) { s.hidden = s.id != p; if (s.id != 'home') s.innerHTML = s.id == p ? PAGES[p]() : '' }
   Files.show(p == 'files' ? $('#files') : null)
   if (p == 'history') past()
@@ -395,7 +396,8 @@ document.addEventListener('click', e => {
   if (e.target.closest('#files')) return Files.click(e)
   const b = e.target.closest('[data-way],[data-sw],[data-del]'), d = b?.dataset
   if (!b) return
-  if (d.way) { if (D.phase == 'idle') { go(''); listen('tab') } }
+  if (d.way == 'intro') return opening(true)
+  if (d.way == 'tab') { if (D.phase == 'idle') { go(''); listen('tab') } }
   if (d.sw) {
     const on = b.getAttribute('aria-checked') != 'true'
     S[d.sw] = on
@@ -470,13 +472,45 @@ $('#ui').onclick = () => { S.ui = S.ui == 'en' ? 'fa' : 'en'; save(); message = 
 $('#mic').classList.toggle('still', !S.playful)
 look()
 speak()
-setTimeout(() => document.body.classList.remove('first'), 3600)
-// the wave is drawn while the button is still unfolding
-const unfold = $('#talk').getAnimations()[0]
-line.arrive(unfold ? (unfold.effect.getTiming().delay + 350 - (unfold.currentTime || 0)) / 1000 : 0)
-// the microphone comes when the headline is written, and waves
-const comes = $('#mic').getAnimations()[0]
-mic.greet(1300 + (comes ? Math.max(0, comes.effect.getTiming().delay - (comes.currentTime || 0)) : 0))
+/** The first look at the page. after: the opening has written the headline already, and only the rest comes. */
+function arrive(after) {
+  const c = document.body.classList
+  if (after) { c.add('first', 'after'); enter($('#rows'), true, 2400) }
+  setTimeout(() => c.remove('first', 'after'), 3600)
+  // the wave is drawn while the button is still unfolding
+  const unfold = $('#talk').getAnimations()[0]
+  line.arrive(unfold ? (unfold.effect.getTiming().delay + 350 - (unfold.currentTime || 0)) / 1000 : 0)
+  // the microphone comes when the headline is written, and waves
+  const comes = $('#mic').getAnimations()[0]
+  mic.greet(1300 + (comes ? Math.max(0, comes.effect.getTiming().delay - (comes.currentTime || 0)) : 0))
+}
+/** The opening: on the first visit by itself, later from the settings. Its logo flies to its place in the headline. */
+async function opening(again) {
+  if (again && (D.phase != 'idle' || Files.busy())) return note(tr('اول باید این کار تموم بشه.', 'This has to finish first.'))
+  const c = root.classList, bars = $$('meta[name=theme-color]'), were = bars.map(m => m.content)
+  c.add('opens')
+  document.body.classList.remove('first')
+  for (const m of bars) m.content = '#0E1512'
+  // the English headline has no logo to fly to: there the picture melts away
+  const target = () => $$('.logo svg').find(x => x.getClientRects().length)
+  let left = false, show
+  const leave = () => {
+    if (left) return
+    left = true
+    c.remove('opens'); c.add('lands')
+    bars.forEach((m, i) => { m.content = were[i] })
+    if (!target()) show?.el?.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease-out', fill: 'forwards' })
+    if (!S.seen) { S.seen = true; save() }
+  }
+  const done = () => { leave(); c.remove('lands'); arrive(true) }
+  try {
+    const { play } = await import('./intro.js')
+    if (again) { go(''); await new Promise(f => setTimeout(f, 80)) }
+    scrollTo(0, 0)
+    show = play({ lang: S.ui, anyway: again, light: !(S.theme ? S.theme == 'dark' : matchMedia('(prefers-color-scheme: dark)').matches), sound: new URL('../sound/intro.m4a', import.meta.url).href, target: target(), leave, done })
+  } catch (e) { console.warn(e); done(); if (again) note(tr('الان نشد پخشش کنم.', 'It could not be played now.')) }
+}
+if (root.classList.contains('opens')) opening(); else arrive()
 // while nobody has spoken yet, a wave runs along the line now and then
 $('#talk').addEventListener('pointerenter', e => { if (e.pointerType == 'mouse') line.ripple() })
 setInterval(() => { if (!document.hidden && page() == 'home' && D.phase == 'idle' && !written()) line.ripple() }, 7000)

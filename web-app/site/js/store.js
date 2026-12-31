@@ -6,6 +6,7 @@ const FIRST = {
   slow: false, history: true, translate: false, playful: true,
   phrases: [], // five places, '' for one that is free
   helped: false, // whether the help has been offered already
+  seen: false, // the opening plays by itself only once
 }
 let saved = {}
 try { saved = JSON.parse(localStorage.getItem(KEY)) || {} } catch {}
