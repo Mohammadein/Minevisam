@@ -2,7 +2,7 @@ import re,sys
 from score import *
 import score
 M=[]
-for f in('/e/apps/TinyASR/engine/core/src/english.tsv'):
+for f in('/e/apps/TinyASR/engine/core/src/english.tsv',):
     for l in open(f.replace('/e/','E:/',1),encoding='utf-8'):
         if '\t' in l and l[0] not in '#!':
             c=l.rstrip('\n').split('\t'); 
