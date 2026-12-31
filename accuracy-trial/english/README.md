@@ -32,4 +32,4 @@ Wrong words %, with English and Persian spelling counted as the same (`canon.py`
 4. The list is for writing only; the recognizer expects just the user's own words («کلمه‌های من»).
 5. Words that people mostly write in Persian (فایل, مدل, تیم) stay Persian, unless the user wants otherwise.
 
-Note: `english.rs` is shared by the apps; check whether the website has its own build of it.
+Note: the website builds the same `english.rs` and list (`web-app/engine/src/lib.rs`), so one change serves all three, faults included.
