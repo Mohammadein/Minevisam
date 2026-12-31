@@ -98,6 +98,172 @@ fn digits(w: &str, d: Digits) -> String {
     }
 }
 
+// ---- «سه ممیز یک»
+// Only between two numbers: «ممیز» is also an auditor. «سه و نیم» stays as it is said, as «ساعت سه و نیم» is no 3.5.
+
+/// Also as the recognizer writes it when it is joined to the next word («ممیزِ یک»).
+const POINT: [&str; 5] = ["ممیز", "ممیزی", "ممیزه", "ممیریز", "ممیریزی"];
+const PARTS: [(&str, usize); 3] = [("دهم", 1), ("صدم", 2), ("هزارم", 3)];
+const NUMBERS: [(&str, u64); 45] = [
+    ("یک", 1), ("دو", 2), ("سه", 3), ("چهار", 4), ("چار", 4), ("پنج", 5), ("شش", 6), ("شیش", 6), ("هفت", 7), ("هشت", 8), ("نه", 9),
+    ("ده", 10), ("یازده", 11), ("دوازده", 12), ("سیزده", 13), ("چهارده", 14), ("پانزده", 15), ("پونزده", 15), ("شانزده", 16),
+    ("شونزده", 16), ("هفده", 17), ("هیفده", 17), ("هجده", 18), ("هیجده", 18), ("نوزده", 19), ("بیست", 20), ("سی", 30), ("چهل", 40),
+    ("پنجاه", 50), ("شصت", 60), ("هفتاد", 70), ("هشتاد", 80), ("نود", 90), ("صد", 100), ("یکصد", 100), ("دویست", 200), ("سیصد", 300),
+    ("چهارصد", 400), ("پانصد", 500), ("پونصد", 500), ("ششصد", 600), ("شیشصد", 600), ("هفتصد", 700), ("هشتصد", 800), ("نهصد", 900),
+];
+
+fn value(w: &str) -> Option<u64> {
+    NUMBERS.iter().find(|n| n.0 == w).map(|n| n.1)
+}
+
+fn figures(w: &str) -> Option<String> {
+    let o: Option<String> = w.chars().map(|c| match c {
+        '\u{6f0}'..='\u{6f9}' => Some((b'0' + (c as u32 - 0x6f0) as u8) as char),
+        '\u{660}'..='\u{669}' => Some((b'0' + (c as u32 - 0x660) as u8) as char),
+        c => c.is_ascii_digit().then_some(c),
+    }).collect();
+    o.filter(|o| !o.is_empty())
+}
+
+/// A part of a number, for `Writer::commit`: what follows may belong to it.
+fn numeric(w: &str) -> bool {
+    let k = plain(w);
+    k == "هزار" || k == "میلیون" || value(&k).is_some() || figures(&k).is_some() || POINT.contains(&k.as_str())
+}
+
+/// One of the parts that half spaces make of a word.
+struct Part {
+    s: String,
+    /// Which word, and whether its last part.
+    at: usize,
+    last: bool,
+    /// A mark after it: nothing goes on over it.
+    stop: bool,
+}
+
+/// Below a thousand: «صد و بیست و سه». The number and how many parts.
+fn hundreds(p: &[Part]) -> Option<(u64, usize)> {
+    let mut n = value(&p.first()?.s)?;
+    let (mut took, mut low) = (1, n);
+    while low >= 20 && p.len() >= took + 2 && !p[took - 1].stop && p[took].s == "و" && !p[took].stop {
+        match value(&p[took + 1].s) {
+            Some(v) if v < if low >= 100 { 100 } else { 10 } => (n, low, took) = (n + v, v, took + 2),
+            _ => break,
+        }
+    }
+    Some((n, took))
+}
+
+/// Any whole number at the start, as long as it goes, in figures.
+fn whole(p: &[Part]) -> Option<(String, usize)> {
+    let first = p.first()?;
+    if first.s == "صفر" {
+        return Some(("0".into(), 1));
+    }
+    let (mut n, mut took, mut below) = (0u64, 0, u64::MAX);
+    loop {
+        let q = &p[took..];
+        let (v, k) = match q.first().and_then(|q| figures(&q.s)) {
+            // "24" or «24 هزار»
+            Some(f) if took == 0 => {
+                if !(q.len() > 1 && !q[0].stop && matches!(q[1].s.as_str(), "هزار" | "میلیون")) {
+                    return Some((f, 1));
+                }
+                (f.parse().ok()?, 1)
+            }
+            Some(f) => (f.parse().ok()?, 1),
+            None if q.first().is_some_and(|q| q.s == "هزار") => (1, 0),
+            None => match hundreds(q) { Some(h) => h, None => break },
+        };
+        let times = match q.get(k).filter(|_| k == 0 || !q[k - 1].stop).map(|q| q.s.as_str()) {
+            Some("هزار") => 1000,
+            Some("میلیون") => 1_000_000,
+            _ => 1,
+        };
+        if times >= below || v >= 1000 {
+            break;
+        }
+        (n, below) = (n.checked_add(v * times)?, times);
+        let end = took + k + (times > 1) as usize;
+        took = end;
+        // «و» only if a smaller number follows
+        if times == 1 || p[end - 1].stop || p.get(end).is_none_or(|w| w.s != "و" || w.stop) {
+            break;
+        }
+        let more = &p[end + 1..];
+        if more.first().is_none_or(|w| value(&w.s).is_none() && figures(&w.s).is_none()) {
+            break;
+        }
+        took += 1;
+    }
+    // «و» was taken, but the number after it did not fit
+    if took > 0 && p[took - 1].s == "و" {
+        took -= 1;
+    }
+    (took > 0).then(|| (n.to_string(), took))
+}
+
+/// «سه ممیز یک» at the start of `words`: "۳٫۱", and how many words it took.
+fn decimal(words: &[&str], style: &Style) -> Option<Piece> {
+    // most words are no number
+    let head = plain(words.first()?.split('\u{200c}').next()?);
+    if head != "صفر" && !numeric(&head) {
+        return None;
+    }
+    let mut p: Vec<Part> = Vec::new();
+    for (at, w) in words.iter().take(24).enumerate() {
+        let n = w.split('\u{200c}').count();
+        for (i, s) in w.split('\u{200c}').enumerate() {
+            p.push(Part { s: plain(s), at, last: i + 1 == n, stop: i + 1 == n && w.ends_with(is_mark) });
+        }
+    }
+    let (left, n) = whole(&p)?;
+    if p[n - 1].stop || !p.get(n).is_some_and(|w| POINT.contains(&w.s.as_str()) && !w.stop) {
+        return None;
+    }
+    // «پنج», «چهارده», «صفر پنج», «یک چهار یک پنج»
+    let (mut right, mut i, mut ending) = (Vec::<String>::new(), n + 1, "");
+    while let Some(w) = p.get(i) {
+        let zero = w.s == "صفر";
+        let (f, k) = if zero { ("0".into(), 1) } else if let Some(f) = figures(&w.s) { (f, 1) } else if let Some((v, k)) = hundreds(&p[i..]) { (v.to_string(), k) }
+            // «سه ممیز یکه»
+            else if let Some(v) = w.s.strip_suffix('ه').and_then(value).filter(|_| w.last) { ending = "\u{200c}ه"; (v.to_string(), 1) } else { break };
+        // after a figure only figures; after zeros anything
+        if f.len() > 1 && right.iter().any(|r| r != "0") {
+            break;
+        }
+        let long = f.len() > 1;
+        right.push(f);
+        i += k;
+        if long || p[i - 1].stop || !ending.is_empty() {
+            break;
+        }
+    }
+    // «سه ممیز پنج چهار ممیز شش» are two
+    if right.len() > 1 && p.get(i).is_some_and(|w| POINT.contains(&w.s.as_str())) {
+        right.pop();
+        (i, ending) = (i - 1, "");
+    }
+    let mut right = right.concat();
+    if right.is_empty() {
+        return None;
+    }
+    if ending.is_empty() && !p[i - 1].stop && let Some((_, k)) = p.get(i).and_then(|w| PARTS.iter().find(|k| k.0 == w.s)) && right.len() <= *k {
+        right = format!("{right:0>k$}");
+        i += 1;
+    }
+    let at = p[i - 1].at;
+    // what is joined to the last word: «پنج‌درصد»
+    let rest: Vec<&str> = words[at].split('\u{200c}').skip(p[..i].iter().filter(|q| q.at == at).count()).collect();
+    let rest = rest.join("\u{200c}");
+    let last = words[at];
+    let mark = if !style.punctuation || !rest.is_empty() { "" } else { &last[last.trim_end_matches(is_mark).len()..] };
+    let space = match plain(&rest).chars().count() { 0 => "", 1..=2 => "\u{200c}", _ => " " };
+    let rest = if style.punctuation { rest.as_str() } else { rest.trim_end_matches(is_mark) };
+    let text = if style.digits == Digits::Latin { format!("{left}.{right}") } else { digits(&format!("{left}\u{66b}{right}"), Digits::Persian) };
+    Some(Piece { text: format!("{text}{ending}{space}{rest}{mark}"), took: at + 1 })
+}
+
 /// A word as it is written, and how many heard words it took.
 struct Piece {
     text: String,
@@ -139,6 +305,11 @@ fn pieces(words: &[&str], style: &Style, english: bool, start: bool) -> Vec<Piec
                     continue 'words;
                 }
             }
+        }
+        if !english && let Some(p) = decimal(&words[i..], style) {
+            i += p.took;
+            out.push(p);
+            continue;
         }
         let w = if style.punctuation { words[i] } else { words[i].trim_end_matches(is_mark) };
         if w.is_empty() {
@@ -219,7 +390,9 @@ impl Writer {
             n += 1;
             let first = self.write(&ps[..n], self.any);
             let rest = self.write(&ps[n..], self.any || !first.is_empty());
-            if ws.len() - took >= 6 && format!("{first}{rest}") == now && !ABOUT.contains(&plain(ws[took - 1]).as_str()) {
+            // no cut inside a number, unless it has no end
+            let inside = ws.len() - took < 24 && (numeric(ws[took - 1]) || plain(ws[took - 1]) == "و" && took > 1 && numeric(ws[took - 2]));
+            if ws.len() - took >= 6 && !inside && format!("{first}{rest}") == now && !ABOUT.contains(&plain(ws[took - 1]).as_str()) {
                 cut = Some((took, rest, !first.is_empty()));
             }
         }
@@ -304,6 +477,38 @@ mod tests {
         assert_eq!(say("nopunct", false, "سلام، ساعت 10:30 بیا؛ باشه؟"), "سلام ساعت 10:30 بیا باشه");
         assert_eq!(say("fa", false, "ساعت 10:30 با MP3 و 1403."), "ساعت ۱۰:۳۰ با MP3 و ۱۴۰۳.");
         assert_eq!(say("latin", false, "سال ۱۴۰۳ و ٤٥"), "سال 1403 و 45");
+    }
+
+    #[test]
+    fn decimals() {
+        for (a, b) in [
+            ("نمره‌ام سه ممیز یک شد", "نمره‌ام ۳٫۱ شد"),
+            ("سه ممیزی یک رو میخوام", "۳٫۱ رو میخوام"),
+            ("عدد پی سه ممیز چهارده است.", "عدد پی ۳٫۱۴ است."),
+            ("سه ممیز یک چهار یک پنج نه", "۳٫۱۴۱۵۹"),
+            ("صفر ممیز پنج، یا صفر ممیز صفر پنج.", "۰٫۵، یا ۰٫۰۵."),
+            ("بیست و سه ممیز هفتاد و پنج درصد", "۲۳٫۷۵ درصد"),
+            ("قیمتش هزار و سیصد و بیست و چهار ممیز پنج دلاره", "قیمتش ۱۳۲۴٫۵ دلاره"),
+            ("دو ممیز پنج میلیون تومن", "۲٫۵ میلیون تومن"),
+            ("سه ممیز پنج صدم و صفر ممیز پنج دهم", "۳٫۰۵ و ۰٫۵"),
+            ("دو و سه ممیز یک و چهار ممیز دو", "دو و ۳٫۱ و ۴٫۲"),
+            ("سه ممیز پنج چهار ممیز شش", "۳٫۵ ۴٫۶"),
+            ("۳ ممیز ۱ و 24 ممیز پنج", "۳٫۱ و ۲۴٫۵"),
+            ("سه‌ممیز‌پنج‌درصد شد", "۳٫۵ درصد شد"),
+            ("دو هزار و پنج ممیز شیش", "۲۰۰۵٫۶"),
+            ("نسخه سه ممیز یکه", "نسخه ۳٫۱\u{200c}ه"),
+            ("من فردا با همه‌ی بچه‌های شرکت حرف می‌زنم و می‌گم که رشد ما هزار و سیصد و بیست و چهار ممیز هفتاد و پنج درصد بوده", "من فردا با همه‌ی بچه‌های شرکت حرف می‌زنم و می‌گم که رشد ما ۱۳۲۴٫۷۵ درصد بوده"),
+        ] {
+            assert_eq!(say("fa", false, a), b);
+        }
+        assert_eq!(say("latin", false, "سه ممیز چهارده."), "3.14.");
+        assert_eq!(say("fa nopunct", false, "سه ممیز چهارده. بعد"), "۳٫۱۴ بعد");
+        for t in [
+            "ممیز مالیاتی آمد", "سه ممیز آمدند", "ساعت سه و نیم", "شش و نیم ریشتر", "ممیز یک پرونده دید", "نه ممیز و نه مدیر", "سه، ممیز یک", "بیست و سه نفر و صد و ده تا",
+            "دو و سه و چهار", "هزار و یک شب", "سی و سه پل",
+        ] {
+            assert_eq!(say("fa", false, t), t);
+        }
     }
 
     #[test]

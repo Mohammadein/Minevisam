@@ -372,8 +372,8 @@ hotspot	هات‌اسپات,هات اسپات
 WiFi	وای‌فای,وای فای
 Bluetooth	بلوتوث
 VPN	وی‌پی‌ان,وی پی ان
-GPU	جی‌پی‌یو,جی پی یو
-CPU	سی‌پی‌یو,سی پی یو
+GPU	جی‌پی‌یو,جی پی یو,جی‌پی‌و,جی پیو
+CPU	سی‌پی‌یو,سی پی یو,سی‌پی‌و,سی پیو
 USB	یو‌اس‌بی,یو اس بی
 PDF	پی‌دی‌اف,پی دی اف
 QR code	کیوآر کد,کیو آر کد
@@ -406,3 +406,62 @@ Skype	اسکایپ
 ChatGPT	چت‌جی‌پی‌تی,چت جی‌پی‌تی,چت جی پی تی
 Whisper	ویسپر
 Figma	فیگما
+
+# ---- letters: said by their names. These are never ordinary Persian words; the others (ام، بی، سی، دی ...) are only
+# written in English beside other letters or after words like «حرف» and «سایز»: see "Letters" in english.rs.
+R	آر
+H	اچ,ایچ
+X	ایکس
+W	دبلیو,دابلیو
+G	جی
+S	اس
+U	یو
+
+# ---- short names said by their letters. Any row of letters is written in English («اف تی پی»); here are those that the
+# rule in english.rs would miss (all their letters are Persian words too) or write otherwise, and the well-known ones.
+GPT	جی پی تی
+SMS	اس ام اس
+TV	تی وی
+CD	سی دی
+DVD	دی وی دی
+DJ	دی جی
+DM	دی ام
+IP	آی پی
+ID	آی دی
+IT	آی تی
+IQ	آی کیو
+VIP	وی آی پی
+VR	وی آر
+AR	ای آر
+PR	پی آر
+CTO	سی تی او
+KPI	کی پی آی
+CRM	سی آر ام
+OTP	او تی پی
+FAQ	اف ای کیو
+B2B	بی تو بی
+LED	ال ای دی
+LCD	ال سی دی
+SSD	اس اس دی
+HDMI	اچ دی ام آی
+NFC	ان اف سی
+GPS	جی پی اس
+ATM	ای تی ام
+URL	یو آر ال
+HTML	اچ تی ام ال
+CSS	سی اس اس
+JS	جی اس
+PHP	پی اچ پی
+SQL	اس کیو ال
+PhD	پی اچ دی
+MBA	ام بی ای
+MRI	ام آر آی
+DNA	دی ان ای
+OCD	او سی دی
+ADHD	ای دی اچ دی
+USA	یو اس ای
+BBC	بی بی سی
+CNN	سی ان ان
+NBA	ان بی ای
+BMW	بی ام و,بی‌ام‌و,بی ام دبلیو
+XL	ایکس ال

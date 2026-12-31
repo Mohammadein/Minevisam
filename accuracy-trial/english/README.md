@@ -38,3 +38,17 @@ Note: the website builds the same `english.rs` and list (`web-app/engine/src/lib
 words, and no English word that is not a spelling of what was said was seen in the output. «کراش» is left out: it is crash and crush. «سئو» too: it reads like «سیو» (save).
 To add words: a line in `english.tsv`, `cargo test english` in `engine/core`, then `python check.py` here. `more.tsv` is the trial list, no longer used.
 Not tried: real speech with effort, medium, large, normal; live dictation.
+
+## Letters and decimals (2026-12-31, asked for by the user)
+
+**Letters** («آر یا ام» as "R یا M", «جی پی تی» as GPT): "Letters" in `english.rs`, 46 new lines in `english.tsv` (438 in all).
+- Always: R F H X W G S U, which are no Persian words here. Q alone stays: «کیو» was a province in the test texts.
+- M, L, N, T, I, B, C, D, P ... only beside one of those with «یا», «و» or a comma, in a row of letters, or after حرف، سایز، ویتامین، هپاتیت، پلن، درایو. A lone «ام» cannot be told from the Persian word.
+- A row needs a letter that is no Persian word, or a line in the list (CNN, NBA, CD): «سی‌ام دی» is a date.
+- «ای» is written A, though it can be E: CER came out as CAR. Such names need a line of their own, as CEO has.
+- Test: 1753 different texts, 36,195 words (references, model output, all of the FLEURS test texts): 8 places changed, 5 of them the province Kivu (hence no lone Q), the other 3 letters that were
+  said, one of them with the wrong letter (CAR). On sound, the 515 clips with both models: 2 texts differ from before, both real letters. 100 clips as live dictation: letters came only where letters were said.
+
+**Decimals** («سه ممیز یک» as ۳٫۱, or 3.1 with Latin digits): "سه ممیز یک" in `style.rs`. Only a number, ممیز (also ممیزی, ممیزه, ممیریزی), and a number. «سه و نیم» stays: «ساعت سه و نیم».
+- No test clip has the word, so whether the models hear it is not measured. The user's own message, probably dictated, has «سه ممیزی یک», which is covered.
+- «دو ممیز سه پرونده» (two auditors, three files) would be read as a decimal.
