@@ -1,0 +1,35 @@
+# English words inside Persian speech (2026-12-31, trial only, nothing is built)
+
+The user: «افورت», «مدیوم», «لارج», «نرمال» and words like them should be written in English. They want a proposal first.
+
+**Cause.** The recognizer writes them in Persian letters; only the 122 entries of `engine/core/src/english.tsv` are turned into English, by exact spelling. In 25 public clips with
+75 English words, 15 came out in Latin letters, and most of the others were heard but spelled in Persian (ویسپر, فاین‌تیون, جی‌پی‌یو). So it is mostly a matter of writing, not of hearing.
+Not known: how well the four words above are heard in real speech. No public clip has them.
+
+**Tried**
+| | result |
+|---|---|
+| Longer list (`more.tsv`, 257 entries, 40 of them marked `everyday`) | 30 of 30 replacements right in 30 sentences written for this (`say.txt`; the list was written with them in view). On the output for 515 clips about 145 replacements, none seen that was wrong after 3 bad entries were taken out (منو = "me", اسم = "name", سامری = a name). Most were everyday words (مدل, فایل, تیم) |
+| Endings without a half space (ددلاینش, لارجه, فیچرو) | the app misses them now; 4 more in `say.txt`, 9 to 11 more in the clips, all right |
+| Match by sound | 2 more in each model's output, 1 right and 1 wrong: no |
+| The offline translator says which words are English | finds about 20 words in `say.txt` without any list, but not «افورت», and also turns names and Persian words into English (تهران, کنیم, وضعیت): no, but useful for building the list |
+| Telling the recognizer to expect the listed words (as now, strength 1.3) | no gain: see below |
+
+Wrong words %, with English and Persian spelling counted as the same (`canon.py`; colloquial / radio / read), and listed words that are not in the reference:
+
+| | fa | en-fa |
+|---|---|---|
+| expects the present list | 4.9 / 11.2 / 5.7, 7 | 5.6 / 14.2 / 5.8, 8 |
+| expects both lists | 5.1 / 11.2 / 5.6, 20 | 5.2 / 14.4 / 5.8, 11 |
+| expects nothing | 4.8 / 11.0 / 5.6, 7 | 5.6 / 14.3 / 5.8, 6 |
+
+**Faults in the present list** (checked with the engine's own code): «باید این کار را بکند» becomes "باید این کار را backend"; «چهارشنبه سوری» becomes "چهارشنبه sorry"; «هرج و مرج» becomes "هرج و merge".
+
+**Proposal**
+1. A longer list, some hundred everyday words, each spelling checked against ordinary Persian words (the 11,759 whole words in `faen.spm` are a start).
+2. Take out بکند, سوری, مرج and the like, or allow them only in longer phrases.
+3. Endings that are joined to the word.
+4. The list is for writing only; the recognizer expects just the user's own words («کلمه‌های من»).
+5. Words that people mostly write in Persian (فایل, مدل, تیم) stay Persian, unless the user wants otherwise.
+
+Note: `english.rs` is shared by the apps; check whether the website has its own build of it.
