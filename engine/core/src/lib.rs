@@ -55,7 +55,7 @@ impl Engine {
                 Source::File(s) => s.set_context_phrases(&expect, BOOST),
             }
         }
-        Ok(Dictation { s, w: style::Writer::new(style, lang != "fa", map), partial: String::new() })
+        Ok(Dictation { s, w: style::Writer::new(style, lang != "fa", map), partial: String::new(), still: None })
     }
 }
 
@@ -78,7 +78,13 @@ pub struct Dictation<'m> {
     s: Source<'m>,
     w: style::Writer,
     partial: String,
+    /// Samples since the partial text last changed; none: it was told that it stays.
+    still: Option<usize>,
 }
+
+/// A partial text that has not changed for so long (0.3 s) is told once more, as it is. The apps write a word when two
+/// updates agree on it: without this the last word before a pause waited until its sentence was final.
+const STAYS: usize = 4800;
 
 impl Dictation<'_> {
     /// 16 kHz mono samples in [-1, 1], any number.
@@ -90,7 +96,17 @@ impl Dictation<'_> {
                 s.by_ref().map(Event::Commit).collect()
             }
         };
-        self.update(ev)
+        let mut u = self.update(ev);
+        if u.changed {
+            self.still = (!u.partial.is_empty()).then_some(0);
+        } else if let Some(n) = &mut self.still {
+            *n += pcm.len();
+            if *n >= STAYS {
+                self.still = None;
+                u.changed = true;
+            }
+        }
+        u
     }
 
     /// No more audio: everything becomes final.

@@ -1,6 +1,6 @@
 //! Small fixes to the model's words so that Persian text looks as people type it.
 
-/// Arabic letter forms to the Persian ones, and no stray direction marks.
+/// Arabic letter forms to the Persian ones, no stray direction marks, and «الان» as everybody types it.
 pub fn clean(w: &str) -> String {
     w.trim()
         .chars()
@@ -10,7 +10,8 @@ pub fn clean(w: &str) -> String {
             'ك' => 'ک',
             c => c,
         })
-        .collect()
+        .collect::<String>()
+        .replace("الآن", "الان")
 }
 
 #[cfg(test)]
@@ -23,5 +24,7 @@ mod tests {
         assert_eq!(clean("كتاب"), "کتاب");
         assert_eq!(clean("می\u{200c}روم"), "می\u{200c}روم");
         assert_eq!(clean("Hello,"), "Hello,");
+        assert_eq!(clean("الآن،"), "الان،");
+        assert_eq!(clean("قرآن"), "قرآن");
     }
 }
