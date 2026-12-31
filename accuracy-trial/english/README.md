@@ -50,5 +50,5 @@ Not tried: real speech with effort, medium, large, normal; live dictation.
   said, one of them with the wrong letter (CAR). On sound, the 515 clips with both models: 2 texts differ from before, both real letters. 100 clips as live dictation: letters came only where letters were said.
 
 **Decimals** («سه ممیز یک» as ۳٫۱, or 3.1 with Latin digits): "سه ممیز یک" in `style.rs`. Only a number, ممیز (also ممیزی, ممیزه, ممیریزی), and a number. «سه و نیم» stays: «ساعت سه و نیم».
-- No test clip has the word, so whether the models hear it is not measured. The user's own message, probably dictated, has «سه ممیزی یک», which is covered.
+- No test clip has the word. On the built Windows app two synthetic voices gave ۳٫۱ once, and once «سه ممیزی», «س مومیز یه», «هفته ممیز پن»; «مومیز» is now accepted, the others are too close to other words. Not measured on people.
 - «دو ممیز سه پرونده» (two auditors, three files) would be read as a decimal.
