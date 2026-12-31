@@ -27,6 +27,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         if (Environment.GetEnvironmentVariable("MINEVISAM_QUEUE") is { Length: > 0 } files) { Queue(Directory.GetFiles(files)); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_DOUBTS") is { Length: > 0 } doubtful) { Doubts(doubtful); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_TRAY") is { Length: > 0 }) { Opened(); return; }
+        if (Environment.GetEnvironmentVariable("MINEVISAM_HOLD") is { Length: > 0 }) { Held(); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_LIVE") is { Length: > 0 } live) { Live(live); return; }
         File.WriteAllText(Path.Combine(folder, "checks.txt"), Checks());
         T Hidden<T>(T w) where T : Window
@@ -42,7 +43,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         bubble.Left = -5000;
         if (folder.EndsWith(".cost")) { Cost(bubble); return; }
         UI.Theme.Apply(false);
-        var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
+        var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, (_, _) => true, () => { }, () => { }, () => { }));
         foreach (var ms in new[] { 300, 700, 1200, 1900, 2150, 2500 }) After(ms, () => Picture(w, $"home-arrives-{ms}.png"));
         // what somebody new sees, once
         After(2650, w.OfferHelp);
@@ -84,7 +85,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
                         After(1900, () => { Picture(bubble, "button-translate-recording.png"); bubble.Recording(false); });
                         UI.Lang.Set("en");
                         UI.Theme.Apply(false);
-                        var e = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
+                        var e = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, (_, _) => true, () => { }, () => { }, () => { }));
                         var a = Hidden(new UI.AboutWindow());
                         e.Text("The meeting is at ten tomorrow.", "");
                         e.Recording(false);
@@ -184,7 +185,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         After(1000, () => { Picture(choice, "mark-choice.png", back); Picture(number, "mark-count.png", back); Picture(mark, "mark-line.png", back); choice.Leave(); number.Leave(); mark.Leave(); });
         After(500, () => { Picture(told, "card-copied.png", back); Picture(not, "card-not-copied.png", back); Picture(ask, "card-doubts.png", back); told.Leave(); not.Leave(); ask.Leave(); });
         UI.Lang.Set("en");
-        After(12500, () => { e.ShowMore(false); e.AskKeys(); });
+        After(12500, () => { e.ShowMore(false); e.AskKeys(true); });
         After(13200, () => { e.Catch("Ctrl+C"); e.UpdateLayout(); Picture(e, "keys-not.png"); e.Catch("Ctrl+Alt+Oem3"); e.UpdateLayout(); Picture(e, "keys.png"); e.CloseSheet(); });
     }
 
@@ -517,6 +518,26 @@ internal sealed class SelfTest(App app, string wav, string folder)
         };
         wait.Start();
         After(90000, () => app.Shutdown(3));
+    }
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] private static extern void keybd_event(byte vk, byte scan, uint flags, IntPtr extra);
+
+    /// <summary>The shortcut to hold, with a key that no keyboard has: held for 3 s, and then only tapped.</summary>
+    private void Held()
+    {
+        var r = new System.Text.StringBuilder();
+        var clock = new System.Diagnostics.Stopwatch();
+        Core.Hold.TestMark = 0x4D4E;
+        r.AppendLine($"set: {app.Keys.Set(true, "F24")}");
+        void Key(bool down) => keybd_event(0x87, 0, down ? 0u : 2, 0x4D4E);
+        app.Finished += () => { r.AppendLine($"done {clock.ElapsedMilliseconds} ms after it was let go: [{app.Left}]"); File.WriteAllText(Path.Combine(folder, "held.txt"), r.ToString()); };
+        app.Windows.OfType<UI.Bubble>().First().Left = -5000;
+        After(5000, () => Key(true));
+        for (var i = 1; i < 90; i++) After(5000 + 33 * i, () => Key(true));
+        After(8000, () => { r.AppendLine($"listens while held: {app.Listens}"); Key(false); clock.Restart(); });
+        After(12000, () => Key(true));
+        After(12150, () => { r.AppendLine($"listens while tapped: {app.Listens}"); Key(false); clock.Restart(); });
+        After(16000, () => { r.AppendLine($"still listens: {app.Listens}"); File.WriteAllText(Path.Combine(folder, "held.txt"), r.ToString()); app.Shutdown(); });
     }
 
     private static void After(int ms, Action a)

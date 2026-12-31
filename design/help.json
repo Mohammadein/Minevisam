@@ -89,8 +89,8 @@
     },
     {
       "id": "shortcut",
-      "fa": ["شروع با کیبورد", "بدون موس هم می‌شه: Ctrl+Shift+Space رو بزن، حرف بزن و دوباره همون رو بزن.", "کلیدهای خودت رو هم می‌تونی بذاری: توی پنجره‌ی برنامه «میان‌بر» رو بزن و کلیدهایی رو که می‌خوای با هم فشار بده."],
-      "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "You can use keys of your own, too: click “Shortcut” in the window of the app, and press the keys you want together."]
+      "fa": ["شروع با کیبورد", "بدون موس هم می‌شه: Ctrl+Shift+Space رو بزن، حرف بزن و دوباره همون رو بزن.", "یه میان‌بر دیگه هم هست که باید نگهش داری: Alt+Shift+Space. تا وقتی نگهش داشتی گوش می‌دم و می‌نویسم؛ ولش که کنی، تموم می‌شه.", "کلیدهای هر دو رو می‌تونی عوض کنی: توی پنجره‌ی برنامه بزن روی «میان‌بر بزن و بگو» یا «میان‌بر نگه دار و بگو» و کلیدهایی رو که می‌خوای با هم فشار بده."],
+      "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "Another shortcut is there to be held: Alt+Shift+Space. It listens and writes while you hold it, and stops when you let go.", "You can change the keys of both: click “Press to talk” or “Hold to talk” in the window of the app, and press the keys you want together."]
     },
     {
       "id": "menu",

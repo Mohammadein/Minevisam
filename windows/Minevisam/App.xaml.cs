@@ -14,7 +14,7 @@ public partial class App : Application
     private Settings _s = null!;
     private Bubble _bubble = null!;
     private FocusWatcher _focus = null!;
-    private Shortcut _keys = null!;
+    internal Shortcut Keys = null!;
     private Forms.NotifyIcon _tray = null!;
     private SettingsWindow? _window;
     private Mutex? _single;
@@ -46,6 +46,7 @@ public partial class App : Application
     /// <summary>Under the doubtful words of what was just written.</summary>
     private volatile Marks? _marks;
     internal bool NoTyping;
+    internal bool Listens => _now != null;
     private readonly Hush _hush = new();
     /// <summary>The app's name, from app-name.txt.</summary>
     public static string Title { get; } = typeof(App).Assembly.GetCustomAttribute<AssemblyProductAttribute>()!.Product;
@@ -89,10 +90,10 @@ public partial class App : Application
         _bubble.Place(_s.X, _s.Y);
 
         var handle = new WindowInteropHelper(_bubble).EnsureHandle();
-        _keys = new Shortcut(handle);
+        Keys = new Shortcut(handle);
         HwndSource.FromHwnd(handle)!.AddHook((IntPtr _, int m, IntPtr w, IntPtr _, ref bool done) =>
         {
-            if (m == Native.WM_HOTKEY && Shortcut.IsOurs(w)) { done = true; Toggle(); }
+            if (m == Native.WM_HOTKEY && Shortcut.IsOurs(w)) { done = true; if (Shortcut.IsHold(w) && _now == null) Hold(); else Toggle(); }
             return 0;
         });
         Transcript = new Transcript(_s, Listen, Voice, () => _now != null, Rest);
@@ -104,7 +105,10 @@ public partial class App : Application
 
         Task.Delay(4000).ContinueWith(_ => Dispatcher.BeginInvoke(Ready)); // also from the disk the first time is the slowest
         if (test != null) { new SelfTest(this, test[0], test[1]).Run(); return; }
-        if (!_keys.Set(_s.Shortcut)) _bubble.Note(Lang.T("میان‌بر رو یه برنامهٔ دیگه گرفته؛ توی برنامه عوضش کن.", "Another app has the shortcut; change it in the app."), 6);
+        // nobody has asked for the second one yet, if it is as it comes
+        var both = Keys.Set(false, _s.Shortcut);
+        if (!Keys.Set(true, _s.HoldShortcut)) { if (_s.HoldShortcut == Settings.ToHold) { _s.HoldShortcut = "—"; Keys.Set(true, "—"); } else both = false; }
+        if (!both) _bubble.Note(Lang.T("میان‌بر رو یه برنامهٔ دیگه گرفته؛ توی برنامه عوضش کن.", "Another app has the shortcut; change it in the app."), 6);
         if (!_s.Welcomed || !e.Args.Contains("--background")) OpenSettings();
         if (!_s.Welcomed)
         {
@@ -123,7 +127,7 @@ public partial class App : Application
         _snoozed = default;
         if (_window == null)
         {
-            _window = new SettingsWindow(_s, Voice, Transcript, k => _keys.Set(k), Changed, () => Toggle(_window), Translate);
+            _window = new SettingsWindow(_s, Voice, Transcript, (hold, k) => Keys.Set(hold, k), Changed, () => Toggle(_window), Translate);
             if (at is { } p) (_window.WindowStartupLocation, _window.Left, _window.Top) = (WindowStartupLocation.Manual, p.X, p.Y);
             _window.Closed += (s, _) =>
             {
@@ -224,6 +228,26 @@ public partial class App : Application
         Toggle(page);
     }
 
+    private Hold? _hold;
+    private bool _tapped;
+
+    /// <summary>Writes for as long as the shortcut is held.</summary>
+    private void Hold()
+    {
+        if (_hold != null) return;
+        var since = DateTime.Now;
+        Dictation? mine = null;
+        _tapped = false;
+        _hold = Shortcut.Hold(() => Dispatcher.BeginInvoke(() =>
+        {
+            _tapped = DateTime.Now - since < TimeSpan.FromSeconds(0.35);
+            // people let go while the last word still sounds
+            Task.Delay(250).ContinueWith(_ => Dispatcher.BeginInvoke(() => { if (mine != null && _now == mine) Finish(); }));
+        }), () => Dispatcher.BeginInvoke(() => _hold = null));
+        Toggle();
+        mine = _now;
+    }
+
     private void Finish()
     {
         if (_now == null) return;
@@ -320,7 +344,9 @@ public partial class App : Application
                 : lost switch { Lost.All => Lang.T("کپی شد · Ctrl+V", "Copied · Ctrl+V"), Lost.Rest => Lang.T("بقیه‌اش کپی شد · Ctrl+V", "The rest is copied · Ctrl+V"), _ => Lang.T("کپی هم شد · Ctrl+V", "Copied, too · Ctrl+V") }, lost == Lost.Maybe);
         if (error is NoMicrophone) { Log(error); _shown.Note(Lang.T("به میکروفون دسترسی ندارم. ببین وصله و اجازه داره یا نه.", "I cannot use the microphone. Check that it is connected and allowed."), 6); }
         else if (error != null) { Log(error); _shown.Note(Lang.T("یه مشکلی پیش اومد. دوباره امتحان کن.", "Something went wrong. Try again."), 5); }
+        else if (text.Length == 0 && _tapped) _shown.Note(Lang.T("این میان‌بر رو نگه دار و حرف بزن.", "Hold this shortcut while you speak."));
         else if (text.Length == 0) _shown.Note(Lang.T("چیزی نشنیدم. دوباره بزن.", "I heard nothing. Tap again."));
+        _tapped = false;
         Rest();
         Finished?.Invoke();
     }
@@ -453,7 +479,10 @@ public partial class App : Application
 
     private void Silence()
     {
-        if (_now != null && _s.StopAfterSilence > 0 && DateTime.Now - _lastWord > TimeSpan.FromSeconds(_s.StopAfterSilence)) Finish();
+        _hold?.Look();
+        // who holds the keys has not forgotten it
+        var most = _hold != null ? 300 : _s.StopAfterSilence;
+        if (_now != null && most > 0 && DateTime.Now - _lastWord > TimeSpan.FromSeconds(most)) Finish();
     }
 
     internal static void Log(Exception e)
@@ -471,7 +500,8 @@ public partial class App : Application
         _now?.Stop();
         _hush.Stop();
         _hush.Wait();
-        _keys?.Dispose();
+        _hold?.End();
+        Keys?.Dispose();
         if (_tray != null) { _tray.Visible = false; _tray.Dispose(); }
         base.OnExit(e);
         Environment.Exit(e.ApplicationExitCode); // do not wait for UI Automation's threads

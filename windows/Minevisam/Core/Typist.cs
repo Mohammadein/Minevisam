@@ -162,6 +162,15 @@ public sealed class Typist : IDisposable
         SendInput((uint)all.Length, all, Marshal.SizeOf<INPUT>());
     }
 
+    /// <summary>For Windows and all apps these are up, whatever the user's fingers do.</summary>
+    internal static void LetGo(int[] keys)
+    {
+        INPUT Key(int k, uint flags) => new() { Type = 1, Ki = new KEYBDINPUT { Vk = (ushort)k, Flags = flags | (k is 0xA3 or 0xA5 or 0x5B or 0x5C ? 1u : 0) } };
+        // a key that means nothing comes first: Alt or Win alone would open a menu, Ctrl and Shift alone change the keyboard's language
+        INPUT[] all = [Key(0xE8, 0), Key(0xE8, KEYUP), .. keys.Select(k => Key(k, KEYUP))];
+        SendInput((uint)all.Length, all, Marshal.SizeOf<INPUT>());
+    }
+
     /// <summary>Types into this window, as long as it is in front.</summary>
     internal static void Send(IntPtr target, int back, string text)
     {

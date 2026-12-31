@@ -2,11 +2,12 @@ using System.Windows.Input;
 
 namespace Minevisam.Core;
 
-/// <summary>A system-wide key combination.</summary>
+/// <summary>The two system-wide key combinations: one to press, to start and to stop, and one to hold while speaking.</summary>
 public sealed class Shortcut(IntPtr window) : IDisposable
 {
-    private const int Id = 0xB1;
-    private static uint _mod, _vk;
+    private const int Id = 0xB1; // and the next one to hold
+    private static readonly (uint Mod, uint Vk)[] Now = new (uint, uint)[2];
+    private static volatile bool _held;
 
     /// <summary>"Ctrl+Shift+Space": keys to hold, and one key by its name in WPF, or a letter or digit. Vk 0: there is no such key.</summary>
     internal static (uint Mod, uint Vk) Read(string keys)
@@ -50,20 +51,30 @@ public sealed class Shortcut(IntPtr window) : IDisposable
     }
 
     /// <summary>False: another app already uses it.</summary>
-    public bool Set(string keys)
+    public bool Set(bool hold, string keys)
     {
-        Native.UnregisterHotKey(window, Id);
-        (_mod, _vk) = keys is "—" or "" ? (0, 0) : Read(keys);
-        return _vk == 0 ? keys is "—" or "" : Native.RegisterHotKey(window, Id, _mod | 0x4000, _vk); // no repeat while held
+        var k = hold ? 1 : 0;
+        Native.UnregisterHotKey(window, Id + k);
+        var (mod, vk) = Now[k] = keys is "—" or "" ? (0, 0) : Read(keys);
+        return vk == 0 ? keys is "—" or "" : Native.RegisterHotKey(window, Id + k, mod | 0x4000, vk); // no repeat while held
     }
 
-    /// <summary>This key, now, is the shortcut. Any thread.</summary>
+    /// <summary>The one to hold was just pressed: from now until it is let go.</summary>
+    internal static Hold Hold(Action released, Action gone)
+    {
+        _held = true;
+        return new Hold((int)Now[1].Vk, released, () => { _held = false; gone(); });
+    }
+
+    /// <summary>This key, now, is one of them. Any thread.</summary>
     public static bool IsPressed(int vk)
     {
+        if (_held && vk == Now[1].Vk) return true;
         static uint Held(int k, uint m) => Native.GetAsyncKeyState(k) < 0 ? m : 0;
-        return vk == _vk && (Held(0x11, 2) | Held(0x12, 1) | Held(0x10, 4) | Held(0x5B, 8) | Held(0x5C, 8)) == _mod;
+        return Now.Any(n => n.Vk == vk) && Now.Contains((Held(0x11, 2) | Held(0x12, 1) | Held(0x10, 4) | Held(0x5B, 8) | Held(0x5C, 8), (uint)vk));
     }
 
-    public static bool IsOurs(IntPtr id) => id == Id;
-    public void Dispose() => Native.UnregisterHotKey(window, Id);
+    public static bool IsOurs(IntPtr id) => id == Id || id == Id + 1;
+    public static bool IsHold(IntPtr id) => id == Id + 1;
+    public void Dispose() { Native.UnregisterHotKey(window, Id); Native.UnregisterHotKey(window, Id + 1); }
 }

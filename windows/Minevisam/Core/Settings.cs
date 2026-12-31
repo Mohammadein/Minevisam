@@ -40,6 +40,8 @@ public sealed class Settings
     public bool LiveDoubts { get; set; } = true;           // what was just said in Persian is read once more, and doubtful words are shown beside the button
     public List<string> HiddenApps { get; set; } = [];     // process names
     public string Shortcut { get; set; } = "Ctrl+Shift+Space";
+    public string HoldShortcut { get; set; } = ToHold;     // another one: it listens for as long as this is held
+    public const string ToHold = "Alt+Shift+Space";
     public int StopAfterSilence { get; set; } = 30;        // seconds; 0: never
     public double? X { get; set; }                         // centre of the button, in WPF units
     public double? Y { get; set; }

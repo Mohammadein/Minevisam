@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 3.4)
+## Changes since (user's wishes, 2.1 to 3.5)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -163,3 +163,4 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 3.1, «منوی دکمهٔ شناور» is a page of its own in the settings. At its top, always in sight, stands the floating button with its menu open, in the shape and on the side the user has; it changes with every switch (springs: places 260/26, coming and going 300/30). A sixth disc (icon `again`) writes what was said last once more; the text is kept in memory only, also while no history is kept. Six discs stand on a circle of 84; around the small line of Windows five or fewer stand on 72.
 - 3.2 (Windows): the menu beside the clock, also on a right click on the button, is the app's own: `Bg`, `Fg`, `Rule`, `Hover`, corners 16, rows of 36 with their icon, the value at the far side in `Mut`. Speech language, translation and the shape of the button change with a click while the menu stays open. Both apps: «دیدن انیمیشن معرفی» in the settings (icon `play`) opens `https://minevisamapp.ir/#intro`, which always shows the opening.
 - 3.4, the menu of the button begins with four (copy, again, phrases, language); translate and share are off at first. Who has never changed the menu gets the four, too; who has, keeps theirs. After the setup one sheet shows the button with its menu, «ویدیوی معرفی رو ببین» (opens `#intro`), the help, and «بعداً». The help begins with the same picture and the topics `button` and `menu`; its last row opens `#help/android` or `#help/windows`, so that videos newer than the app are found. The apps never know which topics have a video: the website shows it.
+- 3.5 (Windows): two shortcuts, each with its own row and sheet: «میان‌بر بزن و بگو» (Ctrl+Shift+Space, press to start and to stop) and «میان‌بر نگه دار و بگو» (Alt+Shift+Space, writes while it is held; 0.25 s after it is let go it stops, so that the last word is whole). A tap shorter than 0.35 s in which nothing was heard says «این میان‌بر رو نگه دار و حرف بزن.»

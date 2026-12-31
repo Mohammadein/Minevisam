@@ -122,7 +122,8 @@
         <CheckBox x:Name="English" ui:Glyph.Kind="english" Content="{ui:T 'کلمه‌های انگلیسی وسط فارسی', 'English words inside Persian'}"/>
         <TextBlock x:Name="EnglishNote" Text="{ui:T 'روشن: برنامه رو update کن&#10;خاموش: برنامه رو آپدیت کن', 'On: ⁧برنامه رو update کن⁩&#10;Off: ⁧برنامه رو آپدیت کن⁩'}" FontSize="14" LineHeight="23" Foreground="{DynamicResource Mut}" Margin="0,0,0,12"/>
         <Button x:Name="WordsRow" ui:Glyph.Kind="words" Style="{StaticResource Row}" Content="{ui:T 'کلمه‌های من', 'My words'}"/>
-        <Button x:Name="Keys" ui:Glyph.Kind="shortcut" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر', 'Shortcut'}"/>
+        <Button x:Name="Keys" ui:Glyph.Kind="shortcut" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر بزن و بگو', 'Press to talk'}"/>
+        <Button x:Name="HoldKeys" ui:Glyph.Kind="shortcut" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر نگه دار و بگو', 'Hold to talk'}"/>
         <Button x:Name="FromSound" ui:Glyph.Kind="files" Style="{StaticResource Row}" Content="{ui:T 'صدا و فایل به متن', 'Sound and files to text'}"/>
         <Button x:Name="Before" ui:Glyph.Kind="history" Style="{StaticResource Row}" Content="{ui:T 'سابقهٔ گفته‌ها', 'What I said'}"/>
         <Button x:Name="HelpRow" ui:Glyph.Kind="help" Style="{StaticResource Row}" Content="{ui:T 'راهنما', 'Help'}"/>
