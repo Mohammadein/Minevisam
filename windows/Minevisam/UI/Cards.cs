@@ -8,30 +8,30 @@ using Minevisam.Core;
 
 namespace Minevisam.UI;
 
-/// <summary>Says that the words found no place where the user is, and are on the clipboard; with the words, so that nobody thinks they are lost.</summary>
+/// <summary>Says that the words found no place where the user is, and are on the clipboard; small, with the first of the words, so that nobody thinks they are lost.</summary>
 internal sealed class Told : Beside
 {
-    private readonly StackPanel _all = new() { Margin = new Thickness(20, 14, 20, 16) };
+    private readonly StackPanel _all = new() { Margin = new Thickness(14, 7, 14, 8), MaxWidth = 210 };
 
     /// <param name="again">Tries once more to copy it, if it could not be done; else null.</param>
-    public Told(Point middle, double off, Rect room, string title, string how, string text, Func<bool>? again) : base(again == null ? 7 : 40, false)
+    public Told(Point middle, double off, Rect room, string title, string how, string text, Func<bool>? again) : base(again == null ? 4 : 40, false)
     {
-        _all.Children.Add(Words(title, 17, 1, FontWeights.Bold));
-        _all.Children.Add(Words(how, 14, 0.72));
+        _all.Children.Add(Words(title, 12.5, 1, FontWeights.SemiBold));
         var persian = Papers.IsPersian(text);
-        var said = Words(text.ReplaceLineEndings(" "), 15, 1);
-        (said.MaxHeight, said.TextTrimming, said.FlowDirection) = (72, TextTrimming.CharacterEllipsis, persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight);
+        // only the beginning: enough to see that it is not lost
+        var said = Words(text.ReplaceLineEndings(" "), 11.5, 0.7);
+        (said.TextWrapping, said.TextTrimming, said.FlowDirection) = (TextWrapping.NoWrap, TextTrimming.CharacterEllipsis, persian ? FlowDirection.RightToLeft : FlowDirection.LeftToRight);
         said.TextAlignment = persian == !En ? TextAlignment.Left : TextAlignment.Right;
-        _all.Children.Add(new Border { Child = said, Margin = new Thickness(0, 10, 0, 0), Padding = new Thickness(14, 8, 14, 8), CornerRadius = new CornerRadius(12), Background = Line.Frozen(Color.FromArgb(0x1C, 255, 255, 255)) });
+        _all.Children.Add(said);
         if (again != null)
         {
-            var b = new Button { Style = (Style)FindResource("Phrase"), Focusable = false, Margin = new Thickness(-20, 8, -20, -16), Content = new TextBlock { Text = T("دوباره کپی کن", "Copy again"), FontSize = 16, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center } };
+            var b = new Button { Style = (Style)FindResource("Phrase"), Focusable = false, MinHeight = 0, Padding = new Thickness(14, 5, 14, 7), Margin = new Thickness(-14, 5, -14, -8), Content = new TextBlock { Text = T("دوباره کپی کن", "Copy again"), FontSize = 12.5, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center } };
             b.Click += (_, _) => { if (IsHitTestVisible && again()) Leave(); };
             _all.Children.Add(b);
         }
         AutomationProperties.SetName(this, title + ". " + how);
         AutomationProperties.SetLiveSetting(_all, AutomationLiveSetting.Polite);
-        Card(_all, 320, middle, off, room);
+        Card(_all, double.NaN, middle, off, room, 14);
     }
 
     internal static TextBlock Words(string t, double size, double opacity, FontWeight? weight = null) =>
@@ -40,7 +40,7 @@ internal sealed class Told : Beside
     protected override bool Over => _all.IsMouseOver;
 }
 
-/// <summary>What was just written has words that the other model heard differently: a click on one puts the other word there, another click takes it back.</summary>
+/// <summary>Opened from <see cref="Count"/>. What was just written has words that the other model heard differently: a click on one puts the other word there, another click takes it back.</summary>
 internal sealed class DoubtCard : Beside
 {
     private static readonly Brush Colour = Line.Frozen(Color.FromRgb(0xF2, 0xB6, 0x5C));
@@ -96,4 +96,28 @@ internal sealed class DoubtCard : Beside
     }
 
     protected override bool Over => _rows.IsMouseOver;
+}
+
+/// <summary>How many doubtful words there are, on the edge of the button, where the app does not tell the places of its words. A click shows them.</summary>
+internal sealed class Count : Beside
+{
+    private const double Size = 21, Air = 5;
+    private readonly Border _dot;
+
+    /// <param name="edge">From the middle of the button to its side and to its top.</param>
+    public Count(Point middle, Size edge, int n, Action open, Func<bool> useless) : base(8, false)
+    {
+        var t = n.ToString();
+        _dot = new Border
+        {
+            Width = Size, Height = Size, CornerRadius = new CornerRadius(Size / 2), Background = Mark.Yellow, BorderBrush = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), BorderThickness = new Thickness(1.5), Cursor = System.Windows.Input.Cursors.Hand, Margin = new Thickness(Air),
+            Child = new TextBlock { Text = En ? t : string.Concat(t.Select(c => (char)(c - '0' + '۰'))), FontSize = 12, FontWeight = FontWeights.Bold, Foreground = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
+        };
+        _dot.MouseLeftButtonUp += (_, _) => { if (IsHitTestVisible) open(); };
+        Useless = useless;
+        AutomationProperties.SetName(this, T($"به {t} کلمه شک دارم. بزن تا ببینی.", $"I am not sure of {t} words. Click to see them."));
+        Put(_dot, new Point(middle.X + edge.Width - Size / 2 - Air, middle.Y - edge.Height - Size / 2 - Air), Air);
+    }
+
+    protected override bool Over => _dot.IsMouseOver;
 }

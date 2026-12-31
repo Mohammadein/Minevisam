@@ -68,7 +68,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
                     After(900, () => { Picture(w, "home-said-dark.png"); Picture(bubble, "button-message.png"); w.TranslateSaid(); });
                     After(1500, () => { Picture(w, "home-translated-dark.png"); w.Lang.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); });
                     After(2200, () => { Picture(w, "home-language-dark.png"); w.CloseSheet(); w.ShowWords(true); });
-                    After(2900, () => { Picture(w, "words-dark.png"); w.ShowWords(false); w.ShowMore(true); bubble.English = true; bubble.Say("English"); });
+                    After(2900, () => { Picture(w, "words-dark.png"); foreach (var q in new[] { "ددلا", "کوبرنتیز" }) { w.Search.Text = q; w.UpdateLayout(); w.SearchUp(); w.UpdateLayout(); w.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Input); Picture(w, q == "ددلا" ? "words-search.png" : "words-none.png"); } w.ShowWords(false); w.ShowMore(true); bubble.English = true; bubble.Say("English"); });
                     After(3700, () => { Picture(w, "settings-dark.png"); Picture(bubble, "button-switched.png"); Pages(w, "dark"); });
                     After(18500, () =>
                     {
@@ -167,11 +167,16 @@ internal sealed class SelfTest(App app, string wav, string folder)
         After(7700, () => Picture(bubble, "line-message.png", back));
         UI.Lang.Set("fa");
         var room = new Rect(-900, -900, 1800, 946);
-        var told = new UI.Told(new Point(-5000, 700), 31, room, "متنت کپی شد", "هر جا خواستی Ctrl+V بزن.", "فردا ساعت ده جلسه داریم، لطفاً فایل رو برای همه بفرست و بهشون بگو که presentation رو هم بیارن؛ اگه کسی نمی‌رسه، زودتر خبر بده.", null);
-        var not = new UI.Told(new Point(-4500, 700), 31, room, "متنت اینجاست، ولی کپی نشد", "یه برنامهٔ دیگه جلوش رو گرفته.", "فردا ساعت ده جلسه داریم", () => true);
+        var told = new UI.Told(new Point(-5000, 700), 31, room, "کپی شد · Ctrl+V", "هر جا خواستی Ctrl+V بزن.", "فردا ساعت ده جلسه داریم، لطفاً فایل رو برای همه بفرست و بهشون بگو که presentation رو هم بیارن؛ اگه کسی نمی‌رسه، زودتر خبر بده.", null);
+        var not = new UI.Told(new Point(-4500, 700), 31, room, "کپی نشد", "یه برنامهٔ دیگه جلوش رو گرفته.", "فردا ساعت ده جلسه داریم", () => true);
         const string said = "سلام، فردا یه میتین دارم و باید presentation رو آماده کنم. آخر هفته هم نتفلیکست ببینیم؟";
         Core.Doubt Place(string x, string other) => new(said.IndexOf(x), said.IndexOf(x) + x.Length, other);
         var ask = new UI.DoubtCard(new Point(-4000, 700), 31, room, new Core.Fixes(said, [Place("میتین", "میتینگ"), Place("نتفلیکست", "Netflix")]), (_, _) => true, () => false);
+        var choice = new UI.Choice(new Point(-4000, 300), 16, new Rect(-900, -300, 1800, 946), "میتین", "میتینگ", _ => { });
+        var number = new UI.Count(new Point(-3500, 300), new Size(33, 10), 2, () => { }, () => false);
+        var mark = new UI.Mark("", () => { });
+        mark.Move(new Rect(-6000, 300, 70, 28));
+        After(1000, () => { Picture(choice, "mark-choice.png", back); Picture(number, "mark-count.png", back); Picture(mark, "mark-line.png", back); choice.Leave(); number.Leave(); mark.Leave(); });
         After(500, () => { Picture(told, "card-copied.png", back); Picture(not, "card-not-copied.png", back); Picture(ask, "card-doubts.png", back); told.Leave(); not.Leave(); ask.Leave(); });
         UI.Lang.Set("en");
         After(12500, () => { e.ShowMore(false); e.AskKeys(); });
@@ -379,6 +384,10 @@ internal sealed class SelfTest(App app, string wav, string folder)
         var t = DateTime.Now;
         Core.History.Write([new(t, "فردا ساعت ده جلسه داریم، لطفاً فایل را برای همه بفرست."), new(t.AddHours(-2), "نان\nپنیر\nشیر"), new(t.AddDays(-1), "The meeting is at ten tomorrow.")]);
         var s = new Core.Settings { Marks = true, Digits = "fa", Punctuation = false };
+        s.PersianWords = ["effort"]; s.Words = "figma = فیگما";
+        Same("words", "figma = فیگما\n-effort", s.Speech(s.Style).Words);
+        Same("known words", "update", string.Join(' ', Core.Known.Search(Core.Engine.English, "آپدیت").Take(1).Select(k => k.English)));
+        Same("known and not Persian", "False", $"{Core.Known.Search(Core.Engine.English, "سلام").Any()}");
         Same("style", "nopunct lines marks fa", s.Style);
         s.Language = "en";
         Same("style in English", "nopunct lines marks", s.Style);

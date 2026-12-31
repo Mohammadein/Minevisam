@@ -33,6 +33,11 @@ class Settings(c: Context) {
     /** Known English words in Latin letters. */
     var english by flag("english", true)
     var words by text("words", "")
+    /** Known English words that are to stay in Persian letters, one per line. */
+    private var persian by text("persian", "")
+    var persianWords: Set<String>
+        get() = persian.lines().filterTo(mutableSetOf()) { it.isNotEmpty() }
+        set(v) { persian = v.joinToString("\n") }
     var punctuation by flag("punctuation", true)
     /** «خط جدید» starts a new line. */
     var lines by flag("lines", true)
@@ -93,7 +98,7 @@ class Settings(c: Context) {
     /** For files: in Persian the Persian-only model makes fewer mistakes, and nobody waits for each word. */
     fun fileSpeech() = speech("$plainStyle file").let { if (language == "fa") it.copy(model = "fa") else it }
 
-    fun speech(style: String = this.style) = Speech(model, language, saving, english, words, style)
+    fun speech(style: String = this.style) = Speech(model, language, saving, english, Words.all(words, persianWords), style)
 
     /** As the recognizer reads it. */
     val style get() = listOfNotNull("nopunct".takeIf { !punctuation }, "lines".takeIf { lines }, "marks".takeIf { marks },

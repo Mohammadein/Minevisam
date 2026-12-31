@@ -20,18 +20,40 @@ public sealed class FocusWatcher : IDisposable
     public event Action? Changed;
     /// <summary>The window that was in front when the field was looked at.</summary>
     public IntPtr Window { get; private set; }
-    private int _looking;
+    private readonly Lock _gate = new();
+    private bool _again;
+    private double _since;
+    private int _turn;
 
     /// <summary>Not every window tells that it has the focus now: ask.</summary>
     public void Look()
     {
-        if (Interlocked.Exchange(ref _looking, 1) != 0) return;
-        Task.Run(() =>
+        int mine;
+        lock (_gate)
         {
-            try { See(AutomationElement.FocusedElement); }
-            catch (Exception e) { Debug.WriteLine(e); Vague = true; Set(FieldKind.None); }
-            finally { _looking = 0; }
-        });
+            _again = true;
+            // an app that hangs never answers, and must not keep us from seeing the others
+            if (_since > 0 && Voice.Now - _since < 1.5) return;
+            (_since, mine) = (Voice.Now, ++_turn);
+        }
+        new Thread(() =>
+        {
+            while (true)
+            {
+                lock (_gate)
+                {
+                    if (mine != _turn) return;
+                    if (!_again) { _since = 0; return; }
+                    (_again, _since) = (false, Voice.Now);
+                }
+                AutomationElement? e = null;
+                try { e = AutomationElement.FocusedElement; } catch (Exception x) { Debug.WriteLine(x); }
+                var (kind, vague) = See(e);
+                lock (_gate) if (mine != _turn) return;
+                Vague = vague;
+                Set(kind);
+            }
+        }) { IsBackground = true, Name = "focus" }.Start();
     }
 
     public FocusWatcher() => Task.Run(() =>
@@ -39,22 +61,31 @@ public sealed class FocusWatcher : IDisposable
         try
         {
             Automation.AddAutomationFocusChangedEventHandler(OnFocus);
-            See(AutomationElement.FocusedElement);
+            Look();
         }
         catch (Exception e) { Debug.WriteLine(e); }
     });
 
-    private void OnFocus(object sender, AutomationFocusChangedEventArgs e) => See(sender as AutomationElement);
+    // Not every event is about what has the focus now: apps built on Chromium also send them for a button that shows or
+    // hides under the mouse, while the user is still in the field. So what has the focus is asked for.
+    private void OnFocus(object sender, AutomationFocusChangedEventArgs e) => Look();
 
-    private void See(AutomationElement? e)
+    private static (FieldKind, bool Vague) See(AutomationElement? e)
     {
         var k = Kind(e);
         var vague = false;
         if (k == FieldKind.None)
             try { vague = e == null || e.Current.ControlType is var t && (t == ControlType.Window || t == ControlType.Pane || t == ControlType.Custom); }
             catch { vague = true; }
-        Vague = vague;
-        Set(k);
+        if (k == FieldKind.None) Nudge(e);
+        return (k, vague);
+    }
+
+    /// <summary>Chromium tells what is in a page only after somebody has asked for it: the next look finds the field.</summary>
+    private static void Nudge(AutomationElement? e)
+    {
+        try { if (e != null && (e.Current.FrameworkId == "Chrome" || e.Current.ClassName.StartsWith("Chrome_"))) e.FindFirst(TreeScope.Children, Condition.TrueCondition); }
+        catch (Exception x) { Debug.WriteLine(x); }
     }
 
     private void Set(FieldKind k)
@@ -77,6 +108,7 @@ public sealed class FocusWatcher : IDisposable
             var value = e.TryGetCurrentPattern(ValuePattern.Pattern, out var v) ? (ValuePattern)v : null;
             if (type == ControlType.Edit) return value?.Current.IsReadOnly == true ? FieldKind.None : FieldKind.Text;
             if (type == ControlType.Document) return value is { Current.IsReadOnly: false } || (value == null && e.TryGetCurrentPattern(TextPattern.Pattern, out _)) ? FieldKind.Text : FieldKind.None;
+            if (type == ControlType.DataItem) return i.ClassName == "XLSpreadsheetCell" ? FieldKind.Text : FieldKind.None;
             if (type == ControlType.ComboBox) return value is { Current.IsReadOnly: false } ? FieldKind.Text : FieldKind.None;
             // rich editors in web pages (contenteditable) come as groups or custom elements. Chromium gives those without
             // role="textbox" (Telegram Web, for one) no value at all, only text that says it is not read-only.

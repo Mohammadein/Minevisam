@@ -8,6 +8,10 @@ public sealed class Fixes
     private readonly List<Doubt> _all;
     public string Text { get; private set; }
     public int Count => _all.Count;
+    public IReadOnlyList<Doubt> All => _all;
+
+    /// <summary>The reader has decided about it.</summary>
+    public void Drop(int k) => _all.RemoveAt(k);
 
     public Fixes(string text, IEnumerable<Doubt> all) => (Text, _all) = (text, [.. all.Take(Most)]);
 

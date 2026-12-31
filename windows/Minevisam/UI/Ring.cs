@@ -66,21 +66,33 @@ internal abstract class Beside : Window
     public bool Covers(int x, int y) => _box.Contains(x, y);
     private Rect _box;
 
+    /// <summary>At this place, in WPF units.</summary>
+    /// <param name="air">Around what is seen.</param>
+    protected void Put(FrameworkElement content, Point at, double air)
+    {
+        Content = content;
+        content.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        (Width, Height, Left, Top) = (content.DesiredSize.Width, content.DesiredSize.Height, at.X, at.Y);
+        Motion.Come(content, OpacityProperty, 0, 1, 0, 0.2, Motion.Out);
+        Appear();
+        _box = new Rect(PointToScreen(new Point(air, air)), PointToScreen(new Point(Width - air, Height - air)));
+    }
+
     /// <summary>In a dark card over the button, or under it; never out of the screen.</summary>
     /// <param name="middle">Of the button; <paramref name="room"/> is around it, in WPF units.</param>
     /// <param name="off">Half of the button's height, and some air.</param>
-    protected void Card(FrameworkElement inner, double wide, Point middle, double off, Rect room)
+    protected void Card(FrameworkElement inner, double wide, Point middle, double off, Rect room, double round = 20, bool under = false)
     {
         const double shade = 12;
         var card = new Border
         {
-            Width = wide, Margin = new Thickness(shade), CornerRadius = new CornerRadius(20), Background = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), BorderBrush = Line.Frozen(Color.FromArgb(0x38, 255, 255, 255)), BorderThickness = new Thickness(1), Child = inner,
+            Width = wide, Margin = new Thickness(shade), CornerRadius = new CornerRadius(round), Background = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), BorderBrush = Line.Frozen(Color.FromArgb(0x38, 255, 255, 255)), BorderThickness = new Thickness(1), Child = inner,
             Effect = new DropShadowEffect { BlurRadius = 13, ShadowDepth = 3, Direction = 270, Opacity = 0.38, Color = Color.FromRgb(6, 14, 10) }, FlowDirection = Lang.Flow,
         };
         Content = card;
         card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         (Width, Height) = (card.DesiredSize.Width, card.DesiredSize.Height);
-        var up = -room.Top >= Height + off || -room.Top > room.Bottom;
+        var up = under ? room.Bottom < Height + off : -room.Top >= Height + off || -room.Top > room.Bottom;
         Left = middle.X + Math.Clamp(-Width / 2, room.Left - shade, Math.Max(room.Left - shade, room.Right - Width + shade));
         Top = middle.Y + (up ? -off - Height + shade : off - shade);
         var size = new ScaleTransform();

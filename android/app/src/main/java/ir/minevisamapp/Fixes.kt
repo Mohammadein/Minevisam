@@ -36,6 +36,11 @@ class Fixes(text: String, all: List<Doubt>) {
         private set
     private val all = all.take(MOST).toMutableList()
     val count get() = all.size
+    val doubts: List<Doubt> get() = all.toList()
+
+    /** The reader has decided about it. */
+    fun drop(d: Doubt) { all.remove(d) }
+    fun swap(d: Doubt) = swap(all.indexOf(d))
 
     /** The words around it, itself, and what can be put there. */
     class Row(val before: String, val now: String, val after: String, val other: String)
@@ -73,7 +78,7 @@ class Fixes(text: String, all: List<Doubt>) {
     }
 }
 
-/** Asks about them beside the floating button. [put] writes the text as it is now, on a worker thread; false: it could not. */
+/** Opened from the [Dot]. Asks about them beside the floating button. [put] writes the text as it is now, on a worker thread; false: it could not. */
 @SuppressLint("ViewConstructor")
 class DoubtCard(s: AccessibilityService, onLeft: Boolean, private val f: Fixes, private val put: (String, String) -> Boolean) : Card(s, onLeft) {
     private var busy = false

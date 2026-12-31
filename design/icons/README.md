@@ -60,6 +60,7 @@
 | undo | برگردوندن |
 | delete | پاک کردن, پاک کردن همه, پاک کردن لیست |
 | add | اضافه کن, اضافه کردن فایل |
+| search | جست‌وجو |
 | close, check, stop, play | بستن, همین درسته, توقف, ویدیو |
 | lock | صدات از این دستگاه بیرون نمی‌ره |
 | windows, android, github | the three links and the tabs of the help |

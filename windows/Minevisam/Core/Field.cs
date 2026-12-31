@@ -1,5 +1,6 @@
 using System.Runtime.InteropServices;
 using System.Windows.Automation;
+using System.Windows.Automation.Text;
 
 namespace Minevisam.Core;
 
@@ -58,6 +59,60 @@ internal static class Field
         // what the user had copied is still there
         if (got.Length > 0 && before.Length > 0) onMain(() => { try { System.Windows.Clipboard.SetText(before); } catch (COMException) { } return ""; });
         return got.ReplaceLineEndings("\n");
+    }
+
+    // ------------------------------------------------------------------ where words are on the screen
+
+    /// <summary>The places of the <paramref name="doubts"/> in the field in front, which has <paramref name="tail"/> just before the caret; null for those the app does not tell.</summary>
+    public static TextPatternRange?[] Find(string tail, IReadOnlyList<Doubt> doubts)
+    {
+        var none = new TextPatternRange?[doubts.Count];
+        try { return Find(AutomationElement.FocusedElement, tail, doubts); }
+        catch (Exception x) when (Silent(x)) { return none; }
+    }
+
+    /// <summary>What other apps answer when they do not answer.</summary>
+    private static bool Silent(Exception x) => x is ElementNotAvailableException or InvalidOperationException or COMException or TimeoutException or ArgumentException or NotImplementedException or NotSupportedException;
+
+    internal static TextPatternRange?[] Find(AutomationElement? e, string tail, IReadOnlyList<Doubt> doubts)
+    {
+        var all = new TextPatternRange?[doubts.Count];
+        if (e == null || e.Current.IsPassword || !e.TryGetCurrentPattern(TextPattern.Pattern, out var p)) return all;
+        var text = (TextPattern)p;
+        var before = text.DocumentRange;
+        if (text.GetSelection() is not [var caret, ..]) return all;
+        before.MoveEndpointByRange(TextPatternRangeEndpoint.End, caret, TextPatternRangeEndpoint.End);
+        for (var i = 0; i < all.Length; i++)
+        {
+            var d = doubts[i];
+            try { all[i] = Find(before, tail[d.Start..d.End], tail[d.Start..]); }
+            catch (Exception x) when (Silent(x)) { }
+        }
+        return all;
+    }
+
+    /// <summary>The last place of <paramref name="word"/> from where on there is <paramref name="rest"/>.</summary>
+    private static TextPatternRange? Find(TextPatternRange before, string word, string rest)
+    {
+        var left = before.Clone();
+        for (var i = 0; i < 25; i++)
+        {
+            if (left.FindText(word, true, false) is not { } found) return null;
+            var after = before.Clone();
+            after.MoveEndpointByRange(TextPatternRangeEndpoint.Start, found, TextPatternRangeEndpoint.Start);
+            var there = after.GetText(rest.Length * 2 + 100);
+            if (Same(there, rest)) return Same(found.GetText(word.Length * 2 + 20), word) ? found : null;
+            if (there.Length > rest.Length * 2 + 50) return null;
+            left.MoveEndpointByRange(TextPatternRangeEndpoint.End, found, TextPatternRangeEndpoint.Start);
+        }
+        return null;
+    }
+
+    /// <summary>Where it is seen now, in pixels, a part for each line; none: out of sight, or the app does not tell.</summary>
+    public static System.Windows.Rect[] Seen(TextPatternRange? r)
+    {
+        try { return [.. (r?.GetBoundingRectangles() ?? []).Where(b => b is { Width: >= 3, Height: >= 6 and < 250 } && !b.IsEmpty && double.IsFinite(b.X + b.Y))]; }
+        catch (Exception x) when (Silent(x)) { return []; }
     }
 
     /// <summary>Whether all of the field may be replaced.</summary>

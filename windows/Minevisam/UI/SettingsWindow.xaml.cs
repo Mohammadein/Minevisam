@@ -81,7 +81,11 @@ public partial class SettingsWindow : AppWindow, ITalk
 
         WordsRow.Click += (_, _) => ShowWords(true);
         Back.Click += (_, _) => ShowWords(false);
+        Add.Content = Beside("add", T("اضافه کن", "Add"));
+        AutomationProperties.SetName(Add, T("اضافه کن", "Add"));
         Add.Click += (_, _) => AddWord();
+        Search.TextChanged += (_, _) => { _most = 30; Find(); };
+        Search.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(SearchUp);
         foreach (var t in new[] { Heard, Written }) t.KeyDown += (_, e) => { if (e.Key == Key.Enter) AddWord(); };
         PreviewKeyDown += (_, e) =>
         {
@@ -396,7 +400,64 @@ public partial class SettingsWindow : AppWindow, ITalk
     internal void ShowWords(bool on)
     {
         if (on) Turn(Home, WordsPage); else Turn(WordsPage, Home);
-        if (on) { List(); Heard.Focus(); } else WordsRow.Focus();
+        if (!on) { WordsRow.Focus(); return; }
+        // those that stay Persian come first, but do not jump while one is clicked
+        _known = [.. Core.Engine.English.OrderBy(w => !_s.PersianWords.Contains(w.English))];
+        KnownNote.Text = _s.English ? T("این‌ها رو وسط فارسی به انگلیسی می‌نویسم. هر کدوم رو خاموش کنی، از این به بعد فارسی نوشته می‌شه.", "These are written in English inside Persian. Turn one off, and it is written in Persian letters from now on.")
+            : T("الان همهٔ این‌ها فارسی نوشته می‌شن، چون «کلمه‌های انگلیسی وسط فارسی» توی صفحهٔ اول خاموشه.", "All of these are written in Persian now, because “English words inside Persian” is off on the first page.");
+        KnownList.Children.Clear();
+        _switches.Clear();
+        Search.Text = "";
+        _most = 30;
+        Find();
+        List();
+        WordsScroll.ScrollToTop();
+        Heard.Focus();
+    }
+
+    private List<Known> _known = [];
+    /// <summary>Kept, or their switches would slide with every letter that is typed.</summary>
+    private readonly Dictionary<string, CheckBox> _switches = [];
+
+    internal void SearchUp()
+    {
+        if (Search.Text.Length > 0) WordsScroll.ScrollToVerticalOffset(Search.TranslatePoint(new Point(0, -12), (UIElement)WordsScroll.Content).Y);
+    }
+
+    /// <summary>The default words that fit the search.</summary>
+    private void Find()
+    {
+        var t = Search.Text.Trim();
+        var found = Known.Search(_known, t).ToList();
+        KnownList.Children.Clear();
+        KnownList.MinHeight = t.Length == 0 ? 0 : WordsScroll.ActualHeight; // the search stays where it is
+        foreach (var w in found.Take(_most))
+        {
+            if (_switches.TryGetValue(w.English, out var there)) { KnownList.Children.Add(there); continue; }
+            var spelling = new TextBlock { Text = w.Spellings[0] };
+            spelling.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+            var c = new CheckBox { Style = (Style)FindResource(typeof(CheckBox)), IsChecked = !_s.PersianWords.Contains(w.English), Content = new StackPanel { Orientation = Orientation.Horizontal, Children = { new TextBlock { Text = w.English, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 10, 0) }, spelling } } };
+            AutomationProperties.SetName(c, w.English);
+            c.Click += (_, _) => { if (c.IsChecked == true) _s.PersianWords.Remove(w.English); else _s.PersianWords.Add(w.English); Save(); };
+            _switches[w.English] = c;
+            KnownList.Children.Add(c);
+        }
+        if (found.Count > _most) KnownList.Children.Add(Plain("add", T("بیشتر", "More"), () => { _most += 60; Find(); }));
+        if (found.Count == 0 && t.Length > 0)
+        {
+            var none = new TextBlock { Text = T($"«{t}» توی لیست نیست. می‌تونی خودت اضافه‌اش کنی.", $"“{t}” is not in the list. You can add it yourself."), FontSize = 14, LineHeight = 23, TextWrapping = TextWrapping.Wrap };
+            none.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+            KnownList.Children.Add(none);
+            KnownList.Children.Add(Plain("add", T("اضافه‌اش کن", "Add it"), () =>
+            {
+                // into the fields above
+                var latin = t.Any(char.IsAsciiLetter);
+                (latin ? Written : Heard).Text = t;
+                WordsScroll.ScrollToTop();
+                (latin ? Heard : Written).Focus();
+            }));
+        }
+        if (Search.IsKeyboardFocused) Dispatcher.BeginInvoke(SearchUp, DispatcherPriority.Loaded);
     }
 
     private void SaveWords()

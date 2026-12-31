@@ -72,6 +72,8 @@ public partial class Bubble : Window, ITalk
     private const double Long = 66, Thin = 20, Longer = 84, Thicker = 30, Listening = 34;
 
     public event Action? Clicked;
+    /// <summary>The mouse came to it; a mouse button went down on it.</summary>
+    public event Action? Near, Pressed;
     public event Action? MenuAsked;
     /// <summary>Pressed for a while, in one place.</summary>
     public event Action? Held;
@@ -157,7 +159,7 @@ public partial class Bubble : Window, ITalk
         _hold.Tick += (_, _) => Hold();
         _ripple.Tick += (_, _) => { if (_recording || _note != null || _open.X > 0) return; _rip = Voice.Now; _frames.Wake(); };
         Pill.MouseLeftButtonDown += Down;
-        Pill.MouseEnter += (_, _) => _frames.Wake();
+        Pill.MouseEnter += (_, _) => { _frames.Wake(); Near?.Invoke(); };
         Pill.MouseLeave += (_, _) => _frames.Wake();
         Pill.MouseMove += Drag;
         Pill.MouseLeftButtonUp += Up;
@@ -203,6 +205,7 @@ public partial class Bubble : Window, ITalk
         _at = new Point(Left, Top);
         (_down, _dragged) = (true, false);
         Pill.CaptureMouse();
+        if (!_recording) Pressed?.Invoke();
         if (HasMenu) _hold.Start();
     }
 
@@ -282,6 +285,9 @@ public partial class Bubble : Window, ITalk
         Rest();
         _frames.Wake();
     }
+
+    /// <summary>From its middle to its side and to its top, as it is at rest.</summary>
+    internal Size Edge => new((_slim ? Long : Round) / 2 * Size.ScaleX, (_slim ? Thin : Round) / 2 * Size.ScaleX);
 
     internal void PutAway() => _card?.Leave();
     internal bool CardCovers(int x, int y) => _card is { } c && c.Covers(x, y);
@@ -383,7 +389,7 @@ public partial class Bubble : Window, ITalk
     private bool Step(double dt)
     {
         var note = _note != null;
-        var near = _down || Pill.IsMouseOver || _menu != null || _list != null || _card != null;
+        var near = _down || Pill.IsMouseOver || _menu != null || _list != null || _card is not (null or Count);
         var width = note ? Math.Min((Width - 30) / Size.ScaleX, Words.DesiredSize.Width + 34) : _recording ? 138 : !_slim ? Round : near ? Longer : Long;
         var height = note || !_slim ? Round : _recording ? Listening : near ? Thicker : Thin;
         var moving = _gear.Step(_menu != null || _list != null ? 1 : 0, dt) | _open.Step(_recording ? 1 : 0, dt) | _wide.Step(width, dt) | _high.Step(height, dt) | _saying.Step(note ? 1 : 0, dt) | _touched.Step(_down || Pill.IsMouseOver ? 1 : 0, dt);

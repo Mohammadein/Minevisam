@@ -366,11 +366,26 @@ class ScreensTest {
         Robolectric.buildActivity(AboutActivity::class.java).setup().get().also { pass(600) }.save("about")
         press(a.window.decorView, "کیبورد صوتی")
         ShadowDialog.getLatestDialog().window!!.decorView.save("home-keyboard")
+        WordsActivity.english = { Words.known(File("../../engine/core/src/english.tsv").readLines().filter { it.isNotEmpty() && it[0] !in "#!" }.joinToString("\n")) }
         val w = Robolectric.buildActivity(WordsActivity::class.java).setup().get()
         pass(600)
         w.save("words")
         press(w.window.decorView, "حذف GitHub")
         w.save("words-deleted")
+        press(w.window.decorView, "effort")
+        assertEquals(setOf("effort"), Settings(app).persianWords)
+        fun whole(name: String) = w.window.decorView.all().filterIsInstance<android.widget.ScrollView>().first().getChildAt(0).save(name)
+        pass(600)
+        whole("words-known")
+        val search = w.window.decorView.all().filterIsInstance<android.widget.EditText>().last()
+        search.setText("ددلا"); pass(100)
+        whole("words-search")
+        search.setText("کوبرنتیز"); pass(100)
+        whole("words-none")
+        press(w.window.decorView, "اضافه‌اش کن")
+        assertEquals("کوبرنتیز", w.window.decorView.all().filterIsInstance<android.widget.EditText>().first().text.toString())
+        w.finish()
+        Settings(app).persianWords = emptySet()
     }
 
     @Test fun keyboard() = both {
@@ -459,6 +474,17 @@ class ScreensTest {
         shot("-fixed")
         l.close()
         pass(200)
+        fun small(v: View, wide: Int, high: Int, name: String) {
+            v.measure(View.MeasureSpec.makeMeasureSpec(wide, if (wide > 0) View.MeasureSpec.EXACTLY else 0), View.MeasureSpec.makeMeasureSpec(high, if (high > 0) View.MeasureSpec.EXACTLY else 0))
+            v.layout(0, 0, v.measuredWidth, v.measuredHeight)
+            val p = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            Canvas(p).drawColor(0xFFE7EAEE.toInt())
+            v.draw(Canvas(p))
+            File(folder!!, "mark-$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        small(Choice(s, "پروژم", "پروژه‌ام") {}, 0, 0, "choice")
+        small(Mark(s), 160, 70, "line")
+        small(Dot(s, 2) {}, 80, 80, "dot")
     }
 
     @Test fun bubble() {

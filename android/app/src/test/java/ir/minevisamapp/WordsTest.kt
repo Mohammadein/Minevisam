@@ -16,4 +16,21 @@ class WordsTest {
         assertEquals(Words.Word("گیت هاب", "GitHub x"), Words.word(" گیت\nهاب ", "GitHub = x"))
         assertNull(Words.word("فیگما", " = "))
     }
+
+    @Test fun findsKnownWords() {
+        val all = Words.known("effort\tافورت\nupdate\tآپدیت,اپ دیت\nproject\tپراجکت\nup\tآپ\n")
+        fun found(t: String) = Words.search(all, t).map { it.english }
+        assertEquals(4, found(" ").size)
+        assertEquals(listOf("up", "update"), found("UP"))
+        assertEquals(listOf("up", "update"), found("اپ"))
+        assertEquals(listOf("update"), found("اپ‌دیت"))
+        assertEquals(listOf("project"), found("جکت"))
+        assertEquals(emptyList<String>(), found("سلام"))
+    }
+
+    @Test fun turnedBackToPersian() {
+        assertEquals("", Words.all("", emptySet()))
+        assertEquals("figma = فیگما\n-effort\n-team lead", Words.all("figma = فیگما", linkedSetOf("effort", "team lead")))
+        assertEquals("-effort", Words.all("", setOf("effort")))
+    }
 }

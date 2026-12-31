@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 
 namespace Minevisam.Core;
 
+public sealed class NoMicrophone(Exception e) : Exception(e.Message, e);
+
 /// <summary>One recording: audio goes to the recognizer on a worker thread, text comes out as events.</summary>
 public sealed class Dictation
 {
@@ -30,6 +32,19 @@ public sealed class Dictation
         });
         new Thread(Work) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "recognizer" }.Start();
     }
+
+    /// <summary>The same, without waiting for the microphone; <see cref="Done"/> tells if there is none.</summary>
+    public void StartSoon()
+    {
+        new Thread(Work) { IsBackground = true, Priority = ThreadPriority.AboveNormal, Name = "recognizer" }.Start();
+        Task.Run(() =>
+        {
+            try { _source.Start(b => { Sound?.Invoke(b); try { _queue.Add(b); } catch (InvalidOperationException) { } }); }
+            catch (Exception e) { _silent = new NoMicrophone(e); Stop(); }
+        });
+    }
+
+    private volatile Exception? _silent;
 
     /// <summary>Ends the recording; <see cref="Done"/> follows once the last words are ready.</summary>
     public void Stop()
@@ -65,7 +80,7 @@ public sealed class Dictation
             Stop();
         }
         finally { Engine.FullSpeed(false); }
-        Done?.Invoke(_final.ToString(), error);
+        Done?.Invoke(_final.ToString(), _silent ?? error);
     }
 
     private void Give(Update u)

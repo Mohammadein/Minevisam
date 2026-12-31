@@ -29,6 +29,8 @@ object Engine {
     @JvmStatic private external fun useFastCores(): Int
     @JvmStatic private external fun doubts(shown: String, other: String): String
 
+    @JvmStatic private external fun englishList(): String
+
     /** Freed once nothing uses it. */
     private class Model(val at: Long) { var open = 0; var left = false }
     /** By their names: files in Persian use another one than speaking does. */
@@ -67,6 +69,9 @@ object Engine {
 
     /** Too little memory for two models. */
     fun small(c: Context) = c.getSystemService(ActivityManager::class.java).isLowRamDevice
+
+    /** The English words it knows by itself, see [Words.Known]. */
+    val english by lazy { core; Words.known(englishList()) }
 
     /** The places of [shown] where [other], the same recording by the other model, has something else. */
     fun compare(shown: String, other: String): List<Doubt> {

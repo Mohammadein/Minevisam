@@ -11,6 +11,8 @@ public sealed class Settings
     public string Language { get; set; } = "fa";           // of the speech: fa, en
     public bool Accurate { get; set; }                     // the larger Persian-only model
     public bool English { get; set; } = true;              // known English words in Latin letters
+    /// <summary>Known English words that are to stay in Persian letters.</summary>
+    public HashSet<string> PersianWords { get; set; } = [];
     public string Words { get; set; } = "";                // the user's own, one per line: "figma" or "figma = فیگما"
     public bool Punctuation { get; set; } = true;
     public bool Lines { get; set; } = true;                // «خط جدید» starts a new line
@@ -32,7 +34,7 @@ public sealed class Settings
     public bool MenuShare { get; set; } = true;
     public List<string> Phrases { get; set; } = [];        // that the user says a lot; "" is a free place
     public bool Greets { get; set; } = true;               // the microphone moves: it comes in, does something by itself now and then, changes its shape
-    public bool Slim { get; set; }                         // the button is a small line and not a circle
+    public bool Slim { get; set; } = true;                 // the button is a small line and not a circle
     public bool SlimMoves { get; set; } = true;            // and that line is drawn when it comes, and a wave runs along it now and then
     public bool LiveDoubts { get; set; } = true;           // what was just said in Persian is read once more, and doubtful words are shown beside the button
     public List<string> HiddenApps { get; set; } = [];     // process names
@@ -66,7 +68,7 @@ public sealed class Settings
     [System.Text.Json.Serialization.JsonIgnore]
     public string MarkedStyle => string.Join(' ', Style.Split(' ').Except(["nopunct"]));
 
-    public Speech Speech(string style) => new(Model, Language, Saving, English, Words, style);
+    public Speech Speech(string style) => new(Model, Language, Saving, English, string.Join('\n', PersianWords.Select(w => "-" + w).Prepend(Words).Where(l => l.Length > 0)), style);
 
     /// <summary>For files: in Persian the Persian-only model makes fewer mistakes, and nobody waits for each word.</summary>
     public Speech FileSpeech() => Speech(PlainStyle + " file") with { Model = Language == "fa" ? "fa" : Model };
@@ -100,7 +102,9 @@ public sealed class Settings
         catch { s = new(); }
         // until 2.3 the button covered fully unless told otherwise
         if (s.Since < 24 && s.Opacity == 1) s.Opacity = 0.5;
-        s.Since = 24;
+        // from 3.0 on it is a small line, unless the circle is chosen again
+        if (s.Since < 30) s.Slim = true;
+        s.Since = 30;
         return s;
     }
 

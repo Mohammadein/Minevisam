@@ -15,6 +15,7 @@ internal static class Native
     [DllImport("kernel32.dll")] private static extern uint SetThreadExecutionState(uint flags);
     [DllImport("user32.dll", EntryPoint = "GetWindowLongPtrW")] public static extern IntPtr GetWindowLongPtr(IntPtr h, int i);
     [DllImport("user32.dll", EntryPoint = "SetWindowLongPtrW")] public static extern IntPtr SetWindowLongPtr(IntPtr h, int i, IntPtr v);
+    [DllImport("user32.dll")] public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int height, uint flags);
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
 
@@ -26,6 +27,23 @@ internal static class Native
     {
         var i = new GUITHREADINFO { Size = Marshal.SizeOf<GUITHREADINFO>() };
         return GetGUIThreadInfo(GetWindowThreadProcessId(h, out _), ref i) && i.Caret != 0;
+    }
+
+    [StructLayout(LayoutKind.Sequential)] private struct CURSORINFO { public int Size, Flags; public IntPtr Cursor; public POINT At; }
+    [DllImport("user32.dll")] private static extern bool GetCursorInfo(ref CURSORINFO i);
+    [DllImport("user32.dll")] private static extern IntPtr LoadCursor(IntPtr mod, IntPtr name);
+    private static readonly IntPtr Beam = LoadCursor(0, 32513);
+
+    [DllImport("user32.dll")] private static extern IntPtr WindowFromPoint(POINT p);
+
+    /// <summary>The mouse is over the button, or something else of ours.</summary>
+    public static bool OverOurs() => GetCursorPos(out var p) && IsOurs(WindowFromPoint(p));
+
+    /// <summary>The mouse is over text.</summary>
+    public static bool OverText()
+    {
+        var i = new CURSORINFO { Size = Marshal.SizeOf<CURSORINFO>() };
+        return GetCursorInfo(ref i) && i.Cursor == Beam;
     }
 
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }

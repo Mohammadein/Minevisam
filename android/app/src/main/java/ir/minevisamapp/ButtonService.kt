@@ -33,7 +33,13 @@ class ButtonService : AccessibilityService(), Talk.Ui {
     override val hasField get() = field != null
     override val translates get() = settings.translate
     override val asks get() = settings.liveDoubts
-    override fun ask(f: Fixes, put: (String, String) -> Boolean) = bubble.doubts(f, put)
+    override val waits get() = true
+
+    private var marks: Marks? = null
+    override fun ask(f: Fixes, untouched: () -> Boolean, put: (String, String) -> Boolean) {
+        marks?.close()
+        marks = Marks(this, f, put, untouched) { bubble.count(f, put) }
+    }
 
     override fun onServiceConnected() {
         bubble = Bubble(this, talk.voice, ::toggle, ::menu)
@@ -57,7 +63,7 @@ class ButtonService : AccessibilityService(), Talk.Ui {
     override fun onCreateInputMethod(): InputMethod = FieldWatcher(this)
 
     fun fieldChanged(id: Any?, secret: Boolean = false) {
-        if (id != field && ::bubble.isInitialized) bubble.elsewhere()
+        if (id != field && ::bubble.isInitialized) { bubble.elsewhere(); marks?.close() }
         field = id
         this.secret = secret
         refresh()
@@ -235,6 +241,7 @@ class ButtonService : AccessibilityService(), Talk.Ui {
     }
 
     override fun state(s: Talk.State) {
+        if (s == Talk.State.Recording) { bubble.elsewhere(); marks?.close() }
         bubble.mode = when (s) {
             Talk.State.Idle -> Bubble.Mode.Idle
             Talk.State.Recording -> Bubble.Mode.Recording
@@ -264,6 +271,7 @@ class ButtonService : AccessibilityService(), Talk.Ui {
         instance = null
         talk.stop()
         main.removeCallbacksAndMessages(null)
+        marks?.close()
         if (::bubble.isInitialized) bubble.remove()
         return super.onUnbind(i)
     }

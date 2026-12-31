@@ -147,7 +147,7 @@
     </ScrollViewer>
 
     <Grid x:Name="WordsPage" Visibility="Collapsed">
-      <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+      <ScrollViewer x:Name="WordsScroll" VerticalScrollBarVisibility="Auto" Focusable="False">
         <StackPanel Margin="24,4,24,24">
           <StackPanel Orientation="Horizontal" Margin="-12,0,0,8">
             <Button x:Name="Back" Style="{StaticResource Bare}" Tag="22" Width="44" Height="44" AutomationProperties.Name="{ui:T 'برگشت', 'Back'}">
@@ -161,8 +161,15 @@
             <StackPanel><TextBlock Text="{ui:T 'الان چی می‌نویسه', 'Written in Persian'}" FontSize="14" Foreground="{DynamicResource Mut}" Margin="0,0,0,3"/><TextBox x:Name="Heard" Tag="فیگما" AutomationProperties.Name="{ui:T 'الان چی می‌نویسه', 'Written in Persian'}"/></StackPanel>
             <StackPanel Grid.Column="2"><TextBlock Text="{ui:T 'باید چی بنویسه', 'Should be'}" FontSize="14" Foreground="{DynamicResource Mut}" Margin="0,0,0,3"/><TextBox x:Name="Written" Tag="figma" AutomationProperties.Name="{ui:T 'باید چی بنویسه', 'Should be'}"/></StackPanel>
           </Grid>
-          <Button x:Name="Add" Style="{StaticResource Go}" Content="{ui:T 'اضافه کن', 'Add'}" Margin="0,0,0,18"/>
+          <Button x:Name="Add" Style="{StaticResource Go}" Margin="0,0,0,18"/>
           <StackPanel x:Name="WordList"/>
+          <TextBlock Text="{ui:T 'کلمه‌های پیش‌فرض', 'Default words'}" FontSize="19" FontWeight="Bold" Margin="0,26,0,4" AutomationProperties.HeadingLevel="Level2"/>
+          <TextBlock x:Name="KnownNote" FontSize="14" LineHeight="23" Foreground="{DynamicResource Mut}" TextWrapping="Wrap"/>
+          <DockPanel Margin="0,12,0,12">
+            <ui:Glyph NameOf="search" DockPanel.Dock="Left" TextElement.Foreground="{DynamicResource Mut}"/>
+            <TextBox x:Name="Search" Tag="{ui:T 'مثلاً deadline یا ددلاین', 'deadline or ددلاین, for example'}" AutomationProperties.Name="{ui:T 'جست‌وجو توی کلمه‌های پیش‌فرض', 'Search the default words'}"/>
+          </DockPanel>
+          <StackPanel x:Name="KnownList"/>
         </StackPanel>
       </ScrollViewer>
     </Grid>

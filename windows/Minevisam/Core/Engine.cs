@@ -21,6 +21,11 @@ public sealed class Engine : IDisposable
     [DllImport(Dll)] private static extern IntPtr bn_session_finish(IntPtr s);
     [DllImport(Dll)] private static extern void bn_session_free(IntPtr s);
     [DllImport(Dll)] private static extern int bn_full_speed(int on);
+    [DllImport(Dll)] private static extern IntPtr bn_english_list();
+
+    /// <summary>The English words it knows by itself.</summary>
+    public static IReadOnlyList<Known> English => _english ??= Known.Read(Marshal.PtrToStringUTF8(bn_english_list()) ?? "");
+    private static IReadOnlyList<Known>? _english;
 
     private readonly IntPtr _e;
     private readonly Lock _gate = new();

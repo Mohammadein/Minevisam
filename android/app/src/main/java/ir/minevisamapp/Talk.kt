@@ -23,8 +23,10 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         val translates: Boolean get() = false
         /** Does it ask about doubtful words when all is written? */
         val asks: Boolean get() = false
-        /** Shows them; [put] writes another text in the place of the first, on a worker thread. */
-        fun ask(f: Fixes, put: (String, String) -> Boolean) {}
+        /** Shows them, as long as the text is [untouched]; [put] writes another text in the place of the first. Both on a worker thread. */
+        fun ask(f: Fixes, untouched: () -> Boolean, put: (String, String) -> Boolean) {}
+        /** Can it be stopped when the text field is gone? Then it goes on without one, and the text is copied at the end. */
+        val waits: Boolean get() = false
     }
 
     val voice = Voice()
@@ -91,7 +93,7 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         override fun run() {
             if (dictation == null) return
             val now = SystemClock.elapsedRealtime()
-            if (free || ui.hasField) fieldLost = 0 else if (fieldLost == 0L) fieldLost = now
+            if (free || ui.waits || ui.hasField) fieldLost = 0 else if (fieldLost == 0L) fieldLost = now
             if (pause > 0 && any && now - lastText > pause || now - lastText > settings.silence * 1000 || (fieldLost != 0L && now - fieldLost > 400)) stop()
             else main.postDelayed(this, 200)
         }
@@ -134,7 +136,7 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
             if (over() || !w.untouched()) return@thread
             val before = whole.removeSuffix(tail)
             main.post {
-                if (current == null && ui.hasField) ui.ask(f) { old, new ->
+                if (current == null && ui.hasField) ui.ask(f, { current == null && w.untouched() }) { old, new ->
                     (current == null && w.swap(new)).also { if (it) History.corrected(c, before + old, before + new) }
                 }
             }
@@ -158,15 +160,15 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
             hush.stop()
             main.postDelayed(release, 5 * 60_000)
             if (error != null) Log.e(TAG, "dictation", error)
-            if (rest.isNotEmpty()) c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", rest))
+            // the field was closed, and what was written there perhaps went with it: all of it is copied
+            val left = if (other?.failed == true) rest else if (rest.isNotEmpty() || ui.waits && !ui.hasField) other?.text ?: text else ""
+            if (left.isNotEmpty()) c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", left))
             ui.state(State.Idle)
             if (h != null && h.whole && error == null && rest.isEmpty() && w != null && w.tail.isNotEmpty()) recheck(h, speech!!, w, text)
             when {
                 error != null -> ui.say(tr("یه مشکلی پیش اومد. دوباره امتحان کن.", "Something went wrong. Try again."))
                 other?.failed == true -> ui.say(tr("نتونستم ترجمه کنم. حرف خودت رو کپی کردم.", "I could not translate it. Your own words are copied."))
-                rest.isNotEmpty() && other != null && free -> ui.say(tr("ترجمه کپی شد، هر جا خواستی بچسبون.", "The translation is copied: paste it where you like."))
-                rest.isNotEmpty() && free -> ui.say(tr("متن کپی شد، هر جا خواستی بچسبون.", "The text is copied: paste it where you like."))
-                rest.isNotEmpty() -> ui.say(tr("جای نوشتن بسته شد. بقیهٔ متن رو کپی کردم، هر جا خواستی بچسبون.", "The text field was closed. The rest is copied: paste it where you like."))
+                left.isNotEmpty() -> ui.say(if (other != null) tr("ترجمه کپی شد", "Translation copied") else tr("متنت کپی شد", "Text copied"))
                 final.isEmpty() && (free || ui.hasField) -> ui.say(tr("چیزی نشنیدم. دوباره بزن.", "I heard nothing. Tap again."))
             }
         }

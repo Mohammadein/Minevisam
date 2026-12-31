@@ -106,6 +106,33 @@ public sealed class Recorder : IAudioSource
     public void Dispose() { Stop(); _ready.Dispose(); }
 }
 
+/// <summary>The microphone, turned on at once: it takes about a third of a second until it hears. What it hears before <see cref="Start"/> is kept.</summary>
+public sealed class Early : IAudioSource
+{
+    private readonly Recorder _mic = new();
+    private readonly Lock _gate = new(), _keep = new();
+    private readonly List<float[]> _before = [];
+    private readonly Task _on;
+    private Action<float[]>? _to;
+    private bool _over;
+
+    public Early() => _on = Task.Run(() => { lock (_gate) if (!_over) _mic.Start(Give); });
+
+    private void Give(float[] x)
+    {
+        lock (_keep) if (_to == null) _before.Add(x); else _to(x);
+    }
+
+    public void Start(Action<float[]> onBlock)
+    {
+        _on.GetAwaiter().GetResult();
+        lock (_keep) { _to = onBlock; _before.ForEach(onBlock); _before.Clear(); }
+    }
+
+    public void Stop() { lock (_gate) if (!_over) { _over = true; _mic.Dispose(); } }
+    public void Dispose() => Stop();
+}
+
 /// <summary>A WAV file played at real speed instead of the microphone, for tests.</summary>
 public sealed class WavSource(string path) : IAudioSource
 {

@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 2.9)
+## Changes since (user's wishes, 2.1 to 3.0)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -156,3 +156,7 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 2.9, doubtful words after speaking with the floating button, on by default, Persian only: the recording stays in memory (up to 2 minutes), the other model reads it when the text is written, and a dark card beside the button shows up to 3 places. A tap swaps the word, another tap brings it back. Nothing waits for it; it is dropped after 6 s, or when the user goes on. On Android not with «کم‌مصرف».
 - 2.9 (Windows): «شکل دکمه» makes the floating button a small line (66 x 20, larger under the mouse) with the wave of the website, whose movement has a setting; what cannot be written is copied, and a card says «متنت کپی شد»; the shortcut can be any keys the user presses.
 - 2.9, the last word is written after about 0.7 s of silence, not 1.7. «الان», not «الآن».
+- 3.0, «کلمه‌های من» also lists the English words the engine knows (`engine/core/src/english.tsv`, one line for each), with a search that takes both spellings. Each can be turned back to Persian; 30 are shown, then «بیشتر».
+- 3.0, doubtful words: nothing opens by itself. A thin line (#F5B32E) stands under the word in the text itself, for about 9 s, or until something is typed. A tap on the word opens two choices right at it: the other word, or «✓ همین درسته». Where a program does not tell the places of its words, a small count stands at the floating button instead, and opens the card of 2.9 when tapped.
+- 3.0 (Windows): the line is the shape of the floating button by default. «کپی شد» is a small line of text. The button is shown only where text is written, also in chat programs.
+- 3.0 (Android): when the text field closes while somebody speaks, the button stays and listening goes on until they end it, or the silence limit does. Then all of the text is copied: «متنت کپی شد».

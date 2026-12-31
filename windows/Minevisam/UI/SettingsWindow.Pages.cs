@@ -191,7 +191,7 @@ public partial class SettingsWindow
         Flag("live", T("هم‌زمان با حرف زدن بنویسه", "While I speak"), _s.LiveTyping, v => _s.LiveTyping = v);
         Note(T("کلمه‌ها همون موقع میان و شاید یه کم عوض بشن. اگه خاموش باشه، هر جمله وقتی تموم شد نوشته می‌شه.", "Words appear at once, and may still change a little. When off, each sentence is written once it is complete."));
         Flag("doubt", T("نشون دادن کلمه‌های مشکوک", "Show doubtful words"), _s.LiveDoubts, v => _s.LiveDoubts = v);
-        Note(T("حرفت که تموم شد، یه بار دیگه هم گوشش می‌دم. اگه به کلمه‌ای شک کنم، کنار دکمه نشونش می‌دم و با یه کلیک عوض می‌شه. فقط برای فارسیه و متنت رو معطل نمی‌کنه.", "When you have finished, I listen to it once more. Words I am not sure of are shown beside the button, and one click changes them. For Persian only; your text does not wait for it."));
+        Note(T("حرفت که تموم شد، یه بار دیگه هم گوشش می‌دم. اگه به کلمه‌ای شک کنم، زیرش یه خط زرد می‌کشم؛ بزن روش تا پیشنهادم رو ببینی. اگه نزنی، خودش می‌ره. فقط برای فارسیه و متنت رو معطل نمی‌کنه.", "When you have finished, I listen to it once more. Words I am not sure of get a thin yellow line. Click one to see what else it could be; else the line goes away by itself. For Persian only; your text does not wait for it."));
         Flag("music", T("قطع شدن آهنگ موقع حرف زدن", "Pause music"), _s.Hush, v => _s.Hush = v);
         Note(T("تا وقتی حرف می‌زنی آهنگ یا ویدیو وایمیسته، بعدش خودش ادامه پیدا می‌کنه.", "Music or a video stops while you speak, and goes on afterwards."));
     }

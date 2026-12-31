@@ -158,12 +158,14 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     private val greet = Runnable { if (attached && mode == Mode.Idle && settings.greets && !isPressed && !dragging && !naming && menu == null && list == null) performer.play(Act.Wave) }
 
     fun hide() {
+        dot?.close()
         menu?.close()
         list?.close()
         if (attached) animate().alpha(0f).setDuration(90).withEndAction { remove() }
     }
 
     fun remove() {
+        dot?.close()
         menu?.close()
         list?.close()
         if (attached) { windows.removeView(this); gone = SystemClock.uptimeMillis() }
@@ -206,8 +208,20 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     /** Words it is not sure of. It goes with the next touch anywhere; the button works as if it was not there. */
     fun doubts(f: Fixes, put: (String, String) -> Boolean) = beside(DoubtCard(s, settings.onLeft, f, put))
 
-    /** The text field is another one now. */
-    fun elsewhere() { (list as? DoubtCard)?.close() }
+    private var dot: Dot? = null
+
+    /** The same, where the words themselves cannot be marked: only how many there are, and a tap shows them. */
+    fun count(f: Fixes, put: (String, String) -> Boolean) {
+        dot?.close()
+        if (!attached || mode != Mode.Idle) return
+        val at = IntArray(2).also { getLocationOnScreen(it) }
+        val inner = (EDGE + SIZE - 5) * dp
+        val x = at[0] + if (settings.onLeft) inner else width - inner
+        dot = Dot(s, f.count) { doubts(f, put) }.also { it.open(x.toInt(), (at[1] + (ABOVE + 5) * dp).toInt()) }
+    }
+
+    /** The text field is another one now, or somebody speaks again. */
+    fun elsewhere() { (list as? DoubtCard)?.close(); dot?.close() }
 
     private fun beside(card: Card) {
         if (!attached) return
@@ -260,6 +274,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
 
     /** At its saved side and height. */
     fun place() {
+        dot?.close()
         menu?.close()
         list?.close()
         target = settings.height * area().y
