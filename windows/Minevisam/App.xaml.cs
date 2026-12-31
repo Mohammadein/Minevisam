@@ -349,6 +349,7 @@ public partial class App : Application
         _now = null;
         _hush.Stop();
         if (_s.History && text.Length > 0) History.Add(text, other?.Text ?? "");
+        History.Wrote(other is { Failed: false, Text.Length: > 0 } ? other.Text : text);
         _shown.Recording(false);
         Left = left;
         if (left.Length > 0 && Wav == null)

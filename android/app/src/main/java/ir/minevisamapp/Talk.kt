@@ -151,6 +151,7 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         val text = LiveText.plain(final)
         val other = writer as? Translating
         if (settings.history && text.isNotEmpty()) History.add(c, text, other?.text.orEmpty())
+        History.wrote(other?.text?.takeIf { it.isNotEmpty() && !other.failed } ?: text)
         main.post {
             val h = heard
             heard = null

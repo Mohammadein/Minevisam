@@ -180,13 +180,17 @@ class ScreensTest {
     }
 
     private fun settings() {
-        for (p in listOf("", SettingsActivity.SPEECH, SettingsActivity.BUTTON, SettingsActivity.WRITING)) {
+        for (p in listOf("", SettingsActivity.SPEECH, SettingsActivity.BUTTON, SettingsActivity.MENU, SettingsActivity.WRITING)) {
             val a = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.PAGE, p)).setup().get()
             pass(600)
             // the whole page, however long
             val page = (a.window.decorView.all().filterIsInstance<android.widget.ScrollView>().first()).getChildAt(0)
             page.save(if (p.isEmpty()) "settings" else "settings-$p")
         }
+        val m = Robolectric.buildActivity(SettingsActivity::class.java, android.content.Intent().putExtra(SettingsActivity.PAGE, SettingsActivity.MENU)).setup().get().also { pass(600) }
+        val names = listOf(tr("اشتراک‌گذاری متن", "Share the text"), tr("کپی متن", "Copy the text"), tr("ترجمهٔ متن", "Translate the text"), tr("تغییر زبان گفتار", "Switch the speech language"), tr("عبارت‌های پرکاربرد", "Phrases I use a lot"), tr("دوباره نوشتن آخرین متن", "Write the last text again"))
+        for ((i, n) in names.withIndex()) { press(m.window.decorView, n); if (i in listOf(1, 3, 5)) m.save("settings-menu-off-${i + 1}") }
+        for (n in names) press(m.window.decorView, n)
         val now = 1_767_100_000_000
         History.write(app, listOf("فردا ساعت ده جلسه داریم، لطفاً فایل را برای همه بفرست.", "نان\nپنیر\nشیر", "The meeting is at ten tomorrow.").mapIndexed { i, t -> History.Said(now - i * 5_000_000L, t, if (i == 0) "We have a meeting tomorrow at ten, please send the file to everyone." else "") })
         val some = listOf("سلام، چطوری؟ خوبی؟", "نان\nپنیر\nشیر", "چند دقیقه دیگه بهت زنگ می‌زنم.", "آدرس: تهران، خیابان آزادی، نرسیده به میدان، کوچهٔ سوم، پلاک ۱۲، واحد ۴، زنگ دوم", "Thanks, see you tomorrow!")

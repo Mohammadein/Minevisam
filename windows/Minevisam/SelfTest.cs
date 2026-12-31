@@ -216,8 +216,8 @@ internal sealed class SelfTest(App app, string wav, string folder)
     private void Rings(UI.Bubble bubble)
     {
         void None() { }
-        UI.Ring.Entry[] all = [new("a", UI.Ring.CopyShape, "", None), new("b", UI.Ring.StarShape, "", None), new("c", "", "EN", None), new("d", UI.Ring.TranslateShape, "", None), new("e", UI.Ring.ShareShape, "", None)];
-        foreach (var (name, room, n) in new[] { ("middle", new Rect(-900, -900, 1800, 946), 5), ("three", new Rect(-900, -900, 1800, 946), 3), ("side", new Rect(-1800, -500, 1830, 1000), 5), ("corner", new Rect(-1800, -900, 1830, 930), 5), ("top", new Rect(-30, -30, 1800, 1000), 5) })
+        UI.Ring.Entry[] all = [new("a", UI.Ring.CopyShape, "", None), new("b", UI.Ring.AgainShape, "", None), new("f", UI.Ring.StarShape, "", None), new("c", "", "EN", None), new("d", UI.Ring.TranslateShape, "", None), new("e", UI.Ring.ShareShape, "", None)];
+        foreach (var (name, room, n) in new[] { ("middle", new Rect(-900, -900, 1800, 946), 6), ("three", new Rect(-900, -900, 1800, 946), 3), ("side", new Rect(-1800, -500, 1830, 1000), 6), ("corner", new Rect(-1800, -900, 1830, 930), 6), ("top", new Rect(-30, -30, 1800, 1000), 6) })
         {
             var r = new UI.Ring(new Point(-5000, 300), 1, room, all[..n], false);
             After(400, () => { Picture(r, $"menu-{name}.png", "#E7EAEE"); r.Leave(); });
@@ -241,6 +241,14 @@ internal sealed class SelfTest(App app, string wav, string folder)
             After(ms += 100, () => { if (p == UI.SettingsWindow.Page.Topic) w.Topic("menu"); else w.Open(p); });
             After(ms += 600, () => Picture(w, $"settings-{p}-{name}.png".ToLowerInvariant()));
         }
+        // the menu as it is switched
+        After(ms += 50, () => w.Open(UI.SettingsWindow.Page.Menu));
+        foreach (var (off, file) in new[] { (1, "one"), (3, "three"), (6, "all") })
+        {
+            After(ms += 500, () => w.Turn(off));
+            After(ms += 700, () => Picture(w, $"settings-menu-off-{file}-{name}.png"));
+        }
+        After(ms += 100, () => w.Turn(0));
         // the last page, in its other states
         var t = app.Transcript;
         const string text = "امروز دربارهٔ برنامه‌ریزی روزانه حرف می‌زنیم. اولین قدم این است که کارهای مهم را از کارهای فوری جدا کنیم. بعضی کارها deadline دارند. ";
@@ -392,13 +400,13 @@ internal sealed class SelfTest(App app, string wav, string folder)
         s.Language = "en";
         Same("style in English", "nopunct lines marks", s.Style);
         // the menu of the button: everything on the screen, and nothing on top of another
-        foreach (var n in new[] { 1, 2, 3, 4, 5 })
+        foreach (var slim in new[] { false, true }) foreach (var n in new[] { 1, 2, 3, 4, 5, 6 })
         {
             var bad = 0;
             foreach (var x in new[] { 30, 60, 100, 960, 1820, 1860, 1890 }) foreach (var y in new[] { 30, 60, 100, 500, 940, 980, 1010 })
             {
                 var room = new Rect(-x, -y, 1920, 1040);
-                var p = UI.Ring.Places(n, room, false);
+                var p = UI.Ring.Places(n, room, false, slim);
                 if (p.Any(q => q.X - 21 < room.Left || q.X + 21 > room.Right || q.Y - 21 < room.Top || q.Y + 21 > room.Bottom)) bad++;
                 if (p.Any(q => ((Vector)q).Length < 60) || p.SelectMany((q, i) => p.Skip(i + 1).Select(o => (q - o).Length)).Any(d => d < 44)) bad++;
             }
@@ -442,6 +450,14 @@ internal sealed class SelfTest(App app, string wav, string folder)
         var watch = System.Diagnostics.Stopwatch.StartNew();
         foreach (var (x, to) in new[] { ("سلام، فردا ساعت ده جلسه داریم؛ لطفاً فایل را برای همه بفرست.", false), ("این پروژه تا دوشنبه deadline داره.\nساعت ۱۰:۳۰ منتظرتم.", false), ("The meeting is at ten tomorrow.\nPlease send me the file.", true) })
             r.AppendLine($"translated: {Core.Translation.Of(x, to).Replace("\n", " | ")}   {watch.ElapsedMilliseconds} ms");
+        Core.History.Write([]);
+        var seen = new List<string> { Core.History.Newest };
+        Core.History.Wrote("فردا میتین دارم"); seen.Add($"{Core.History.Read().Count}");
+        Core.History.Corrected("فردا میتین دارم", "فردا میتینگ دارم"); Core.History.Wrote(""); seen.Add(Core.History.Newest);
+        Core.History.Add("یک"); Core.History.Wrote("یک"); Core.History.Add("دو", "two"); Core.History.Wrote("two"); seen.Add(Core.History.Newest);
+        Core.History.Write(Core.History.Read().Skip(1)); seen.Add(Core.History.Newest);
+        Core.History.Write([]); seen.Add(Core.History.Newest);
+        Same("the last text", "|0|فردا میتینگ دارم|two|یک|", string.Join('|', seen));
         Core.History.Add("سلام.");
         Core.History.Translated("سلام.", "Hello.");
         Same("history with a translation", "Hello.", Core.History.Read()[0].Translation);

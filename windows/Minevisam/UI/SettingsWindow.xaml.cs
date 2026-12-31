@@ -85,6 +85,7 @@ public partial class SettingsWindow : AppWindow, ITalk
         AutomationProperties.SetName(Add, T("اضافه کن", "Add"));
         Add.Click += (_, _) => AddWord();
         Search.TextChanged += (_, _) => { _most = 30; Find(); };
+        MorePage.ScrollChanged += (_, _) => Scrolled();
         Search.GotKeyboardFocus += (_, _) => Dispatcher.BeginInvoke(SearchUp);
         foreach (var t in new[] { Heard, Written }) t.KeyDown += (_, e) => { if (e.Key == Key.Enter) AddWord(); };
         PreviewKeyDown += (_, e) =>

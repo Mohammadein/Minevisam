@@ -13,7 +13,7 @@ namespace Minevisam.UI;
 /// <summary>What is set once: a short list, and behind it a page for each subject. And what was said before.</summary>
 public partial class SettingsWindow
 {
-    internal enum Page { All, Speech, Button, Phrases, Writing, Apps, History, Text, Help, Topic, Sound }
+    internal enum Page { All, Speech, Button, Menu, Phrases, Writing, Apps, History, Text, Help, Topic, Sound }
 
     private Page _page;
     private int _most = 30;
@@ -51,10 +51,12 @@ public partial class SettingsWindow
     private void Fill()
     {
         Rows.Children.Clear();
+        _top = null;
         MoreTitle.Text = _page switch
         {
             Page.Speech => T("گفتار", "Speech"),
             Page.Button => T("دکمهٔ شناور", "Floating button"),
+            Page.Menu => T("منوی دکمهٔ شناور", "Menu of the floating button"),
             Page.Phrases => T("عبارت‌های پرکاربرد", "Phrases I use a lot"),
             Page.Help => T("راهنما", "Help"),
             Page.Topic => _topic.Title,
@@ -70,6 +72,7 @@ public partial class SettingsWindow
         {
             case Page.Speech: Speech(); break;
             case Page.Button: Floating(); break;
+            case Page.Menu: Around(); break;
             case Page.Writing: Writing(); break;
             case Page.Phrases: Often(); break;
             case Page.Help: Topics(); break;
@@ -135,6 +138,7 @@ public partial class SettingsWindow
         Note(T("میکروفون گاهی دست تکون می‌ده، خمیازه می‌کشه یا می‌رقصه. اگه حواست رو پرت می‌کنه، خاموشش کن.", "Now and then the microphone waves, yawns or dances. Turn it off if it distracts you."));
         Go("speech", T("گفتار", "Speech"), () => Open(Page.Speech));
         Go("button", T("دکمهٔ شناور", "Floating button"), () => Open(Page.Button));
+        Go("menu", T("منوی دکمهٔ شناور", "Menu of the floating button"), () => Open(Page.Menu));
         Go("phrases", T("عبارت‌های پرکاربرد", "Phrases I use a lot"), () => Open(Page.Phrases));
         Go("writing", T("نوشتن", "Writing"), () => Open(Page.Writing));
         Flag("keep", T("نگه داشتن سابقهٔ گفته‌ها", "Keep a history of what I say"), _s.History, v =>
@@ -175,15 +179,50 @@ public partial class SettingsWindow
         else Note(T("«خط کوچیک» جای کمتری می‌گیره. موس رو ببری روش بزرگ‌تر می‌شه، و مثل دایره کار می‌کنه.", "The small line takes less room. It grows under the mouse, and works like the circle."));
         Pick("size", T("اندازه", "Size"), [(0.85, T("کوچیک", "Small")), (1.0, T("معمولی", "Normal")), (1.25, T("بزرگ", "Large"))], _s.Scale, v => _s.Scale = v);
         Pick("opacity", T("پررنگی دکمه", "Opacity"), [(1.0, T("کامل", "Full")), (0.75, T("یه کم شفاف", "Slightly see-through")), (0.5, T("شفاف", "See-through"))], _s.Opacity, v => _s.Opacity = v);
-        Flag("copy", T("کپی توی منو", "Copy in the menu"), _s.MenuCopy, v => _s.MenuCopy = v);
-        Flag("phrases", T("عبارت‌های پرکاربرد توی منو", "Phrases in the menu"), _s.MenuPhrases, v => _s.MenuPhrases = v);
-        Flag("speech", T("تغییر زبان توی منو", "Language in the menu"), _s.MenuLanguage, v => _s.MenuLanguage = v);
-        Flag("translate", T("ترجمه توی منو", "Translate in the menu"), _s.MenuTranslate, v => _s.MenuTranslate = v);
-        Flag("share", T("اشتراک‌گذاری توی منو", "Share in the menu"), _s.MenuShare, v => _s.MenuShare = v);
-        Note(T("دکمه رو نگه دار تا این‌ها دورش باز بشن. کپی و ترجمه و اشتراک‌گذاری با متنی کار می‌کنن که همون موقع توی کادر نوشتنه. ستاره هم عبارت‌های پرکاربردته. هر کدوم رو خاموش کنی دیگه نمیاد؛ همه رو خاموش کنی، منو هم نمیاد.",
-            "Hold the button, and these open around it. Copy, translate and share work with the text that is in the field. The star has your phrases. What you turn off is not shown; with all of them off there is no menu."));
         Go("hide", T("توی این برنامه‌ها نباشه", "Hide in these apps"), () => Open(Page.Apps), _s.HiddenApps.Count == 0 ? T("هیچ‌کدام", "None") : Digits(_s.HiddenApps.Count.ToString()));
         Note(T("راه سریع‌تر: توی همون برنامه روی دکمه راست‌کلیک کن و «توی این برنامه نباشه» رو بزن. میان‌بر هنوز کار می‌کنه.", "Quicker: right-click the button while in that app, and choose “Hide in this app”. The shortcut still works there."));
+    }
+
+    /// <summary>Stays in sight while the rows under it are scrolled.</summary>
+    private Grid? _top;
+
+    /// <summary>What opens around the button when it is held, with its picture above the switches.</summary>
+    private void Around()
+    {
+        var shape = new MenuShape(_s) { HorizontalAlignment = HorizontalAlignment.Center };
+        var says = new TextBlock { FontSize = 14, LineHeight = 23, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+        says.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+        void Tell() => says.Text = _s.Menu ? T("دکمه رو که نگه داری، منو این شکلی باز می‌شه.", "Hold the button, and the menu opens like this.") : T("همه رو خاموش کردی. دکمه رو نگه داری، چیزی باز نمی‌شه.", "All of them are off: nothing opens when you hold the button.");
+        Tell();
+        var card = new Border { CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 6, 16, 12), Margin = new Thickness(0, 0, 0, 14), Child = new StackPanel { Children = { shape, says } } };
+        card.SetResourceReference(Border.BackgroundProperty, "Rule");
+        _top = new Grid { Children = { card }, RenderTransform = new TranslateTransform() };
+        _top.SetResourceReference(Panel.BackgroundProperty, "Bg");
+        Panel.SetZIndex(_top, 1);
+        Rows.Children.Add(_top);
+        void Part(string icon, string name, bool on, Action<bool> set) => Flag(icon, name, on, v => { set(v); shape.Changed(); Tell(); });
+        Part("copy", T("کپی متن", "Copy the text"), _s.MenuCopy, v => _s.MenuCopy = v);
+        Part("again", T("دوباره نوشتن آخرین متن", "Write the last text again"), _s.MenuAgain, v => _s.MenuAgain = v);
+        Note(T("آخرین چیزی که گفتی، همون‌جا که داری می‌نویسی دوباره نوشته می‌شه.", "What you said last is written once more, where you are writing now."));
+        Part("phrases", T("عبارت‌های پرکاربرد", "Phrases I use a lot"), _s.MenuPhrases, v => _s.MenuPhrases = v);
+        Part("speech", T("تغییر زبان گفتار", "Switch the speech language"), _s.MenuLanguage, v => _s.MenuLanguage = v);
+        Part("translate", T("ترجمهٔ متن", "Translate the text"), _s.MenuTranslate, v => _s.MenuTranslate = v);
+        Part("share", T("اشتراک‌گذاری متن", "Share the text"), _s.MenuShare, v => _s.MenuShare = v);
+        Note(T("کپی، ترجمه و اشتراک‌گذاری با متنی کار می‌کنن که توی کادر نوشته شده.", "Copy, translate and share work with the text that is in the field."));
+    }
+
+    /// <summary>Tests: so many of the menu are off, from the last one on.</summary>
+    internal void Turn(int off)
+    {
+        var all = Rows.Children.OfType<CheckBox>().ToList();
+        for (var i = 0; i < all.Count; i++) if (all[i].IsChecked != i < all.Count - off) { all[i].IsChecked = i < all.Count - off; all[i].RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent)); }
+    }
+
+    private void Scrolled()
+    {
+        if (_top?.RenderTransform is not TranslateTransform at) return;
+        var from = _top.TranslatePoint(new Point(0, -at.Y), (UIElement)MorePage.Content).Y;
+        at.Y = MorePage.ViewportHeight > _top.ActualHeight * 1.7 ? Math.Max(0, MorePage.VerticalOffset - from) : 0;
     }
 
     private void Writing()

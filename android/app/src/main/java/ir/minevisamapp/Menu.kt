@@ -2,6 +2,7 @@ package ir.minevisamapp
 
 import android.accessibilityservice.AccessibilityService
 import android.annotation.SuppressLint
+import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PixelFormat
@@ -26,7 +27,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /**
- * Up to five small buttons in an arc around the floating button, open to the inside of the screen. In a window of its own, so that
+ * Up to six small buttons in an arc around the floating button, open to the inside of the screen. In a window of its own, so that
  * the button itself stays as it is. The finger that holds the button may slide to one of them, or lift and tap.
  */
 @SuppressLint("ViewConstructor", "RtlHardcoded")
@@ -138,9 +139,7 @@ class Menu(private val s: AccessibilityService, private val scale: Float, privat
 
     inner class Disc(val e: Entry) : View(s) {
         var came = false
-        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 15f; typeface = resources.getFont(R.font.vazirmatn_bold) }
-        private val icon: Drawable? = if (e.icon == 0) null else resources.getDrawable(e.icon, null)
+        private val look = Look(s, e.word, e.icon)
 
         init {
             contentDescription = e.name
@@ -153,20 +152,34 @@ class Menu(private val s: AccessibilityService, private val scale: Float, privat
 
         override fun onDraw(c: Canvas) {
             c.scale(dp, dp)
-            val m = SIZE / 2
+            c.translate(SIZE / 2, SIZE / 2)
+            look.draw(c, isPressed)
+        }
+    }
+
+    /** What one of them looks like: a [word], or an [icon]. */
+    class Look(c: Context, private val word: String, icon: Int) {
+        private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+        private val ink = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = -1; textAlign = Paint.Align.CENTER; textSize = 15f; typeface = c.resources.getFont(R.font.vazirmatn_bold) }
+        private val icon: Drawable? = if (icon == 0) null else c.getDrawable(icon)
+
+        /** Around the middle of the canvas, in dp. */
+        fun draw(c: Canvas, lit: Boolean = false) {
             val r = FACE / 2
             fill.color = 0x38FFFFFF
-            c.drawCircle(m, m, r + 1, fill)
-            fill.color = if (isPressed) 0xFF158347.toInt() else 0xFF0E1512.toInt()
+            c.drawCircle(0f, 0f, r + 1, fill)
+            fill.color = if (lit) 0xFF158347.toInt() else 0xFF0E1512.toInt()
             fill.setShadowLayer(3.5f, 0f, 1.5f, 0x61060E0A)
-            c.drawCircle(m, m, r, fill)
+            c.drawCircle(0f, 0f, r, fill)
             fill.clearShadowLayer()
             if (icon != null) {
-                c.translate(m - 10, m - 10)
+                c.save()
+                c.translate(-10f, -10f)
                 c.scale(0.1f, 0.1f) // whole pixels are too coarse for its edges
                 icon.setBounds(0, 0, 200, 200)
                 icon.draw(c)
-            } else c.drawText(e.word, m, m + 5.2f, ink)
+                c.restore()
+            } else c.drawText(word, 0f, 5.2f, ink)
         }
     }
 
@@ -187,7 +200,7 @@ class Menu(private val s: AccessibilityService, private val scale: Float, privat
          */
         fun arc(above: Float, below: Float, n: Int): Arc {
             var last: Arc? = null
-            for (r in listOf(RADIUS, 84f, 104f, 124f)) {
+            for (r in listOf(RADIUS, 84f, 104f, 124f, 146f, 160f)) {
                 val step = if (r > RADIUS) (2 * asin(24 / r) * 180 / PI).toFloat() else if (n < 4) 58f else if (n == 4) 48f else 45f
                 val half = step * (n - 1) / 2
                 val most = (acos(-6.4 / r) * 180 / PI).toFloat() - half // further, the last one leaves the side of the screen

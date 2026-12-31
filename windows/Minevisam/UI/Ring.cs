@@ -130,7 +130,7 @@ internal abstract class Beside : Window
     }
 }
 
-/// <summary>Up to five small buttons in an arc around the floating button. The mouse that holds the button may slide to one of them, or let go and click.</summary>
+/// <summary>Up to six small buttons in an arc around the floating button. The mouse that holds the button may slide to one of them, or let go and click.</summary>
 internal sealed class Ring : Beside
 {
     /// <param name="Word">Shown instead of a shape.</param>
@@ -143,6 +143,7 @@ internal sealed class Ring : Beside
         TranslateShape = "M11.500,20l4.500,-11.500l4.500,11.500 M13,16.200h6 M6.500,8v8.500 M3.200,5.200c0.900,-1.500 2.100,-1.500 3.300,-0.700c1.200,0.800 2.400,0.800 3.300,-0.700",
         UndoShape = "M8.500,5l-4.500,4.500l4.500,4.500 M4.500,9.500h9.500a5,5 0 0 1 0,10h-5",
         ShareShape = "M8.400,10.700l7.200,-4 M8.400,13.300l7.200,4 M3.500,12a2.500,2.500 0 1 1 5,0a2.500,2.500 0 1 1 -5,0z M15.500,5.500a2.500,2.500 0 1 1 5,0a2.500,2.500 0 1 1 -5,0z M15.500,18.500a2.500,2.500 0 1 1 5,0a2.500,2.500 0 1 1 -5,0z",
+        AgainShape = "M9 5H7.5a2 2 0 0 0 -2 2v11.5a2 2 0 0 0 2 2h9a2 2 0 0 0 2 -2V7a2 2 0 0 0 -2 -2H15M10.2 3.2h3.6a1.2 1.2 0 0 1 1.2 1.2v1.2a1.2 1.2 0 0 1 -1.2 1.2h-3.6a1.2 1.2 0 0 1 -1.2 -1.2v-1.2a1.2 1.2 0 0 1 1.2 -1.2zM12 10.2v6.3M9.3 14L12 16.7L14.7 14",
         StarShape = "M12,3.600l2.600,5.300l5.800,0.850l-4.200,4.100l1,5.800l-5.200,-2.750l-5.200,2.750l1,-5.800l-4.200,-4.100l5.800,-0.850z";
 
     private static readonly Brush Dark = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), Edge = Line.Frozen(Color.FromArgb(0x38, 255, 255, 255));
@@ -152,10 +153,10 @@ internal sealed class Ring : Beside
 
     /// <param name="middle">Of the button, in WPF units.</param>
     /// <param name="room">What the screen has around that point: negative to the left and up.</param>
-    public Ring(Point middle, double scale, Rect room, IReadOnlyList<Entry> all, bool held) : base(5, held)
+    public Ring(Point middle, double scale, Rect room, IReadOnlyList<Entry> all, bool held, bool slim = false) : base(5, held)
     {
         _scale = scale;
-        var places = Places(all.Count, new Rect(room.X / scale, room.Y / scale, room.Width / scale, room.Height / scale), Lang.En);
+        var places = Places(all.Count, new Rect(room.X / scale, room.Y / scale, room.Width / scale, room.Height / scale), Lang.En, slim);
         var side = (places.Max(p => ((Vector)p).Length) + Size / 2 + Room) * 2 * scale;
         (Width, Height, Left, Top) = (side, side, middle.X - side / 2, middle.Y - side / 2);
         var canvas = new Canvas { FlowDirection = FlowDirection.LeftToRight };
@@ -178,11 +179,13 @@ internal sealed class Ring : Beside
     /// In an arc over the button if the screen has the room, else turned as little as possible; and in a corner, where only a quarter of
     /// the circle is on the screen, wider. From the side where reading begins, or from the top when they stand at the side of it.
     /// </summary>
-    internal static Point[] Places(int n, Rect room, bool leftToRight)
+    /// <param name="slim">Around the small line, which is wider than the circle while the menu is open.</param>
+    internal static Point[] Places(int n, Rect room, bool leftToRight, bool slim = false)
     {
         Point[]? last = null;
-        foreach (var radius in new[] { Radius, 84, 104, 124, 146 })
+        foreach (var radius in new[] { Radius, 72, 84, 104, 124, 146 })
         {
+            if (radius < 84 && (n > 5 || slim != (radius == 72))) continue;
             double step = radius > Radius ? 2 * Math.Asin(24 / radius) * 180 / Math.PI : n < 4 ? 58 : n == 4 ? 48 : 45, half = step * (n - 1) / 2;
             Point[] At(double turn) => [.. Enumerable.Range(0, n).Select(i => (turn - half + i * step) * Math.PI / 180).Select(a => new Point(radius * Math.Sin(a), -radius * Math.Cos(a)))];
             bool Fits(double turn) => At(turn).All(p => p.X - Face / 2 >= room.Left && p.X + Face / 2 <= room.Right && p.Y - Face / 2 >= room.Top && p.Y + Face / 2 <= room.Bottom);
@@ -191,7 +194,8 @@ internal sealed class Ring : Beside
             var all = At(turn ?? 0);
             last ??= all;
             if (turn is not { } to) continue;
-            return Math.Abs(to) is > 50 and < 130 ? [.. all.OrderBy(p => p.Y)] : leftToRight ? [.. all.OrderBy(p => p.X)] : [.. all.OrderByDescending(p => p.X)];
+            var (a, b) = (all[0], all[^1]);
+            return (Math.Abs(to) is > 50 and < 130 ? a.Y > b.Y : leftToRight ? a.X > b.X : a.X < b.X) ? [.. all.Reverse()] : all;
         }
         return last!;
     }
@@ -225,7 +229,7 @@ internal sealed class Ring : Beside
     /// <summary>Tests: the names, by which one is chosen.</summary>
     internal void Press(int i) => Choose(_discs[i]);
 
-    private sealed class Disc : Grid
+    internal sealed class Disc : Grid
     {
         public readonly Entry Entry;
         private readonly Ellipse _face;

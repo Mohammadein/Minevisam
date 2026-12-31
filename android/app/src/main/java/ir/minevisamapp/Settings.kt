@@ -78,7 +78,11 @@ class Settings(c: Context) {
     var menuTranslate by flag("menu translate", true)
     var menuShare by flag("menu share", true)
     var menuPhrases by flag("menu phrases", true)
-    val menu get() = menuCopy || menuPhrases || menuLanguage || menuTranslate || menuShare
+    /** New in 3.1: who has turned all the others off wants no menu. */
+    var menuAgain: Boolean
+        get() = p.getBoolean("menu again", menuCopy || menuPhrases || menuLanguage || menuTranslate || menuShare)
+        set(v) = p.edit().putBoolean("menu again", v).apply()
+    val menu get() = menuCopy || menuAgain || menuPhrases || menuLanguage || menuTranslate || menuShare
     /** What is said often; see [Phrases]. */
     var phrases by text("phrases", "")
     /** The microphone moves: by itself now and then, when it comes, and into other shapes. */

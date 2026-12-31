@@ -252,7 +252,7 @@ public partial class Bubble : Window, ITalk
         if (all.Count == 0) return;
         _menu?.Leave();
         var (middle, room) = Around();
-        _menu = new Ring(middle, Size.ScaleX, room, all, _down);
+        _menu = new Ring(middle, Size.ScaleX, room, all, _down, _slim);
         _menu.Gone += () => { (_menu, _left) = (null, Voice.Now); Rest(); _frames.Wake(); };
         Rest();
         _frames.Wake();

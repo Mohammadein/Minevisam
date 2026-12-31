@@ -28,6 +28,7 @@ public sealed class Settings
     public bool Translate { get; set; }                    // the button writes in the other language
     // the menu around the button: what is off is not there, and with nothing on there is no menu
     public bool MenuCopy { get; set; } = true;
+    public bool MenuAgain { get; set; } = true;            // what was said last, once more
     public bool MenuPhrases { get; set; } = true;
     public bool MenuLanguage { get; set; } = true;
     public bool MenuTranslate { get; set; } = true;
@@ -56,7 +57,7 @@ public sealed class Settings
 
     /// <summary>There is something in the menu of the button.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
-    public bool Menu => MenuCopy || MenuPhrases || MenuLanguage || MenuTranslate || MenuShare;
+    public bool Menu => MenuCopy || MenuAgain || MenuPhrases || MenuLanguage || MenuTranslate || MenuShare;
 
     public string Model => Accurate && Language == "fa" ? "fa" : "en-fa";
 
@@ -104,7 +105,9 @@ public sealed class Settings
         if (s.Since < 24 && s.Opacity == 1) s.Opacity = 0.5;
         // from 3.0 on it is a small line, unless the circle is chosen again
         if (s.Since < 30) s.Slim = true;
-        s.Since = 30;
+        // new in 3.1: who has turned all of the menu off gets none
+        if (s.Since < 31 && !(s.MenuCopy || s.MenuPhrases || s.MenuLanguage || s.MenuTranslate || s.MenuShare)) s.MenuAgain = false;
+        s.Since = 31;
         return s;
     }
 

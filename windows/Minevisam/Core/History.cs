@@ -9,6 +9,13 @@ public static class History
     /// <param name="Translation">"" until there is one.</param>
     public sealed record Said(DateTime Time, string Text, string Translation = "");
 
+    /// <summary>What was written last with the voice, as it stands in the text; kept in memory only, also while no history is kept.</summary>
+    private static volatile string _last = "";
+    public static void Wrote(string t) { if (t.Length > 0) _last = t; }
+
+    /// <summary>The same, or after a restart the newest of the history.</summary>
+    public static string Newest => _last is { Length: > 0 } t ? t : Read().FirstOrDefault()?.Text ?? "";
+
     private const int Most = 300;
     private static readonly Lock Gate = new();
     private static readonly JsonSerializerOptions Json = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -31,10 +38,13 @@ public static class History
         }
     }
 
-    public static void Write(IEnumerable<Said> all)
+    public static void Write(IEnumerable<Said> said)
     {
         lock (Gate)
         {
+            var all = said.ToList();
+            // what the user deletes is forgotten everywhere
+            if (!all.Any(s => s.Text == _last || s.Translation == _last)) _last = "";
             try
             {
                 var lines = all.Take(Most).Reverse().Select(s => JsonSerializer.Serialize(s, Json)).ToArray();
@@ -58,11 +68,15 @@ public static class History
     {
         lock (Gate)
         {
+            var current = _last == old;
             var all = Read();
             var i = all.FindIndex(s => s.Text == old);
-            if (i < 0) return;
-            all[i] = all[i] with { Text = text, Translation = translation };
-            Write(all);
+            if (i >= 0)
+            {
+                all[i] = all[i] with { Text = text, Translation = translation };
+                Write(all);
+            }
+            if (current) _last = text;
         }
     }
 

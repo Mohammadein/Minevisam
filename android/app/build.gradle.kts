@@ -15,8 +15,8 @@ android {
         applicationId = "ir.minevisamapp"
         minSdk = 26
         targetSdk = 36
-        versionCode = 17
-        versionName = "3.0.0"
+        versionCode = 18
+        versionName = "3.1.0"
         resValue("string", "app_name", "Minevisam")
         resValue("string", "title", appName)
         resValue("string", "keyboard_name", "Minevisam (voice keyboard)")

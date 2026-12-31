@@ -8,7 +8,7 @@ import kotlin.math.hypot
 class MenuTest {
     @Test fun staysOnTheScreen() {
         val high = 700f
-        for (n in 1..5) for (left in listOf(true, false)) for (y in 74..676) {
+        for (n in 1..6) for (left in listOf(true, false)) for (y in 74..676) {
             val arc = Menu.arc(y.toFloat(), high - y, n)
             val all = (0 until n).map { Menu.place(it, n, arc, left) }
             for ((x, dy) in all) {

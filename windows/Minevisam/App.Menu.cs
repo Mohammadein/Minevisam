@@ -21,6 +21,7 @@ public partial class App
         var fa = _s.Language == "fa";
         var all = new List<Ring.Entry>();
         if (_s.MenuCopy) all.Add(new(T("کپی متن", "Copy the text"), Ring.CopyShape, "", () => WithText(window, (t, _) => OnMain(() => { if (Take(t)) _bubble.Say(T("کپی شد", "Copied")); }))));
+        if (_s.MenuAgain) all.Add(new(T("دوباره نوشتن آخرین متن", "Write the last text again"), Ring.AgainShape, "", () => WriteAgain(window)));
         if (_s.MenuPhrases) all.Add(new(T("عبارت‌های پرکاربرد", "Phrases I use a lot"), Ring.StarShape, "", () => ShowPhrases(window)));
         if (_s.MenuLanguage) all.Add(new(fa ? T("تغییر زبان گفتار به انگلیسی", "Switch the speech to English") : T("تغییر زبان گفتار به فارسی", "Switch the speech to Persian"), "", fa ? "EN" : "فا", () => Speak(fa ? "en" : "fa", true)));
         if (_s.MenuTranslate) all.Add(_undo is { } u && u.Window == window
@@ -96,16 +97,27 @@ public partial class App
     {
         var all = _s.AllPhrases.Where(p => p.Length > 0).ToArray();
         if (all.Length == 0) { OpenSettings(); _window!.Open(SettingsWindow.Page.Phrases); return; }
-        _bubble.List(all, t =>
+        _bubble.List(all, t => WriteThere(window, t, T("عبارتت کپی شد", "Your phrase is copied")));
+    }
+
+    /// <summary>What was said last, once more.</summary>
+    private void WriteAgain(IntPtr window)
+    {
+        var t = History.Newest;
+        if (t.Length == 0) _bubble.Note(T("هنوز چیزی نگفتی که دوباره بنویسمش.", "You have not said anything yet."));
+        else WriteThere(window, t, T("کپی شد · Ctrl+V", "Copied · Ctrl+V"));
+    }
+
+    /// <summary>Writes it at the caret, or copies it where there is none.</summary>
+    private void WriteThere(IntPtr window, string t, string copied)
+    {
+        if (_focus.Field == FieldKind.Password) { _bubble.Note(T("به جای رمز دست نمی‌زنم.", "I do not touch passwords.")); return; }
+        var here = !Native.IsShell(window) && Takes(window);
+        Task.Run(() =>
         {
-            if (_focus.Field == FieldKind.Password) { _bubble.Note(T("به جای رمز دست نمی‌زنم.", "I do not touch passwords.")); return; }
-            var here = !Native.IsShell(window) && (_focus.Field == FieldKind.Text || FocusWatcher.IsChatApp(window));
-            Task.Run(() =>
-            {
-                var ok = here && Native.GetForegroundWindow() == window && Typist.WaitForModifiers();
-                if (ok) Typist.Send(window, 0, t.ReplaceLineEndings("\n") + " ");
-                else OnMain(() => Tell(t, T("عبارتت کپی شد", "Your phrase is copied")));
-            });
+            var ok = here && Native.GetForegroundWindow() == window && Typist.WaitForModifiers();
+            if (ok) Typist.Send(window, 0, t.ReplaceLineEndings("\n") + " ");
+            else OnMain(() => Tell(t, copied));
         });
     }
 

@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Minevisam</RootNamespace>
     <AssemblyName>Minevisam</AssemblyName>
-    <Version>3.0.0</Version>
+    <Version>3.1.0</Version>
     <!-- the app's name is in one place for both apps; App.Title reads this -->
     <Product>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../app-name.txt').Trim())</Product>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>

@@ -150,6 +150,7 @@ class ButtonService : AccessibilityService(), Talk.Ui {
         val back = undo?.takeIf { it.first == field }
         bubble.open(listOfNotNull(
             Menu.Entry(tr("کپی متن", "Copy the text"), icon = R.drawable.ic_copy) { text { t, _ -> main.post { copy(t); bubble.tongue(tr("کپی شد", "Copied"), tr("متن کپی شد", "The text is copied")) } } }.takeIf { settings.menuCopy },
+            Menu.Entry(tr("دوباره نوشتن آخرین متن", "Write the last text again"), icon = R.drawable.i_again) { again() }.takeIf { settings.menuAgain },
             Menu.Entry(tr("عبارت‌های پرکاربرد", "Phrases I use a lot"), icon = R.drawable.ic_star) { phrases() }.takeIf { settings.menuPhrases },
             Menu.Entry(if (settings.language == "fa") tr("تغییر زبان گفتار به انگلیسی", "Switch the speech to English") else tr("تغییر زبان گفتار به فارسی", "Switch the speech to Persian"),
                 word = if (settings.language == "fa") "EN" else "فا") { switchLanguage() }.takeIf { settings.menuLanguage },
@@ -164,13 +165,24 @@ class ButtonService : AccessibilityService(), Talk.Ui {
         val all = Phrases.read(settings.phrases).filter { it.isNotEmpty() }
         if (all.isEmpty()) return startActivity(Intent(this, PhrasesActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         bubble.list(all) { t ->
-            if (field == null) { copy(t); return@list say(tr("کپی شد. هر جا خواستی بچسبونش.", "Copied. Paste it where you like.")) }
-            val node = node
-            thread(name = "phrase") {
-                val w = if (keyboardLike) CaretWriter(ServiceCaret(this)) else NodeWriter(node)
-                val left = runCatching { w.finish(t) }.getOrDefault(t)
-                if (left.isNotEmpty()) main.post { copy(t); say(tr("نتونستم بنویسمش، برای همین کپیش کردم.", "I could not write it here, so it is copied.")) }
-            }
+            write(t)
+        }
+    }
+
+    /** What was said last, once more. */
+    private fun again() {
+        val t = History.newest(this)
+        if (t.isEmpty()) say(tr("هنوز چیزی نگفتی که دوباره بنویسمش.", "You have not said anything yet.")) else write(t)
+    }
+
+    /** Writes it at the caret, or copies it where there is none. */
+    private fun write(t: String) {
+        if (field == null) { copy(t); return say(tr("کپی شد. هر جا خواستی بچسبونش.", "Copied. Paste it where you like.")) }
+        val node = node
+        thread(name = "phrase") {
+            val w = if (keyboardLike) CaretWriter(ServiceCaret(this)) else NodeWriter(node)
+            val left = runCatching { w.finish(t) }.getOrDefault(t)
+            if (left.isNotEmpty()) main.post { copy(t); say(tr("نتونستم بنویسمش، برای همین کپیش کردم.", "I could not write it here, so it is copied.")) }
         }
     }
 
