@@ -135,8 +135,8 @@ memo = {}
 def once(f, *a):
     if (f, a) not in memo: memo[f, a] = f(*a)
     return memo[f, a]
-for place, bar in enumerate((0, 1, 2, 3, 8, 9, 4, 5, 6, 7)):  # 8 and 9: the doubtful word
-    s = 24 + 4 * place; up = 2 if 4 <= bar < 8 else 0; r = roots[bar % 4] + up; ch = tuple(m + up for m in chords[bar % 4]); last = bar in (3, 9, 7)  # from beat 48 on everything is a step higher
+for place, bar in enumerate((0, 1, 2, 3, 4, 5, 4, 5, 6, 7)):  # one steady run; the two bars more that the doubtful word needs are 4 and 5 again, near the end
+    s = 24 + 4 * place; up = 2 if 4 <= bar < 8 else 0; r = roots[bar % 4] + up; ch = tuple(m + up for m in chords[bar % 4]); last = bar in (3, 7)  # from beat 40 on everything is a step higher
     for q in range(4):
         pulse(s + q, r, 1.15); pulse(s + q + .5, r + (1 if q == 3 else 0), 1.15); put(SN if q % 2 else HT, s + q, .5 if q % 2 else .1, 0, .12)
         if q % 2: put(C, s + q, .5, 0, .25)
@@ -150,21 +150,18 @@ for place, bar in enumerate((0, 1, 2, 3, 8, 9, 4, 5, 6, 7)):  # 8 and 9: the dou
     for b, m in hook:
         if last and b > 2.9: continue
         m2 = var.get(bar % 4, {}).get(m, m) + up
-        if bar != 8: put(once(lead, m2, .28), s + b, .22, .1, .4, duck); put(once(pluck, m2), s + b, .5, .3, .3)
-        if 4 <= bar < 8: put(once(pluck, m2 - 12), s + b, .32, -.35, .3)
+        put(once(lead, m2, .28), s + b, .22, .1, .4, duck); put(once(pluck, m2), s + b, .5, .3, .3)
+        if bar >= 4: put(once(pluck, m2 - 12), s + b, .32, -.35, .3)
     for b in ((1.5, 3.5) if bar % 2 else (3.5,)):
         if not last: put(HEY, s + b, .42, 0, .3)
     if last: fill(s + 3, 4, .5); put(HEY, s + 3, .5, 0, .3); put(HEY, s + 3.5, .5, 0, .3)
 put(np.sin(ph(110 * np.exp(-T(1.2) * 2.2) + 30)) * np.exp(-T(1.2) * 3), 24, .7)
 crash = noise(1.6, 3500, 15000) * np.exp(-T(1.6) * 3.2)
 for b in (24, 32, 40, 48, 56, 64): put(crash, b, .3, 0, .3); put(whoosh(.45), b - .9, .16) if b > 24 else None
-for b in (28, 36, 42, 52, 58, 60, 62): put(whoosh(.3), b - .6, .11, .3)
+for b in (28, 36, 44, 52, 58, 60, 62): put(whoosh(.3), b - .6, .11, .3)
 put(chomp(.4), 30, .5); put(pop(900, .6, .07), 30, .5); put(pop(500), 33.2, .5)          # the lock, the tap
 for i in range(5): put(tick(), 33.5 + i * .35, .5, .2)
-for b, m in ((42.25, 74), (42.5, 80)): put(pluck(m, 1.2), b, .55, .2, .5)  # hm?
-for b in (43.5, 45.45): put(tick(), b, .7); put(pop(600), b, .45)
-put(pop(900, .7, .1), 43.65, .4, 0, .2)
-for i, m in enumerate((74, 78, 81, 86)): put(pluck(m, 1.4), 45.75 + i * .125, .5, .3 * (-1) ** i, .5)  # right!
+for b in (43.5, 45.5): put(tick(), b, .5)  # the two taps, on the beat and without a note of their own
 for i in range(3): put(pop(700 + 120 * i), 52.5 + i * .25, .3); put(pop(1300 + 200 * i, 1.4, .08), 53.9 + i * .5, .3, 0, .3)
 for i in range(5): put(pop(500 + 110 * i), 58.25 + i * .15, .35, -.4 + .2 * i, .2)
 # ---- the logo again, one last bite: written from 56 on ----

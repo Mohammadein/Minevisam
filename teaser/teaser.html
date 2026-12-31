@@ -167,11 +167,11 @@ function doubtful(b) {
   const came = out((b - 41.6) / .6), press = 1 - .07 * exp(-(((b - 43.5) / .1) ** 2))
   word1('شمار', came * (1 - sm(fix * 2)), 40 * (1 - came) - 70 * inn(fix), press); if (fix > 0) word1('شمال', sm(fix * 2 - .4), 0, .6 + .4 * spring(fix * 1.1, 1.4, 6))
   // what else it could be
-  const p = show(43.65, 46.15, b); if (b > 43.65 && p > 0) { const A = 'شمال', B = '✓ همین درسته', f1 = `700 58px V`, f2 = `400 46px V`; c.font = f1; const a = c.measureText(A).width + 100; c.font = f2; const w = a + c.measureText(B).width + 90, on = sm((b - 45.45) / .12)
+  const p = show(43.65, 46.15, b); if (b > 43.65 && p > 0) { const A = 'شمال', B = '✓ همین درسته', f1 = `700 58px V`, f2 = `400 46px V`; c.font = f1; const a = c.measureText(A).width + 100; c.font = f2; const w = a + c.measureText(B).width + 90, on = sm((b - 45.5) / .12)
     c.save(); c.translate(x, 1310); c.scale(p, p); rr(-w / 2, -66, w, 132, 40); c.fillStyle = PILL; c.fill(); c.save(); c.clip(); c.globalAlpha = on; c.fillStyle = '#158347'; c.fillRect(w / 2 - a, -66, a, 132); c.restore()
     c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 2; c.stroke(); c.beginPath(); c.moveTo(w / 2 - a, -30); c.lineTo(w / 2 - a, 30); c.stroke()
     c.fillStyle = '#fff'; c.font = f1; c.fillText(A, w / 2 - a / 2, 18); c.font = f2; c.fillStyle = MUT; c.fillText(B, -a / 2, 15); c.restore()
-    c.font = f1; tap(b, 45.45, x + w / 2 - a / 2, 1318) }
+    c.font = f1; tap(b, 45.5, x + w / 2 - a / 2, 1318) }
   tap(b, 43.5, x, 1000)
 }
 /** a finger: a soft dot that comes, presses, and leaves a ring */
