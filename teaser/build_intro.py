@@ -24,7 +24,7 @@ opening = r(opening, ("const RIVALS = [[", "const RIVALS = o.rivals ? [["), ("'#
     ("c.direction = 'rtl'; c.fillText(s, 0, 0)", "c.direction = tr('rtl', 'ltr'); c.fillText(s, 0, 0)"))
 opening = opening.replace("c.translate(wide ? CX - DIR * -690 * (o.lang == 'en' ? 1 : -1) * -1 : CX", "c.translate(wide ? CX - 690 : CX")
 shapes = cut('const N = 360', '// [beat, shape, y, stroke]')
-T = (H / 'teaser.html').read_text(encoding='utf8'); i = T.index('// ---------- a doubtful word'); doubt = r(T[i:T.index('// [beat, shape, y, stroke]', i)], ("'✓ همین درسته'", "tr('✓ همین درسته', '\u2066✓ It is right\u2069')"), ("col: MUT, head: false }", "col: MUT, head: false, dir: 'rtl' }"))
+T = (H / 'teaser.html').read_text(encoding='utf8'); i = T.index('// ---------- a doubtful word'); doubt = r(T[i:T.index('// [beat, shape, y, stroke', i)], ("'✓ همین درسته'", "tr('✓ همین درسته', '\u2066✓ It is right\u2069')"), ("col: MUT, head: false }", "col: MUT, head: false, dir: 'rtl' }"))
 mic = cut('function mic(', 'function chip('); chip = r(cut('function chip(', 'function scenes('), ("dir = 'rtl' } = {}", "dir = tr('rtl', 'ltr') } = {}"))
 write = cut('/** words come one by one', 'const sub = ')
 write = r(write, ("dir = 'rtl', w0", "dir = tr('rtl', 'ltr'), head = true, w0"),
