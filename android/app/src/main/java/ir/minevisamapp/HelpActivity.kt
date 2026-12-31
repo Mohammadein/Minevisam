@@ -2,7 +2,6 @@ package ir.minevisamapp
 
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
@@ -31,9 +30,13 @@ class Help(val id: String, val title: String, val paragraphs: List<String>) {
         else -> R.drawable.i_help
     }
 
-    val address get() = "https://minevisamapp.ir/#help/android/$id"
+    val address get() = "$SITE/$id"
 
     companion object {
+        const val SITE = "https://minevisamapp.ir/#help/android"
+        /** What somebody new should see before the rest. */
+        val FIRST = listOf("button", "menu")
+
         fun all(c: Context): List<Help> {
             val all = JSONObject(c.assets.open("help.json").bufferedReader().use { it.readText() }).getJSONArray("android")
             fun JSONArray.words() = List(length()) { getString(it).replace("ه\u200cی ", "هٔ ") }
@@ -51,21 +54,25 @@ class HelpActivity : Page() {
         if (one == null) show(column(
             title(tr("راهنما", "Help")),
             column(
-                label(tr("هر چی این برنامه بلده، کوتاه و ساده. ویدیوها توی سایتن.", "Everything this app can do, short and simple. The videos are on the website."), 15f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, bottom = 12) },
-                *all.map { h -> ruled(row(h.icon, h.title) { startActivity(of(this, h.id)) }.first) }.toTypedArray(),
+                menuCard(Settings(this), tr("مهم‌ترینش همین دکمه‌ست.\nبزن روش و حرف بزن.\nنگهش دار تا منوی دورش باز بشه.", "The button matters most.\nTap it and speak.\nHold it, and the menu around it opens.")),
+                *all.filter { it.id in Help.FIRST }.map(::topic).toTypedArray(),
+                label(tr("بقیهٔ کارهایی که بلدم", "What else I can do"), 14f, R.color.mut, 700).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 22, bottom = 8) },
+                *all.filter { it.id !in Help.FIRST }.map(::topic).toTypedArray(),
+                // also for videos that are newer than this app
+                ruled(row(R.drawable.i_play, tr("ویدیوهای راهنما توی سایت", "Help videos on the website")) { browse(Help.SITE) }.first),
             ).apply { pad(24, 6, 24, 28) },
         ))
         else show(column(
             title(one.title),
             column(
                 *one.paragraphs.map { p -> label(p, 16.5f, line = 1.75f).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, bottom = 12) } }.toTypedArray(),
-                pill(tr("ویدیوش رو ببین", "Watch the video"), R.drawable.ic_play) {
-                    runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(one.address))) }.onFailure { offer(tr("مرورگر باز نشد.", "The browser did not open.")) }
-                }.apply { layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(6) } },
+                pill(tr("ویدیوش رو ببین", "Watch the video"), R.drawable.ic_play) { browse(one.address) }.apply { layoutParams = LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(6) } },
                 label(tr("ویدیوها توی سایت باز می‌شن و برای دیدنشون اینترنت لازمه.", "The videos open on the website, and need the internet."), 14f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 14) },
             ).apply { pad(24, 10, 24, 28) },
         ))
     }
+
+    private fun topic(h: Help) = ruled(row(h.icon, h.title) { startActivity(of(this, h.id)) }.first)
 
     companion object {
         const val ID = "id"

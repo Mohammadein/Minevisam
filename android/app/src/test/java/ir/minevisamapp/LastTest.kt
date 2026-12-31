@@ -38,9 +38,24 @@ class LastTest {
     @Test fun newInTheMenu() {
         val s = Settings(c)
         assertTrue(s.menuAgain)
+        assertEquals(listOf(true, true, true, false, false), listOf(s.menuCopy, s.menuPhrases, s.menuLanguage, s.menuTranslate, s.menuShare))
         s.menuCopy = false; s.menuPhrases = false; s.menuLanguage = false; s.menuTranslate = false; s.menuShare = false
         assertFalse(s.menu) // whoever has no menu gets none
         s.menuAgain = true
         assertTrue(s.menu)
+    }
+
+    /** Until 3.3 all of the menu was on. */
+    @Test fun menuOfBefore() {
+        val p = c.getSharedPreferences("settings", android.content.Context.MODE_PRIVATE)
+        fun after(vararg said: Pair<String, Boolean>): List<Boolean> {
+            p.edit().clear().apply { for ((k, v) in said) putBoolean(k, v) }.commit()
+            Settings(c)
+            return Settings(c).run { listOf(menuCopy, menuTranslate, menuShare) }
+        }
+        assertEquals(listOf(true, false, false), after())
+        assertEquals(listOf(false, true, true), after("menu copy" to false))
+        assertEquals(listOf(true, true, false), after("menu share" to false))
+        p.edit().clear().commit()
     }
 }

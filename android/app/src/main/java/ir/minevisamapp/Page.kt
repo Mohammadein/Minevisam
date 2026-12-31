@@ -8,6 +8,7 @@ import android.app.Dialog
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Canvas
@@ -17,6 +18,7 @@ import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
@@ -38,6 +40,9 @@ import android.widget.RadioButton
 import android.widget.ScrollView
 import android.widget.Switch
 import android.widget.TextView
+
+/** The opening animation of the website. */
+const val INTRO = "https://minevisamapp.ir/#intro"
 
 /** The curve of everything that opens, slides or folds. */
 val EASE = PathInterpolator(0.32f, 0.72f, 0f, 1f)
@@ -341,6 +346,22 @@ abstract class Page : Activity() {
         setBackgroundColor(getColor(R.color.rule))
         layoutParams = LinearLayout.LayoutParams(MATCH_PARENT, maxOf(1, dp(1)))
     }
+
+    /** The floating button with its menu open, and [says] at its side. */
+    protected fun menuCard(settings: Settings, shape: MenuShape, says: TextView) = LinearLayout(this).apply {
+        gravity = Gravity.CENTER_VERTICAL
+        background = GradientDrawable().apply { setColor(getColor(R.color.rule)); cornerRadius = dp(20).toFloat() }
+        // the button stands at the side of the screen where the user has put it
+        layoutDirection = if (settings.onLeft) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
+        addView(shape)
+        addView(says.apply { pad(8, 0, 20, 0); textDirection = if (Lang.en) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
+    }
+
+    protected fun menuCard(settings: Settings, text: String) = menuCard(settings, MenuShape(this, settings), label(text, 16f)).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, bottom = 12) }
+
+    /** In the user's browser: the app itself does not go online. */
+    protected fun browse(address: String) = runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(address))) }
+        .onFailure { offer(tr("مرورگر باز نشد.", "The browser did not open.")) }.isSuccess
 
     /** A line, and under it the row. */
     protected fun ruled(row: View) = column(rule(), row)

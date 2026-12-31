@@ -70,7 +70,7 @@ class SettingsActivity : Access() {
             ruled(keep),
             note(tr("متن حرف‌هات فقط روی گوشی خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this phone only. Your voice is never kept.")),
             ruled(row(R.drawable.i_play, tr("دیدن انیمیشن معرفی", "Watch the opening animation")) {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://minevisamapp.ir/#intro"))) }.onFailure { offer(tr("مرورگر باز نشد.", "The browser did not open.")) }
+                browse(INTRO)
             }.first),
             note(tr("توی مرورگرت باز می‌شه و اینترنت می‌خواد.", "It opens in your browser, and needs the internet.")),
             ruled(row(R.drawable.i_about, tr("درباره و مجوزها", "About and licenses")) { startActivity(Intent(this, AboutActivity::class.java)) }.first),
@@ -133,15 +133,7 @@ class SettingsActivity : Access() {
                 else tr("همه رو خاموش کردی. دکمه رو نگه داری، چیزی باز نمی‌شه.", "All of them are off: nothing opens when you hold the button.")
         }
         tell()
-        val card = LinearLayout(this).apply {
-            gravity = Gravity.CENTER_VERTICAL
-            background = GradientDrawable().apply { setColor(getColor(R.color.rule)); cornerRadius = dp(20).toFloat() }
-            // the button stands at the side of the screen where the user has put it
-            layoutDirection = if (settings.onLeft) View.LAYOUT_DIRECTION_LTR else View.LAYOUT_DIRECTION_RTL
-            addView(shape)
-            addView(says.apply { pad(8, 0, 20, 0); textDirection = if (Lang.en) View.TEXT_DIRECTION_LTR else View.TEXT_DIRECTION_RTL; textAlignment = View.TEXT_ALIGNMENT_TEXT_START }, LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
-        }
-        val top = column(card).apply { setBackgroundColor(getColor(R.color.bg)); pad(0, 0, 0, 14); translationZ = 1f; outlineProvider = null }
+        val top = column(menuCard(settings, shape, says)).apply { setBackgroundColor(getColor(R.color.bg)); pad(0, 0, 0, 14); translationZ = 1f; outlineProvider = null }
         fun part(icon: Int, name: String, on: Boolean, set: (Boolean) -> Unit) = flag(icon, name, on) { set(it); changed(); shape.changed(); tell() }
         page(tr("منوی دکمهٔ شناور", "Menu of the floating button"),
             top,

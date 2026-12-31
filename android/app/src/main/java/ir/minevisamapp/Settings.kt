@@ -15,6 +15,15 @@ class Settings(c: Context) {
         override fun setValue(thisRef: Settings, property: KProperty<*>, value: T) = set(value)
     }
 
+    init {
+        // until 3.3 all of the menu was on: whoever has chosen for themselves keeps what they see
+        if (!p.contains("since")) p.edit().apply {
+            if (listOf("copy", "again", "phrases", "language", "translate", "share").any { p.contains("menu $it") })
+                for (k in listOf("menu translate", "menu share")) putBoolean(k, p.getBoolean(k, true))
+            putInt("since", 34)
+        }.apply()
+    }
+
     // ---- the app
     /** fa, en. */
     var appLanguage by text("app language", "fa")
@@ -75,8 +84,9 @@ class Settings(c: Context) {
     // what the menu of the button has; without any there is no menu
     var menuCopy by flag("menu copy", true)
     var menuLanguage by flag("menu language", true)
-    var menuTranslate by flag("menu translate", true)
-    var menuShare by flag("menu share", true)
+    // off at first since 3.4, so that the menu begins with four
+    var menuTranslate by flag("menu translate", false)
+    var menuShare by flag("menu share", false)
     var menuPhrases by flag("menu phrases", true)
     /** New in 3.1: who has turned all the others off wants no menu. */
     var menuAgain: Boolean

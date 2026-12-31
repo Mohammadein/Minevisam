@@ -125,7 +125,7 @@ class ScreensTest {
         for (i in 0 until 3) if (a.window.decorView.find(go)?.shown() != true) { a.window.decorView.all().filterIsInstance<TalkButton>().single().performClick(); pass(1200) }
         press(a.window.decorView, go)
         ShadowDialog.getLatestDialog()!!.window!!.decorView.save("welcome")
-        press(ShadowDialog.getLatestDialog()!!.window!!.decorView, tr("آره، نشونم بده", "Yes, show me"))
+        press(ShadowDialog.getLatestDialog()!!.window!!.decorView, tr("راهنما رو نشونم بده", "Show me the help"))
         assertEquals(HelpActivity::class.java.name, shadowOf(a).nextStartedActivity.component!!.className)
         keyboards.setEnabledInputMethodInfoList(emptyList())
     }

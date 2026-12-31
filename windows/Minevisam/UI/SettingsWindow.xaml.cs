@@ -333,16 +333,21 @@ public partial class SettingsWindow : AppWindow, ITalk
     /// <summary>A question with a yes and a no.</summary>
     private void Confirm(string title, string yes, string no, Action act)
     {
+        Ask(title, (yes, "Go", act), (no, "Outlined", () => { }));
+        Lift(1);
+    }
+
+    private void Ask(string title, params (string, string, Action)[] choices)
+    {
         SheetTitle.Text = title;
         SheetError.Visibility = Visibility.Collapsed;
         Choices.Children.Clear();
-        foreach (var (text, style, a) in new[] { (yes, "Go", act), (no, "Outlined", () => { }) })
+        foreach (var (text, style, a) in choices)
         {
             var b = new Button { Style = (Style)FindResource(style), Content = text, Margin = new Thickness(0, 8, 0, 4) };
             b.Click += (_, _) => { CloseSheet(); a(); };
             Choices.Children.Add(b);
         }
-        Lift(1);
     }
 
     private void Lift(int focus)

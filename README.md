@@ -20,7 +20,7 @@
 - ترجمهٔ فارسی و انگلیسی به هم، آفلاین
 - تبدیل ویس، فایل صوتی و ویدیو به متن، چند تا با هم، با خروجی Word و PDF
 - نوشتن صدایی که خود گوشی یا کامپیوتر پخش می‌کنه
-- منوی دور دکمه: کپی، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری
+- منوی دور دکمه: کپی، دوباره نوشتن آخرین متن، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری
 - سابقهٔ گفته‌ها، که هر وقت بخوای خاموش می‌شه
 
 ### مجوز
@@ -48,7 +48,7 @@ The app has no paid Windows signature, so Windows may warn you: click “More in
 - Translates between Persian and English, offline
 - Turns voice messages, audio and video files into text, several at once, with Word and PDF export
 - Writes down the sound the phone or computer itself is playing
-- A menu around the button: copy, phrases you use a lot, language, translate and share
+- A menu around the button: copy, write the last text again, phrases you use a lot, language, translate and share
 - A history of what you said, which you can turn off
 
 ## The code

@@ -105,8 +105,8 @@ class MainActivity : Access() {
             step(tr("میکروفون", "Microphone"), tr("اجازه دادی", "Allowed"),
                 text(tr("فقط وقتی گوش می‌دم که خودت دکمه رو زده باشی.", "I only listen after you have tapped the button.")), go(tr("اجازه می‌دم", "Allow")) { askMic() }),
             step(floating, tr("روشن شد", "Turned on"),
-                text(tr("کنار کیبورد خودت می‌شینه، توی هر برنامه‌ای که می‌نویسی. نگهش داری، منوی زبان و کپی و ترجمه باز می‌شه.",
-                    "Next to your own keyboard, in every app you write in. Hold it for a small menu: speech language, copy, translate.")),
+                text(tr("کنار کیبورد خودت می‌شینه، توی هر برنامه‌ای که می‌نویسی. بزن روش و حرف بزن. نگهش داری، یه منوی کوچیک دورش باز می‌شه.",
+                    "Next to your own keyboard, in every app you write in. Tap it and speak. Hold it, and a small menu opens around it.")),
                 go(tr("روشنش کن", "Turn it on")) { explain() }, help,
                 link(tr("به‌جاش کیبورد صوتی می‌خوام", "I'd rather have a voice keyboard")) { voiceKeyboard() }),
             step(tr("یه جمله امتحان کن", "Try a sentence"), "", said, p.button, finish, again),
@@ -152,10 +152,12 @@ class MainActivity : Access() {
 
     /** To somebody new, once, right after the setup. */
     private fun welcome() = open(
-        tr("می‌خوای ببینی چه کارهایی بلدم؟", "Would you like to see what I can do?"),
-        label(tr("یه راهنمای کوتاهه. بعداً هم از «راهنما» توی همین صفحه بازش می‌کنی.", "It is a short guide. Later you will find it under “Help” on this page."), 15.5f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT) },
-        go(tr("آره، نشونم بده", "Yes, show me")) { close(); startActivity(Intent(this, HelpActivity::class.java)) },
-        quiet(tr("نه، بعداً می‌بینم", "No, later")) { close() },
+        tr("همه‌چیز توی دکمهٔ شناوره", "It is all in the floating button"),
+        menuCard(settings, tr("بزن روش و حرف بزن؛ همون‌جا می‌نویسم.\n\nنگهش دار تا منوی دورش باز بشه.", "Tap it and speak: it writes right there.\n\nHold it, and the menu around it opens.")),
+        go(tr("ویدیوی معرفی رو ببین", "Watch the video"), R.drawable.i_play) { if (browse(INTRO)) close() },
+        label(tr("توی سایت باز می‌شه و اینترنت می‌خواد.", "It opens on the website, and needs the internet."), 14f, R.color.mut).apply { gravity = Gravity.CENTER; textAlignment = View.TEXT_ALIGNMENT_CENTER; layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 2) },
+        quiet(tr("راهنما رو نشونم بده", "Show me the help")) { close(); startActivity(Intent(this, HelpActivity::class.java)) },
+        quiet(tr("بعداً", "Later")) { close() },
     )
 
     // ---- home

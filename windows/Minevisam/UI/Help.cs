@@ -12,7 +12,11 @@ internal sealed record Help(string Id, string Title, string[] Paragraphs)
         _ => Glyph.Has(Id) ? Id : "help",
     };
 
-    public string Address => "https://minevisamapp.ir/#help/windows/" + Id;
+    public const string Site = "https://minevisamapp.ir/#help/windows", Intro = "https://minevisamapp.ir/#intro";
+    public string Address => Site + "/" + Id;
+
+    /// <summary>What somebody new should see before the rest.</summary>
+    public bool First => Id is "button" or "menu";
 
     public static IReadOnlyList<Help> All
     {

@@ -44,6 +44,9 @@ internal sealed class SelfTest(App app, string wav, string folder)
         UI.Theme.Apply(false);
         var w = Hidden(new UI.SettingsWindow(s, app.Voice, app.Transcript, _ => true, () => { }, () => { }, () => { }));
         foreach (var ms in new[] { 300, 700, 1200, 1900, 2150, 2500 }) After(ms, () => Picture(w, $"home-arrives-{ms}.png"));
+        // what somebody new sees, once
+        After(2650, w.OfferHelp);
+        After(3400, () => { Picture(w, "welcome.png"); w.CloseSheet(); });
         var about = Hidden(new UI.AboutWindow());
         Strips();
         Rings(bubble);

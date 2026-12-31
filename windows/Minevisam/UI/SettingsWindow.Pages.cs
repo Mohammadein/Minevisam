@@ -148,7 +148,7 @@ public partial class SettingsWindow
         });
         Note(T("متن حرف‌هات فقط روی کامپیوتر خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this computer only. Your voice is never kept."));
         Flag("start", T("با روشن شدن ویندوز باز بشه", "Start with Windows"), Settings.AutoStart, v => Settings.AutoStart = v);
-        Go("play", T("دیدن انیمیشن معرفی", "Watch the opening animation"), () => { if (!App.Browse("https://minevisamapp.ir/#intro")) Offer(T("مرورگر باز نشد.", "The browser did not open.")); });
+        Go("play", T("دیدن انیمیشن معرفی", "Watch the opening animation"), () => Web(Help.Intro));
         Note(T("توی مرورگرت باز می‌شه و اینترنت می‌خواد.", "It opens in your browser, and needs the internet."));
         Go("about", T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
     }
@@ -284,8 +284,14 @@ public partial class SettingsWindow
 
     private void Topics()
     {
-        Note(T("هر چی این برنامه بلده، کوتاه و ساده. ویدیوها توی سایتن.", "Everything this app can do, short and simple. The videos are on the website."));
-        foreach (var t in Help.All) Go(t.Icon, t.Title, () => { _topic = t; Open(Page.Topic); });
+        void Some(bool first) { foreach (var t in Help.All.Where(t => t.First == first)) Go(t.Icon, t.Title, () => { _topic = t; Open(Page.Topic); }); }
+        Rows.Children.Add(MenuPicture(T("مهم‌ترینش همین دکمه‌ست: بزن روش و حرف بزن. نگهش دار تا منوی دورش باز بشه.", "The button matters most: click it and speak. Hold it, and the menu around it opens.")));
+        Some(true);
+        Note("");
+        Note(T("بقیهٔ کارهایی که بلدم", "What else I can do"));
+        Some(false);
+        // also for videos that are newer than this app
+        Go("play", T("ویدیوهای راهنما توی سایت", "Help videos on the website"), () => Web(Help.Site));
     }
 
     internal void Topic(string id) { _topic = Help.All.First(t => t.Id == id); Open(Page.Topic); }
@@ -293,11 +299,7 @@ public partial class SettingsWindow
     private void OneTopic()
     {
         foreach (var p in _topic.Paragraphs) Rows.Children.Add(new TextBlock { Text = p, FontSize = 16, LineHeight = 28, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
-        Rows.Children.Add(Plain("play", T("ویدیوش رو ببین", "Watch the video"), () =>
-        {
-            try { Process.Start(new ProcessStartInfo(_topic.Address) { UseShellExecute = true }); }
-            catch (System.ComponentModel.Win32Exception) { Offer(T("مرورگر باز نشد.", "The browser did not open.")); }
-        }));
+        Rows.Children.Add(Plain("play", T("ویدیوش رو ببین", "Watch the video"), () => Web(_topic.Address)));
         Note("");
         Note(T("ویدیوها توی سایت باز می‌شن و برای دیدنشون اینترنت لازمه.", "The videos open on the website, and need the internet."));
     }
@@ -306,7 +308,28 @@ public partial class SettingsWindow
     internal void OfferHelp()
     {
         if (Home.IsVisible && Home.IsEnabled && Talk.State == TalkState.Idle)
-            Confirm(T("می‌خوای اول ببینی چه کارهایی بلدم؟", "Would you like to see first what I can do?"), T("آره، نشونم بده", "Yes, show me"), T("نه، بعداً می‌بینم", "No, later"), () => Open(Page.Help));
+        {
+            Ask(T("همه‌چیز توی دکمهٔ شناوره", "It is all in the floating button"),
+                (T("ویدیوی معرفی رو ببین", "Watch the video"), "Go", () => Web(Help.Intro)),
+                (T("راهنما رو نشونم بده", "Show me the help"), "Outlined", () => Open(Page.Help)),
+                (T("بعداً", "Later"), "Outlined", () => { }));
+            Choices.Children.Insert(0, MenuPicture(T("بزن روش و حرف بزن؛ همون‌جا می‌نویسم. نگهش دار تا منوی دورش باز بشه.", "Click it and speak: it writes right there. Hold it, and the menu around it opens.")));
+            var web = new TextBlock { Text = T("ویدیو توی سایت باز می‌شه و اینترنت می‌خواد.", "The video opens on the website, and needs the internet."), FontSize = 13.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
+            web.SetResourceReference(TextBlock.ForegroundProperty, "Mut");
+            Choices.Children.Insert(2, web);
+            Lift(1);
+        }
+    }
+
+    private void Web(string address) { if (!App.Browse(address)) Offer(T("مرورگر باز نشد.", "The browser did not open.")); }
+
+    /// <summary>The button with its menu open, as the settings have it, and what to do with it.</summary>
+    private Border MenuPicture(string text)
+    {
+        var says = new TextBlock { Text = text, FontSize = 15, LineHeight = 25, TextWrapping = TextWrapping.Wrap, TextAlignment = TextAlignment.Center };
+        var card = new Border { CornerRadius = new CornerRadius(20), Padding = new Thickness(16, 6, 16, 14), Margin = new Thickness(0, 0, 0, 12), Child = new StackPanel { Children = { new MenuShape(_s) { HorizontalAlignment = HorizontalAlignment.Center }, says } } };
+        card.SetResourceReference(Border.BackgroundProperty, "Rule");
+        return card;
     }
 
     private async void Apps()

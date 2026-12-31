@@ -31,8 +31,8 @@ public sealed class Settings
     public bool MenuAgain { get; set; } = true;            // what was said last, once more
     public bool MenuPhrases { get; set; } = true;
     public bool MenuLanguage { get; set; } = true;
-    public bool MenuTranslate { get; set; } = true;
-    public bool MenuShare { get; set; } = true;
+    public bool MenuTranslate { get; set; }                // these two are off at first since 3.4, so that the menu begins with four
+    public bool MenuShare { get; set; }
     public List<string> Phrases { get; set; } = [];        // that the user says a lot; "" is a free place
     public bool Greets { get; set; } = true;               // the microphone moves: it comes in, does something by itself now and then, changes its shape
     public bool Slim { get; set; } = true;                 // the button is a small line and not a circle
@@ -107,7 +107,9 @@ public sealed class Settings
         if (s.Since < 30) s.Slim = true;
         // new in 3.1: who has turned all of the menu off gets none
         if (s.Since < 31 && !(s.MenuCopy || s.MenuPhrases || s.MenuLanguage || s.MenuTranslate || s.MenuShare)) s.MenuAgain = false;
-        s.Since = 31;
+        // until 3.3 all of the menu was on: whoever has chosen for themselves keeps it as it is
+        if (s.Since < 34 && s.MenuCopy && s.MenuAgain && s.MenuPhrases && s.MenuLanguage && s.MenuTranslate && s.MenuShare) s.MenuTranslate = s.MenuShare = false;
+        s.Since = 34;
         return s;
     }
 

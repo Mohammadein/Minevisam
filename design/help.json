@@ -12,13 +12,13 @@
     },
     {
       "id": "button",
-      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، مثلاً توی تلگرام، دکمه کنار صفحه پیداش می‌شه. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه.", "حرفت که تموم شد دوباره بزن. اگه مدتی ساکت بمونی، خودش خاموش می‌شه.", "با انگشت بکشش و هر جا راحتی بذارش. جایی که رمز می‌زنی، دکمه پیداش نمی‌شه."],
-      "en": ["Write with the floating button", "Wherever you write, in a chat for example, the button appears at the side. Tap it and speak; the text is written right there.", "Tap again when you are done. If you say nothing for a while, it turns itself off.", "Drag it to where it suits you. It does not appear where you type a password."]
+      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، مثلاً توی تلگرام، دکمه کنار صفحه پیداش می‌شه. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه.", "حرفت که تموم شد دوباره بزن. اگه مدتی ساکت بمونی، خودش خاموش می‌شه. نگهش هم داری، منوی دورش باز می‌شه.", "با انگشت بکشش و هر جا راحتی بذارش. جایی که رمز می‌زنی، دکمه پیداش نمی‌شه."],
+      "en": ["Write with the floating button", "Wherever you write, in a chat for example, the button appears at the side. Tap it and speak; the text is written right there.", "Tap again when you are done. If you say nothing for a while, it turns itself off. Hold it, and the menu around it opens.", "Drag it to where it suits you. It does not appear where you type a password."]
     },
     {
       "id": "menu",
-      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چرخ‌دنده بشه و چند تا گزینه دورش باز بشه: کپی، دوباره نوشتن آخرین متنت، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "می‌تونی بزنی روشون، یا انگشتت رو بکشی تا روی یکی و ول کنی. اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون.", "هر کدوم رو نخواستی، از «منوی دکمه‌ی شناور» توی تنظیمات خاموشش کن؛ همون بالا می‌بینی منو چه شکلی می‌شه."],
-      "en": ["The menu around the button", "Hold the floating button: it turns into a gear, and a few choices open around it: copy, write your last text again, your phrases, change the language, translate and share.", "Tap one, or slide your finger to it and let go. If you translated and changed your mind, open the menu again and bring your own text back.", "Turn off the ones you do not want under “Menu of the floating button” in the settings; a picture at the top shows what the menu looks like."]
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو نگه دار تا چرخ‌دنده بشه و چهار تا گزینه دورش باز بشه: کپی، دوباره نوشتن آخرین متنت، عبارت‌های پرکاربرد و عوض کردن زبان.", "می‌تونی بزنی روشون، یا انگشتت رو بکشی تا روی یکی و ول کنی. اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون.", "ترجمه و اشتراک‌گذاری هم هست، فقط از اول خاموشن. از «منوی دکمه‌ی شناور» توی تنظیمات هر کدوم رو خواستی روشن یا خاموش کن؛ همون بالا می‌بینی منو چه شکلی می‌شه."],
+      "en": ["The menu around the button", "Hold the floating button: it turns into a gear, and four choices open around it: copy, write your last text again, your phrases, and change the language.", "Tap one, or slide your finger to it and let go. If you translated and changed your mind, open the menu again and bring your own text back.", "Translate and share are there, too, but off at first. Turn on or off what you like under “Menu of the floating button” in the settings; a picture at the top shows what the menu looks like."]
     },
     {
       "id": "phrases",
@@ -84,8 +84,8 @@
     },
     {
       "id": "button",
-      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، دکمه میاد. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه. حرفت که تموم شد دوباره بزن.", "با موس بکشش و هر جا راحتی بذارش. اگه راست‌کلیک کنی، می‌تونی بگی توی این برنامه نباشه، یا یه ساعت پیداش نشه."],
-      "en": ["Write with the floating button", "Wherever you write, the button appears. Click it and speak; the text is written right there. Click again when you are done.", "Drag it to where it suits you. With a right click you can hide it in this app, or for an hour."]
+      "fa": ["نوشتن با دکمه‌ی شناور", "هر جا که بخوای بنویسی، دکمه میاد. بزن روش و حرف بزن؛ متن همون‌جا نوشته می‌شه. حرفت که تموم شد دوباره بزن. نگهش هم داری، منوی دورش باز می‌شه.", "با موس بکشش و هر جا راحتی بذارش. اگه راست‌کلیک کنی، می‌تونی بگی توی این برنامه نباشه، یا یه ساعت پیداش نشه."],
+      "en": ["Write with the floating button", "Wherever you write, the button appears. Click it and speak; the text is written right there. Click again when you are done. Hold it, and the menu around it opens.", "Drag it to where it suits you. With a right click you can hide it in this app, or for an hour."]
     },
     {
       "id": "shortcut",
@@ -94,8 +94,8 @@
     },
     {
       "id": "menu",
-      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو با موس نگه دار تا چرخ‌دنده بشه و چند تا گزینه دورش باز بشه: کپی، دوباره نوشتن آخرین متنت، عبارت‌های پرکاربرد، عوض کردن زبان، ترجمه و اشتراک‌گذاری.", "اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون. توی Word و Excel متن عوض نمی‌شه؛ ترجمه فقط کپی می‌شه.", "هر کدوم رو نخواستی، از «منوی دکمه‌ی شناور» توی تنظیمات خاموشش کن؛ همون بالا می‌بینی منو چه شکلی می‌شه."],
-      "en": ["The menu around the button", "Hold the floating button with the mouse: it turns into a gear, and a few choices open around it: copy, write your last text again, your phrases, change the language, translate and share.", "If you translated and changed your mind, open the menu again and bring your own text back. In Word and Excel the text is not changed; the translation is only copied.", "Turn off the ones you do not want under “Menu of the floating button” in the settings; a picture at the top shows what the menu looks like."]
+      "fa": ["منوی دور دکمه", "دکمه‌ی شناور رو با موس نگه دار تا چرخ‌دنده بشه و چهار تا گزینه دورش باز بشه: کپی، دوباره نوشتن آخرین متنت، عبارت‌های پرکاربرد و عوض کردن زبان.", "اگه ترجمه کردی و پشیمون شدی، دوباره منو رو باز کن و متن خودت رو برگردون. توی Word و Excel متن عوض نمی‌شه؛ ترجمه فقط کپی می‌شه.", "ترجمه و اشتراک‌گذاری هم هست، فقط از اول خاموشن. از «منوی دکمه‌ی شناور» توی تنظیمات هر کدوم رو خواستی روشن یا خاموش کن؛ همون بالا می‌بینی منو چه شکلی می‌شه."],
+      "en": ["The menu around the button", "Hold the floating button with the mouse: it turns into a gear, and four choices open around it: copy, write your last text again, your phrases, and change the language.", "If you translated and changed your mind, open the menu again and bring your own text back. In Word and Excel the text is not changed; the translation is only copied.", "Translate and share are there, too, but off at first. Turn on or off what you like under “Menu of the floating button” in the settings; a picture at the top shows what the menu looks like."]
     },
     {
       "id": "phrases",
