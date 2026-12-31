@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 3.1)
+## Changes since (user's wishes, 2.1 to 3.2)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -161,3 +161,4 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 3.0 (Windows): the line is the shape of the floating button by default. «کپی شد» is a small line of text. The button is shown only where text is written, also in chat programs.
 - 3.0 (Android): when the text field closes while somebody speaks, the button stays and listening goes on until they end it, or the silence limit does. Then all of the text is copied: «متنت کپی شد».
 - 3.1, «منوی دکمهٔ شناور» is a page of its own in the settings. At its top, always in sight, stands the floating button with its menu open, in the shape and on the side the user has; it changes with every switch (springs: places 260/26, coming and going 300/30). A sixth disc (icon `again`) writes what was said last once more; the text is kept in memory only, also while no history is kept. Six discs stand on a circle of 84; around the small line of Windows five or fewer stand on 72.
+- 3.2 (Windows): the menu beside the clock, also on a right click on the button, is the app's own: `Bg`, `Fg`, `Rule`, `Hover`, corners 16, rows of 36 with their icon, the value at the far side in `Mut`. Speech language, translation and the shape of the button change with a click while the menu stays open. Both apps: «دیدن انیمیشن معرفی» in the settings (icon `play`) opens `https://minevisamapp.ir/#intro`, which always shows the opening.

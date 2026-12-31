@@ -83,7 +83,7 @@ public partial class App : Application
         _bubble.Held += OpenMenu;
         (_bubble.HasMenu, _bubble.Greets) = (_s.Menu, _s.Greets);
         _bubble.Shape(_s.Slim, _s.SlimMoves);
-        _bubble.MenuAsked += () => _tray.ContextMenuStrip!.Show(Forms.Cursor.Position);
+        _bubble.MenuAsked += ShowTray;
         _bubble.Moved += (x, y) => { (_s.X, _s.Y) = (x, y); _s.Save(); };
         _bubble.Look(_s.Scale, _s.Opacity);
         _bubble.Place(_s.X, _s.Y);
@@ -114,45 +114,6 @@ public partial class App : Application
         }
         _s.Welcomed = true;
         _s.Save();
-    }
-
-    private void MakeTray()
-    {
-        var menu = new Forms.ContextMenuStrip();
-        menu.Opening += (_, e) => { Fill(menu); e.Cancel = false; };
-        using var icon = GetResourceStream(new Uri("pack://application:,,,/Assets/minevisam.ico")).Stream;
-        _tray = new Forms.NotifyIcon { Icon = new System.Drawing.Icon(icon, Forms.SystemInformation.SmallIconSize), Text = Name, ContextMenuStrip = menu, Visible = true };
-        _tray.MouseClick += (_, a) => { if (a.Button == Forms.MouseButtons.Left) OpenSettings(); };
-    }
-
-    /// <summary>Each time it opens: the languages may have changed.</summary>
-    private void Fill(Forms.ContextMenuStrip menu)
-    {
-        menu.Items.Clear();
-        menu.RightToLeft = Lang.En ? Forms.RightToLeft.No : Forms.RightToLeft.Yes;
-        // Windows shows the tick in the place of the picture
-        void Add(string icon, string text, Action act, bool on = false) => ((Forms.ToolStripMenuItem)menu.Items.Add(text, on ? null : Glyph.Picture(icon, menu.ImageScalingSize.Width, System.Windows.Media.Color.FromRgb(0x20, 0x26, 0x23)), (_, _) => act())).Checked = on;
-        Add("speak", Lang.T("شروع / پایان", "Start / stop"), Toggle);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        if (_now == null)
-        {
-            Add("speech", Lang.T("فارسی حرف می‌زنم", "Speak Persian"), () => Speak("fa", false), _s.Language == "fa");
-            Add("speech", Lang.T("انگلیسی حرف می‌زنم", "Speak English"), () => Speak("en", false), _s.Language == "en");
-            Add("translate", Lang.T("ترجمه کن و بنویس", "Write the translation"), () => { _s.Translate = !_s.Translate; _s.Save(); Changed(); _window?.Again(); }, _s.Translate);
-            menu.Items.Add(new Forms.ToolStripSeparator());
-        }
-        // the menu of the button opens over the app the user is in
-        var front = Native.GetForegroundWindow();
-        if (!Native.IsShell(front) && !Native.IsOurs(front) && FocusWatcher.App(front) is { Length: > 0 } name)
-        {
-            var hidden = _s.HiddenApps.Contains(name);
-            Add("hide", Lang.T("توی این برنامه نباشه", "Hide in this app"), () => { if (hidden) _s.HiddenApps.Remove(name); else _s.HiddenApps.Add(name); _s.Save(); ShowOrHide(); }, hidden);
-        }
-        Add("timer", Lang.T("یه ساعت دکمه رو نشون نده", "Hide the button for an hour"), () => { _snoozed = DateTime.Now.AddHours(1); ShowOrHide(); });
-        Add("settings", Lang.T("باز کردن برنامه و تنظیمات", "Open the app and settings"), OpenSettings);
-        Add("about", Lang.T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        Add("close", Lang.T("خروج", "Quit"), Shutdown);
     }
 
     internal void OpenSettings() => OpenSettings(null);
@@ -211,8 +172,9 @@ public partial class App : Application
     private void ShowOrHide()
     {
         if (NoTyping) return; // the self-test shows it itself
-        if (DateTime.Now < _snoozed) { _bubble.Want(false); return; }
         var w = Native.GetForegroundWindow();
+        if (!Native.IsShell(w) && !Native.IsOurs(w)) _front = w;
+        if (DateTime.Now < _snoozed) { _bubble.Want(false); return; }
         if (_s.HiddenApps.Contains(FocusWatcher.App(w))) { _bubble.Want(false); return; }
         var field = _focus.Field == FieldKind.Text;
         // not every app tells that its field has the focus again

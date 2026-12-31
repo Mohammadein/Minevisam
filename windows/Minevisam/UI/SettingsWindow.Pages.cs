@@ -148,6 +148,8 @@ public partial class SettingsWindow
         });
         Note(T("متن حرف‌هات فقط روی کامپیوتر خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this computer only. Your voice is never kept."));
         Flag("start", T("با روشن شدن ویندوز باز بشه", "Start with Windows"), Settings.AutoStart, v => Settings.AutoStart = v);
+        Go("play", T("دیدن انیمیشن معرفی", "Watch the opening animation"), () => { if (!App.Browse("https://minevisamapp.ir/#intro")) Offer(T("مرورگر باز نشد.", "The browser did not open.")); });
+        Note(T("توی مرورگرت باز می‌شه و اینترنت می‌خواد.", "It opens in your browser, and needs the internet."));
         Go("about", T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
     }
 

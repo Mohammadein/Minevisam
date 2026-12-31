@@ -26,6 +26,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         app.NoTyping = true;
         if (Environment.GetEnvironmentVariable("MINEVISAM_QUEUE") is { Length: > 0 } files) { Queue(Directory.GetFiles(files)); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_DOUBTS") is { Length: > 0 } doubtful) { Doubts(doubtful); return; }
+        if (Environment.GetEnvironmentVariable("MINEVISAM_TRAY") is { Length: > 0 }) { Opened(); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_LIVE") is { Length: > 0 } live) { Live(live); return; }
         File.WriteAllText(Path.Combine(folder, "checks.txt"), Checks());
         T Hidden<T>(T w) where T : Window
@@ -50,6 +51,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         {
             Picture(w, $"home-{theme}.png");
             Picture(about, $"about-{theme}.png");
+            Tray($"tray-{theme}.png");
             Picture(bubble, $"button-{theme}.png");
             foreach (var back in new[] { "#7FB9A0", "#808890", "#0B141A" }) Picture(bubble, $"button-{theme}-on-{back[1..]}.png", back);
             then();
@@ -519,6 +521,49 @@ internal sealed class SelfTest(App app, string wav, string folder)
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(ms) };
         timer.Tick += (_, _) => { timer.Stop(); a(); };
         timer.Start();
+    }
+
+    /// <summary>The menu beside the clock, really opened: only for a desktop of its own, as it takes the focus.</summary>
+    private void Opened()
+    {
+        var r = new System.Text.StringBuilder();
+        var other = new Window { Width = 700, Height = 700, Left = 50, Top = 50, Title = "other" };
+        other.Show();
+        other.Activate();
+        var front = new System.Windows.Interop.WindowInteropHelper(other).Handle;
+        System.Windows.Controls.ContextMenu? Menu() => app.TrayOpen;
+        void See(string what) => r.AppendLine($"{what}: open={Menu()?.IsOpen == true} front is {(Core.Native.GetForegroundWindow() == front ? "other" : Core.Native.IsOurs(Core.Native.GetForegroundWindow()) ? "menu" : "?")} keys={System.Windows.Input.Keyboard.FocusedElement?.GetType().Name}");
+        void Click(int k) => ((System.Windows.Automation.Provider.IInvokeProvider)new System.Windows.Automation.Peers.MenuItemAutomationPeer(Menu()!.Items.OfType<System.Windows.Controls.MenuItem>().ElementAt(k)).GetPattern(System.Windows.Automation.Peers.PatternInterface.Invoke)!).Invoke();
+        string Value(int k) => Menu()!.Items.OfType<System.Windows.Controls.MenuItem>().ElementAt(k).InputGestureText;
+        Core.History.Write([new(DateTime.Now, "سلام")]);
+        UI.Theme.Apply(true);
+        After(600, () => { See("before"); app.ShowTray(); });
+        After(1500, () => { See("opened"); Drawn(Menu()!, "tray-open.png"); r.Append(Value(2)); Click(2); });
+        After(1900, () => { r.AppendLine(" -> " + Value(2)); See("after a switch"); Click(2); });
+        After(2300, () => { r.AppendLine("back: " + Value(2)); Core.Native.SetForegroundWindow(front); });
+        After(2900, () => { See("somewhere else"); app.ShowTray(); });
+        After(3600, () => { See("again"); Click(4); });
+        After(4600, () => { See("sound and files"); r.AppendLine("page: " + string.Join(' ', app.Windows.OfType<UI.SettingsWindow>().Select(w => w.MoreTitle.Text))); File.WriteAllText(Path.Combine(folder, "tray.txt"), r.ToString()); app.Shutdown(); });
+    }
+
+    /// <summary>The menu beside the clock, without opening it.</summary>
+    private void Tray(string name)
+    {
+        var m = app.TrayMenu(0);
+        m.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        m.Arrange(new Rect(m.DesiredSize));
+        m.UpdateLayout();
+        m.Dispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.Loaded);
+        Drawn(m, name);
+    }
+
+    private void Drawn(FrameworkElement m, string name)
+    {
+        var b = new RenderTargetBitmap((int)(m.ActualWidth * 2), (int)(m.ActualHeight * 2), 192, 192, PixelFormats.Pbgra32);
+        b.Render(m);
+        var e = new PngBitmapEncoder { Frames = { BitmapFrame.Create(b) } };
+        using var f = File.Create(Path.Combine(folder, name));
+        e.Save(f);
     }
 
     private void Picture(Window w, string name, string back = "#FFFFFF")

@@ -69,6 +69,10 @@ class SettingsActivity : Access() {
             note(tr("یه میکروفون روی صفحهٔ اصلی گوشیت: می‌زنی، حرف می‌زنی، متنش خودش کپی می‌شه.", "A microphone on your home screen: tap, speak, and the text is copied by itself.")),
             ruled(keep),
             note(tr("متن حرف‌هات فقط روی گوشی خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this phone only. Your voice is never kept.")),
+            ruled(row(R.drawable.i_play, tr("دیدن انیمیشن معرفی", "Watch the opening animation")) {
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://minevisamapp.ir/#intro"))) }.onFailure { offer(tr("مرورگر باز نشد.", "The browser did not open.")) }
+            }.first),
+            note(tr("توی مرورگرت باز می‌شه و اینترنت می‌خواد.", "It opens in your browser, and needs the internet.")),
             ruled(row(R.drawable.i_about, tr("درباره و مجوزها", "About and licenses")) { startActivity(Intent(this, AboutActivity::class.java)) }.first),
         )
     }
