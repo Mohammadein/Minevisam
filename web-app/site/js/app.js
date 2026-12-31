@@ -386,7 +386,7 @@ function view(move) {
   line.wake()
   if (move && p == 'home' && !mic.last) mic.greet(1300)
 }
-addEventListener('hashchange', () => view(true))
+addEventListener('hashchange', () => { if (location.hash == '#intro') { bare(); opening(true) } view(true) })
 
 /** The list of words has changed. */
 const again = () => glide(() => $$('.word').map(w => [w.textContent, w]), () => view())
@@ -473,6 +473,10 @@ $('#ui').onclick = () => { S.ui = S.ui == 'en' ? 'fa' : 'en'; save(); message = 
 
 $('#mic').classList.toggle('still', !S.playful)
 look()
+/** #intro is no page: the address becomes the first page's, so that loading it again shows that. */
+function bare() { history.replaceState(null, '', location.pathname + location.search) }
+const asked = location.hash == '#intro'
+if (asked) bare()
 speak()
 /** The first look at the page. after: the opening has written the headline already, and only the rest comes. */
 function arrive(after) {
@@ -489,7 +493,9 @@ function arrive(after) {
 /** The opening: on the first visit by itself, later from the settings. Its logo flies to its place in the headline. */
 async function opening(again) {
   if (again && (D.phase != 'idle' || Files.busy())) return note(tr('اول باید این کار تموم بشه.', 'This has to finish first.'))
-  const c = root.classList, bars = $$('meta[name=theme-color]'), were = bars.map(m => m.content)
+  const c = root.classList
+  if (again && (c.contains('opens') || c.contains('lands'))) return
+  const bars = $$('meta[name=theme-color]'), were = bars.map(m => m.content)
   c.add('opens')
   document.body.classList.remove('first')
   for (const m of bars) m.content = '#0E1512'
@@ -512,7 +518,7 @@ async function opening(again) {
     show = play({ lang: S.ui, anyway: again, light: !(S.theme ? S.theme == 'dark' : matchMedia('(prefers-color-scheme: dark)').matches), sound: new URL('../sound/intro.m4a', import.meta.url).href, target: target(), leave, done })
   } catch (e) { console.warn(e); done(); if (again) note(tr('الان نشد پخشش کنم.', 'It could not be played now.')) }
 }
-if (root.classList.contains('opens')) opening(); else arrive()
+if (asked) { root.classList.remove('opens'); opening(true) } else if (root.classList.contains('opens')) opening(); else arrive()
 // while nobody has spoken yet, a wave runs along the line now and then
 $('#talk').addEventListener('pointerenter', e => { if (e.pointerType == 'mouse') line.ripple() })
 setInterval(() => { if (!document.hidden && page() == 'home' && D.phase == 'idle' && !written()) line.ripple() }, 7000)
