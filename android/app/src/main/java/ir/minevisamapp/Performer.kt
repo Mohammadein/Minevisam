@@ -7,6 +7,7 @@ import android.graphics.Paint
 import android.os.PowerManager
 import android.os.SystemClock
 import android.view.View
+import android.view.animation.PathInterpolator
 
 /**
  * Lets the microphone in [view] do something by itself, now and then: first after [first] ms, then after one of [gaps].
@@ -72,6 +73,25 @@ class Performer(private val view: View, private val first: Long, private val gap
     }
 }
 
+/** How the microphone comes: its dark disc fades in, and suddenly the microphone is there. [t] in seconds since it began. */
+class Entrance(t: Float) {
+    val over = t >= END
+    val disc = 1 - (1 - (t / 0.32f).coerceIn(0f, 1f)).let { it * it }
+    private val pop = ((t - 0.26f) / 0.46f).coerceIn(0f, 1f)
+    val size = mix(0.35f, 1f, POP.getInterpolation(pop))
+    val there = minOf(1f, pop / 0.3f)
+
+    companion object {
+        const val END = 0.75f
+        /** It waves so many milliseconds after it began. */
+        const val WAVE = 1300L
+        private val POP = PathInterpolator(0.3f, 1.6f, 0.5f, 1f)
+
+        /** Of what began at [from] of the clock; 0: it is long there. */
+        fun since(from: Long) = Entrance(if (from == 0L) END else (SystemClock.uptimeMillis() - from) / 1000f)
+    }
+}
+
 /** The microphone on the first page, on its dark disc as in the floating button. A tap: it does the next thing. */
 @SuppressLint("ViewConstructor")
 class Buddy(c: Context, private val settings: Settings) : View(c) {
@@ -86,11 +106,13 @@ class Buddy(c: Context, private val settings: Settings) : View(c) {
 
     /** Comes [after] so many milliseconds, and waves. */
     fun arrive(after: Long) {
-        if (calm) return
-        alpha = 0f; scaleX = 0.7f; scaleY = 0.7f
-        animate().alpha(1f).scaleX(1f).scaleY(1f).setStartDelay(after).setDuration(400).setInterpolator(EASE)
-        if (greets) postDelayed({ if (isShown && alpha > 0.9f) performer.play(Act.Wave) }, after + 600)
+        if (!greets) return
+        came = SystemClock.uptimeMillis() + after
+        invalidate()
+        postDelayed({ if (isShown && greets) performer.play(Act.Wave) }, after + Entrance.WAVE)
     }
+
+    private var came = 0L
 
     override fun onVisibilityAggregated(visible: Boolean) {
         super.onVisibilityAggregated(visible)
@@ -100,7 +122,10 @@ class Buddy(c: Context, private val settings: Settings) : View(c) {
     override fun onDraw(c: Canvas) {
         val s = width / 44f
         c.scale(s, s)
+        val e = Entrance.since(came)
+        if (e.over) came = 0 else postInvalidateOnAnimation()
+        fill.alpha = (e.disc * 255).toInt()
         c.drawCircle(22f, 22f, 22f, fill)
-        Line.mic(c, 22f, 22f, 1f, 1f, performer.pose)
+        Line.mic(c, 22f, 22f, e.size, e.there, performer.pose)
     }
 }

@@ -28,7 +28,7 @@ Easing is inside the functions (smoothstep ramps); play `t` evenly from 0 to 1. 
 - Floating button: first after 30 s without a touch, then every 20 to 45 s (random); after 20 acts without a touch, about ten minutes, four times as seldom. A touch begins anew.
 - First page: it comes when the headline is written (fades and grows from 0.7 in 400 ms), waves 600 ms later, then does something every 10 to 20 s while the page is really visible. A tap or click: the next act at once.
 - Never while listening or writing. Between acts no timer but the one for the next act, nothing drawn.
-- Off when the user turned it off («بازیگوشی میکروفون» / "A playful microphone"), and with reduced motion or battery saver: then it just stands still.
+- Off when the user turned it off («انیمیشن‌های میکروفون» / "Microphone animations"), and with reduced motion or battery saver: then it just stands still.
 - First page, place: at the top on the left (at the right in the English page), beside the headline, never over it; the headline leaves room. It goes away with the headline when something is said.
 - For screen readers it does not exist (decorative).
 

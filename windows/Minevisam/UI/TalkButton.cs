@@ -87,14 +87,25 @@ public sealed class TalkButton : Button
         }
         d.DrawRoundedRectangle(Fill, null, new Rect(0, 0, w, h), h / 2, h / 2);
         if (IsKeyboardFocused && InputByKeys) d.DrawRoundedRectangle(null, new Pen(new SolidColorBrush(Color.FromRgb(0x1F, 0xA3, 0x5B)), 3), new Rect(1.5, 1.5, w - 3, h - 3), h / 2 - 1.5, h / 2 - 1.5);
-        var from = w / 2 - 39; // at rest, a short line in the middle
+        // at rest, a short line, and beside it what to do
+        var words = new FormattedText(Label, System.Globalization.CultureInfo.CurrentUICulture, Lang.Flow, new Typeface((FontFamily)FindResource("Vazir"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), 17, Brushes.White, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var from = (w - 78 - 14 - words.Width) / 2;
+        var edge = Lang.En ? from : w - from - 78; // the left end of the line
         // from the side where reading starts
         double At(double x) => Lang.En ? x : w - x;
         // the wave is drawn from the side where reading begins
         var wave = double.IsNaN(_unfolds) ? 1 : 1 - Math.Pow(1 - Math.Clamp((Voice.Now - _unfolds - 0.35) / 0.9, 0, 1), 3);
-        if (wave < 1) d.PushClip(new RectangleGeometry(new Rect(Lang.En ? from - 6 : from + 84 - 90 * wave, 0, 90 * wave, h)));
+        if (wave < 1) d.PushClip(new RectangleGeometry(new Rect(Lang.En ? edge - 6 : edge + 84 - 90 * wave, 0, 90 * wave, h)));
         Line.Draw(d, 1, At(Line.Mix(from + 78, w - 26, m)), At(Line.Mix(from, 62, m)), h / 2, h * 0.34, Line.Mix(3.5, 7, m), 3.5, _state == TalkState.Idle ? null : Voice, 0.55 * (1 - m));
         if (wave < 1) d.Pop();
+        var seen = Math.Clamp(1 - m * 2.5, 0, 1) * (double.IsNaN(_unfolds) ? 1 : Math.Clamp((Voice.Now - _unfolds - 0.5) / 0.5, 0, 1));
+        if (seen > 0)
+        {
+            d.PushOpacity(seen);
+            // a text from right to left is drawn from its right end
+            d.DrawText(words, new Point(Lang.En ? from + 92 : w - from - 92, (h - words.Height) / 2));
+            d.Pop();
+        }
         Line.Stop(d, At(36), h / 2, 18, m * 2 - 1);
         if (u < 1) { d.Pop(); d.Pop(); }
     }

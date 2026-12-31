@@ -42,6 +42,8 @@ class Settings(c: Context) {
     var digits by text("digits", "")
     /** Files in Persian are read by both models, and the words they do not agree on get a colour. */
     var doubts by flag("doubts", false)
+    /** The same after speaking with the floating button; the words are asked about beside it. */
+    var liveDoubts by flag("live doubts", true)
     /** Seconds without a word until the microphone goes off. */
     var silence by number("silence", 30f)
 
@@ -74,7 +76,7 @@ class Settings(c: Context) {
     val menu get() = menuCopy || menuPhrases || menuLanguage || menuTranslate || menuShare
     /** What is said often; see [Phrases]. */
     var phrases by text("phrases", "")
-    /** The microphone moves by itself now and then. */
+    /** The microphone moves: by itself now and then, when it comes, and into other shapes. */
     var greets by flag("greets", true)
     var vibrate by flag("vibrate", true)
     /** Music stops while speaking. */

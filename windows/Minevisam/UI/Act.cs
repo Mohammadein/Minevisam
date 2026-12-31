@@ -124,7 +124,7 @@ internal sealed class Performer
     private readonly Queue<Act> _next = new();
     private int _acts;
     private Act? _act;
-    private double _from;
+    private double _from, _wait;
 
     public Pose Pose { get; private set; } = Act.Still;
 
@@ -134,7 +134,7 @@ internal sealed class Performer
         _begin.Tick += (_, _) => { if (!Saving && may()) Play(); else Rest(); };
         _step.Tick += (_, _) =>
         {
-            var t = (Voice.Now - _from) / _act!.Time;
+            var t = Math.Max(0, Voice.Now - _from - _wait) / _act!.Time;
             if (t >= 1) { Rest(); return; }
             Set(_act.At(t));
         };
@@ -160,12 +160,13 @@ internal sealed class Performer
         return _next.Dequeue();
     }
 
-    public void Play(Act? a = null)
+    /// <param name="after">So many seconds from now.</param>
+    public void Play(Act? a = null, double after = 0)
     {
         Stop();
         _acts++;
         _act = a ?? Turn();
-        _from = Voice.Now;
+        (_from, _wait) = (Voice.Now, after);
         _step.Start();
     }
 
@@ -197,7 +198,8 @@ internal sealed class Performer
 public sealed class Buddy : FrameworkElement
 {
     private readonly Performer _performer;
-    private readonly ScaleTransform _size = new();
+    private readonly Frames _frames;
+    private double _came = double.NegativeInfinity;
     /// <summary>It moves by itself (a setting).</summary>
     internal bool Greets { get; set { field = value; Follow(); } }
     /// <summary>Tests: at this moment.</summary>
@@ -209,7 +211,7 @@ public sealed class Buddy : FrameworkElement
     public Buddy()
     {
         FlowDirection = FlowDirection.LeftToRight;
-        (RenderTransform, RenderTransformOrigin) = (_size, new Point(0.5, 0.5));
+        _frames = new Frames(_ => { InvalidateVisual(); return Voice.Now - _came < 0.8; });
         _performer = new Performer(12, 10, 20, InvalidateVisual, () => IsVisible && Window.GetWindow(this) is { IsActive: true });
         IsVisibleChanged += (_, _) => Follow();
         Unloaded += (_, _) => _performer.Stop();
@@ -221,27 +223,29 @@ public sealed class Buddy : FrameworkElement
     /// <summary>Comes after so many seconds, and waves.</summary>
     internal void Arrive(double after)
     {
-        if (Line.Calm) return;
-        Motion.Come(this, OpacityProperty, 0, 1, after, 0.4, Motion.Ease);
-        Motion.Come(_size, ScaleTransform.ScaleXProperty, 0.7, 1, after, 0.4, Motion.Ease);
-        Motion.Come(_size, ScaleTransform.ScaleYProperty, 0.7, 1, after, 0.4, Motion.Ease);
-        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(after + 0.6) };
+        if (Line.Calm || !Greets) return;
+        // the disc fades in, and suddenly the microphone is there; as the floating button does
+        _came = Voice.Now + after;
+        _frames.Wake();
+        var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(after + 1.3) };
         t.Tick += (_, _) => { t.Stop(); if (IsVisible && Greets) _performer.Play(Act.Wave); };
         t.Start();
     }
 
     protected override void OnRender(DrawingContext d)
     {
-        var s = ActualWidth / 44;
+        double s = ActualWidth / 44, t = Voice.Now - _came, pop = Math.Clamp((t - 0.26) / 0.46, 0, 1);
+        d.PushOpacity(1 - Math.Pow(1 - Math.Clamp(t / 0.32, 0, 1), 2));
         d.DrawEllipse(Fill, null, new Point(22 * s, 22 * s), 22 * s, 22 * s);
-        Line.Mic(d, 22 * s, 22 * s, s, 1, Posed ?? _performer.Pose);
+        d.Pop();
+        Line.Mic(d, 22 * s, 22 * s, s * Line.Mix(0.35, 1, Motion.Pop.GetSplineProgress(pop)), Math.Min(1, pop / 0.3), Posed ?? _performer.Pose);
     }
 }
 
 /// <summary>Movements shared with the website and the phone (web-app/MOTION.md).</summary>
 internal static class Motion
 {
-    public static readonly KeySpline Out = new(0.23, 1, 0.32, 1), Ease = new(0.32, 0.72, 0, 1), Pen = new(0.45, 0.1, 0.35, 1);
+    public static readonly KeySpline Out = new(0.23, 1, 0.32, 1), Ease = new(0.32, 0.72, 0, 1), Pen = new(0.45, 0.1, 0.35, 1), Pop = new(0.3, 1.6, 0.5, 1);
 
     /// <summary>From one value to another, after so many seconds; until then it has the first one.</summary>
     public static void Come(IAnimatable x, DependencyProperty p, double from, double to, double after, double time, KeySpline curve)

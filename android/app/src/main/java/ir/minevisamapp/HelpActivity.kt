@@ -12,6 +12,25 @@ import org.json.JSONObject
 
 /** One subject of the help. The texts are design/help.json, the same as on the website; the videos are only there. */
 class Help(val id: String, val title: String, val paragraphs: List<String>) {
+    val icon get() = when (id) {
+        "start" -> R.drawable.i_download
+        "denied", "offline" -> R.drawable.i_lock
+        "button" -> R.drawable.i_button
+        "menu" -> R.drawable.i_menu
+        "phrases" -> R.drawable.i_phrases
+        "language" -> R.drawable.i_speech
+        "marks" -> R.drawable.i_marks
+        "words" -> R.drawable.i_words
+        "files" -> R.drawable.i_files
+        "sound" -> R.drawable.i_sound
+        "translate" -> R.drawable.i_translate
+        "history" -> R.drawable.i_history
+        "widget" -> R.drawable.i_widget
+        "keyboard" -> R.drawable.i_keyboard
+        "look" -> R.drawable.i_size
+        else -> R.drawable.i_help
+    }
+
     val address get() = "https://minevisamapp.ir/#help/android/$id"
 
     companion object {
@@ -33,7 +52,7 @@ class HelpActivity : Page() {
             title(tr("راهنما", "Help")),
             column(
                 label(tr("هر چی این برنامه بلده، کوتاه و ساده. ویدیوها توی سایتن.", "Everything this app can do, short and simple. The videos are on the website."), 15f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, bottom = 12) },
-                *all.map { h -> ruled(row(h.title) { startActivity(of(this, h.id)) }.first) }.toTypedArray(),
+                *all.map { h -> ruled(row(h.icon, h.title) { startActivity(of(this, h.id)) }.first) }.toTypedArray(),
             ).apply { pad(24, 6, 24, 28) },
         ))
         else show(column(

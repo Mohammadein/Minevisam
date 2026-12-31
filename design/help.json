@@ -72,8 +72,8 @@
     },
     {
       "id": "look",
-      "fa": ["شکل و جای دکمه", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه توی یه برنامه نمی‌خوایش، «توی این برنامه‌ها نباشه» رو باز کن و اون برنامه رو روشن کن.", "میکروفون گاهی بازیگوشی می‌کنه؛ اون هم از همون‌جا خاموش می‌شه."],
-      "en": ["How the button looks", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "If you do not want it in some app, open “Hide in these apps” and switch that app on.", "The microphone is playful now and then; that can be turned off there, too."]
+      "fa": ["شکل و جای دکمه", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه توی یه برنامه نمی‌خوایش، «توی این برنامه‌ها نباشه» رو باز کن و اون برنامه رو روشن کن.", "میکروفون گاهی دست تکون می‌ده یا می‌رقصه. اگه نخواستی، توی تنظیمات «انیمیشن‌های میکروفون» رو خاموش کن."],
+      "en": ["How the button looks", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "If you do not want it in some app, open “Hide in these apps” and switch that app on.", "Now and then the microphone waves or dances. If you do not want that, turn off “Microphone animations” in the settings."]
     }
   ],
   "windows": [
@@ -89,8 +89,8 @@
     },
     {
       "id": "shortcut",
-      "fa": ["شروع با کیبورد", "بدون موس هم می‌شه: Ctrl+Shift+Space رو بزن، حرف بزن و دوباره همون رو بزن.", "اگه این میان‌بر رو برنامه‌ی دیگه‌ای گرفته، از پنجره‌ی برنامه یکی دیگه انتخاب کن."],
-      "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "If another app uses this shortcut, choose another one in the window of the app."]
+      "fa": ["شروع با کیبورد", "بدون موس هم می‌شه: Ctrl+Shift+Space رو بزن، حرف بزن و دوباره همون رو بزن.", "کلیدهای خودت رو هم می‌تونی بذاری: توی پنجره‌ی برنامه «میان‌بر» رو بزن و کلیدهایی رو که می‌خوای با هم فشار بده."],
+      "en": ["Start with the keyboard", "It works without the mouse, too: press Ctrl+Shift+Space, speak, and press it again.", "You can use keys of your own, too: click “Shortcut” in the window of the app, and press the keys you want together."]
     },
     {
       "id": "menu",
@@ -139,8 +139,8 @@
     },
     {
       "id": "look",
-      "fa": ["شکل دکمه و اجرای خودکار", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن.", "اگه می‌خوای هر بار با ویندوز بیاد، «با روشن شدن ویندوز باز بشه» رو روشن کن.", "میکروفون گاهی بازیگوشی می‌کنه؛ اون هم از همون‌جا خاموش می‌شه."],
-      "en": ["The button and starting with Windows", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write.", "To have it every time, turn on “Open when Windows starts”.", "The microphone is playful now and then; that can be turned off there, too."]
+      "fa": ["شکل دکمه و اجرای خودکار", "از تنظیمات دکمه‌ی شناور، اندازه و پررنگیش رو عوض کن، یا بگو همیشه باشه یا فقط موقع نوشتن. «شکل دکمه» هم هست: دایره، یا یه خط کوچیک.", "اگه می‌خوای هر بار با ویندوز بیاد، «با روشن شدن ویندوز باز بشه» رو روشن کن.", "میکروفون گاهی دست تکون می‌ده یا می‌رقصه. اگه نخواستی، توی تنظیمات «انیمیشن‌های میکروفون» رو خاموش کن."],
+      "en": ["The button and starting with Windows", "In the settings of the floating button, change its size and opacity, or have it always there or only while you write. With “Shape” it is a circle, or a small line.", "To have it every time, turn on “Open when Windows starts”.", "Now and then the microphone waves or dances. If you do not want that, turn off “Microphone animations” in the settings."]
     }
   ],
   "web": [

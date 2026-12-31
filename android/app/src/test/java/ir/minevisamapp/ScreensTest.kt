@@ -106,7 +106,7 @@ class ScreensTest {
         keyboards.setEnabledInputMethodInfoList(listOf(InputMethodInfo(app.packageName, "VoiceKeyboard", "x", "x")))
         val b = main(false)
         b.save("setup-3")
-        press(b.window.decorView, "بزن و حرف بزن") // the test has no engine: this ends as a failure does
+        press(b.window.decorView, "بزن روش و حرف بزن") // the test has no engine: this ends as a failure does
         pass(300)
         b.save("setup-3-after")
         keyboards.setEnabledInputMethodInfoList(emptyList())
@@ -427,8 +427,8 @@ class ScreensTest {
     }
 
     private fun phrases(s: Host) {
-        val l = PhraseList(s, false) {}
-        l.open(120, 600, 780, 1600, listOf("سلام، چطوری؟ خوبی؟", "چند دقیقه دیگه بهت زنگ می‌زنم.", "آدرس: تهران، خیابان آزادی، نرسیده به میدان، کوچهٔ سوم، پلاک ۱۲، واحد ۴، زنگ دوم", "Thanks, see you tomorrow!", "دمت گرم")) {}
+        val l = PhraseList(s, false, listOf("سلام، چطوری؟ خوبی؟", "چند دقیقه دیگه بهت زنگ می‌زنم.", "آدرس: تهران، خیابان آزادی، نرسیده به میدان، کوچهٔ سوم، پلاک ۱۲، واحد ۴، زنگ دوم", "Thanks, see you tomorrow!", "دمت گرم")) {}
+        l.open(120, 600, 780, 1600)
         pass(600)
         val p = Bitmap.createBitmap(l.width, l.height, Bitmap.Config.ARGB_8888)
         Canvas(p).drawColor(0xFFE7EAEE.toInt())
@@ -438,11 +438,35 @@ class ScreensTest {
         pass(200)
     }
 
+    private fun doubts(s: Host) {
+        val t = "فردا ساعت ده با مدیر پروژم جلسه داریم و باید گزارش رو سر وقت بفرستیم."
+        fun at(w: String, o: String) = t.indexOf(w).let { Doubt(it, it + w.length, o) }
+        val put = mutableListOf<String>()
+        val l = DoubtCard(s, false, Fixes(t, listOf(at("پروژم", "پروژه‌ام"), at("سر وقت", "سروقت")))) { _, new -> put += new; true }
+        l.open(120, 600, 780, 1600)
+        pass(600)
+        fun shot(name: String) {
+            l.layout(0, 0, l.width, l.measuredHeight)
+            val p = Bitmap.createBitmap(l.width, l.height, Bitmap.Config.ARGB_8888)
+            Canvas(p).drawColor(0xFFE7EAEE.toInt())
+            l.draw(Canvas(p))
+            File(folder!!, "bubble-doubts$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+        shot("")
+        l.all().first { it.contentDescription?.contains("پروژه‌ام") == true }.performClick()
+        Thread.sleep(200); pass(100)
+        assertEquals(listOf(t.replace("پروژم", "پروژه‌ام")), put)
+        shot("-fixed")
+        l.close()
+        pass(200)
+    }
+
     @Test fun bubble() {
         assumeNotNull(folder)
         val s = Robolectric.buildService(Host::class.java).create().get()
         val voice = Voice()
         val b = Bubble(s, voice, {}, {})
+        // the entrance
         b.show()
         fun shot(name: String) {
             val p = Bitmap.createBitmap(b.width.coerceAtLeast(1), b.height.coerceAtLeast(1), Bitmap.Config.ARGB_8888)
@@ -450,6 +474,7 @@ class ScreensTest {
             b.draw(Canvas(p))
             File(folder!!, "bubble-$name.png").outputStream().use { p.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
+        for (i in 1..6) { pass(110); shot("comes-$i") }
         pass(1000); shot("idle")
         for (a in Act.entries) {
             // every act on one strip, on the disc it is drawn on
@@ -502,6 +527,7 @@ class ScreensTest {
         pass(2500); shot("idle-english")
         menus(s)
         phrases(s)
+        doubts(s)
         Settings(app).translate = true
         b.look()
         pass(300); shot("translate-english")

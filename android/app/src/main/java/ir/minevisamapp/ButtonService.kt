@@ -32,6 +32,8 @@ class ButtonService : AccessibilityService(), Talk.Ui {
         private set
     override val hasField get() = field != null
     override val translates get() = settings.translate
+    override val asks get() = settings.liveDoubts
+    override fun ask(f: Fixes, put: (String, String) -> Boolean) = bubble.doubts(f, put)
 
     override fun onServiceConnected() {
         bubble = Bubble(this, talk.voice, ::toggle, ::menu)
@@ -55,6 +57,7 @@ class ButtonService : AccessibilityService(), Talk.Ui {
     override fun onCreateInputMethod(): InputMethod = FieldWatcher(this)
 
     fun fieldChanged(id: Any?, secret: Boolean = false) {
+        if (id != field && ::bubble.isInitialized) bubble.elsewhere()
         field = id
         this.secret = secret
         refresh()

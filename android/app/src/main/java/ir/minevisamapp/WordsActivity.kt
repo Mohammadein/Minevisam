@@ -41,7 +41,7 @@ class WordsActivity : Page() {
                     addView(named(tr("باید چی بنویسه", "Should be"), written), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f))
                     layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 16)
                 },
-                go(tr("اضافه کن", "Add"), ::add),
+                go(tr("اضافه کن", "Add"), R.drawable.i_add, ::add),
                 list.apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 14) },
             ).apply { pad(24, 6, 24, 28) },
         )

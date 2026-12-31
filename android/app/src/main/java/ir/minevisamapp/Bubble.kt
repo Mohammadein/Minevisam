@@ -137,15 +137,25 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     fun show() {
         animate().cancel()
         if (!attached) {
-            alpha = 0f
+            val moves = settings.greets && !calm
+            val now = SystemClock.uptimeMillis()
+            came = if (moves) now else 0
+            alpha = if (moves) 1f else 0f
             place()
             windows.addView(this, lp)
             attached = true
             rest(true)
+            // it greets, but not at every field of one conversation
+            if (moves && now - gone > 60_000) postDelayed(greet, Entrance.WAVE)
             wake()
         }
         animate().alpha(1f).setDuration(150).withEndAction(null)
     }
+
+    /** When it began to come, 0: it is there. When it went. */
+    private var came = 0L
+    private var gone = -60_001L
+    private val greet = Runnable { if (attached && mode == Mode.Idle && settings.greets && !isPressed && !dragging && !naming && menu == null && list == null) performer.play(Act.Wave) }
 
     fun hide() {
         menu?.close()
@@ -156,8 +166,10 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     fun remove() {
         menu?.close()
         list?.close()
-        if (attached) windows.removeView(this)
+        if (attached) { windows.removeView(this); gone = SystemClock.uptimeMillis() }
         attached = false
+        came = 0
+        removeCallbacks(greet)
         mode = Mode.Idle
         for ((spring, x) in listOf(open to 0f, wide to SIZE, high to SIZE, saying to 0f, touched to 0f, named to 0f, gear to 0f)) spring.jump(x)
         roomW = SIZE
@@ -186,17 +198,32 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         wake()
     }
 
-    private var list: PhraseList? = null
+    private var list: Card? = null
 
     /** The user's phrases next to it, to choose one. */
-    fun list(all: List<String>, act: (String) -> Unit) {
+    fun list(all: List<String>, act: (String) -> Unit) = beside(PhraseList(s, settings.onLeft, all, act))
+
+    /** Words it is not sure of. It goes with the next touch anywhere; the button works as if it was not there. */
+    fun doubts(f: Fixes, put: (String, String) -> Boolean) = beside(DoubtCard(s, settings.onLeft, f, put))
+
+    /** The text field is another one now. */
+    fun elsewhere() { (list as? DoubtCard)?.close() }
+
+    private fun beside(card: Card) {
         if (!attached) return
         menu?.close()
         list?.close()
         val at = IntArray(2).also { getLocationOnScreen(it) }
         val screen = if (Build.VERSION.SDK_INT >= 30) windows.maximumWindowMetrics.bounds.let { Point(it.width(), it.height()) } else resources.displayMetrics.let { Point(it.widthPixels, it.heightPixels) }
         val away = ((EDGE + SIZE + 8) * dp).toInt() + if (settings.onLeft) at[0] else screen.x - at[0] - width
-        list = PhraseList(s, settings.onLeft) { list = null; left = SystemClock.uptimeMillis(); rest(true); wake() }.apply { open(away, (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), screen.x, screen.y, all, act) }
+        card.closed = {
+            if (list === card) list = null
+            if (card !is DoubtCard) left = SystemClock.uptimeMillis()
+            rest(true)
+            wake()
+        }
+        list = card
+        card.open(away, (at[1] + (ABOVE + SIZE / 2) * dp).toInt(), screen.x, screen.y)
         rest()
         wake()
     }
@@ -275,13 +302,15 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         val w = if (t != null) t.width / dp + 32 else if (live) 136f else SIZE
         val h = if (t != null) maxOf(SIZE, t.height / dp + 20) else SIZE
         val dt = clock.tick()
-        var moving = live
+        val comes = came != 0L && !Entrance.since(came).over && mode == Mode.Idle
+        if (!comes) came = 0
+        var moving = live || comes
         moving = open.step(if (live) 1f else 0f, dt) || moving
         moving = wide.step(w, dt) || moving
         moving = high.step(h, dt) || moving
         moving = saying.step(if (t != null) 1f else 0f, dt) || moving
         moving = touched.step(if (isPressed || dragging) 1f else 0f, dt) || moving
-        moving = gear.step(if (menu != null || list != null) 1f else 0f, dt) || moving
+        moving = gear.step(if (settings.greets && (menu != null || list is PhraseList)) 1f else 0f, dt) || moving
         moving = named.step(if (naming) 1f else 0f, dt) || moving
         // the window takes its new size at once when it grows, and at the end when it shrinks
         val rw = maxOf(w, ceil(wide.x))
@@ -326,7 +355,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     override fun onTouchEvent(e: MotionEvent): Boolean {
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                closing = menu != null || list != null || SystemClock.uptimeMillis() - left < 250
+                closing = menu != null || list is PhraseList || SystemClock.uptimeMillis() - left < 250
                 menu?.close()
                 list?.close()
                 downX = e.rawX; downY = e.rawY
@@ -411,6 +440,7 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
     override fun onDraw(c: Canvas) {
         // see-through only while nothing happens
         val solid = mix(settings.opacity, 1f, maxOf(open.x, saying.x, maxOf(touched.x, named.x, gear.x)).coerceIn(0f, 1f))
+        val e = Entrance.since(came)
         val before = c.save()
         c.scale(dp, dp)
         fun layer(alpha: Float) = c.saveLayerAlpha(0f, 0f, width / dp, height / dp, (alpha * 255).toInt())
@@ -434,15 +464,16 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
             c.save(); c.scale(1 / dp, 1 / dp); c.drawBitmap(b, 0f, 0f, fill); c.restore()
         } else {
             still = null
-            if (solid < 1) layer(solid)
+            val a = solid * e.disc
+            if (a < 1) layer(a)
             ground(c)
-            if (solid < 1) c.restore()
+            if (a < 1) c.restore()
         }
         if (solid < 1) layer(mix(solid, 1f, 0.6f)) // the microphone stays clear on any background
 
         /** From the side at the screen's edge. */
         fun at(d: Float) = if (left) x0 + d else x0 + w - d
-        val shown = 1 - saying.x.coerceIn(0f, 1f)
+        val shown = (1 - saying.x.coerceIn(0f, 1f)) * e.there
         val a = at(44f)
         val b = at(w - 17)
         val live = mode == Mode.Recording || mode == Mode.Busy
@@ -452,8 +483,9 @@ class Bubble(private val s: AccessibilityService, private val voice: Voice, priv
         val x1 = mix(at(22f), minOf(a, b), m)
         val x2 = mix(at(22f), maxOf(a, b), m)
         Line.draw(c, x1, x2, ABOVE + r, 14f, 4f, 3f, if (live) voice else null, 0f, smooth((m - 0.5f) / 0.35f) * shown)
-        if (m > 0.001f) Line.melt(c, at(22f), ABOVE + r, x2, x1, m, shown * (1 - n))
-        else Line.mic(c, at(22f), ABOVE + r, 1f, shown * (1 - n), performer.pose, gear.x)
+        if (!settings.greets) Line.mic(c, at(22f), ABOVE + r, 1f, (1 - m * 2.5f).coerceAtLeast(0f) * shown * (1 - n))
+        else if (m > 0.001f) Line.melt(c, at(22f), ABOVE + r, x2, x1, m, shown * (1 - n))
+        else Line.mic(c, at(22f), ABOVE + r, e.size, shown * (1 - n), performer.pose, gear.x)
         if (n > 0.01f) {
             badge.color = -1
             badge.textSize = if (word.length > 6) 10.5f else 12.5f

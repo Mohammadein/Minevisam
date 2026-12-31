@@ -84,24 +84,27 @@ public partial class SettingsWindow
 
     // ------------------------------------------------------------------ rows
 
-    private void Go(string name, Action act, string value = "")
+    /// <param name="icon">Of design/icons; "": none.</param>
+    private void Go(string icon, string name, Action act, string value = "")
     {
         var b = new Button { Style = (Style)FindResource("Row"), Content = name, Tag = value };
+        Glyph.SetKind(b, icon);
         b.Click += (_, _) => act();
         Rows.Children.Add(b);
     }
 
-    private void Flag(string name, bool on, Action<bool> set)
+    private void Flag(string icon, string name, bool on, Action<bool> set)
     {
         var c = new CheckBox { Content = name, IsChecked = on };
+        Glyph.SetKind(c, icon);
         c.Click += (_, _) => { set(c.IsChecked == true); Save(); };
         Rows.Children.Add(c);
     }
 
-    private void Pick<V>(string name, (V Value, string Name)[] all, V now, Action<V> set)
+    private void Pick<V>(string icon, string name, (V Value, string Name)[] all, V now, Action<V> set)
     {
         var i = Array.FindIndex(all, a => Equals(a.Value, now));
-        Go(name, () => Ask(name, all.Select(a => a.Name).ToArray(), i, k =>
+        Go(icon, name, () => Ask(name, all.Select(a => a.Name).ToArray(), i, k =>
         {
             set(all[k].Value);
             Dispatcher.BeginInvoke(Fill);
@@ -121,70 +124,75 @@ public partial class SettingsWindow
 
     private void All()
     {
-        Pick(T("زبان برنامه", "App language"), AppLanguages, En ? "en" : "fa", v =>
+        Pick("language", T("زبان برنامه", "App language"), AppLanguages, En ? "en" : "fa", v =>
         {
             if (_s.AppLanguage == v) return;
             _s.AppLanguage = v;
             Dispatcher.BeginInvoke(_translate);
         });
-        Pick(T("ظاهر", "Appearance"), [("", T("مثل ویندوز", "As Windows")), ("light", T("روشن", "Light")), ("dark", T("تیره", "Dark"))], _s.Theme, v => _s.Theme = v);
-        Go(T("گفتار", "Speech"), () => Open(Page.Speech));
-        Go(T("دکمهٔ شناور", "Floating button"), () => Open(Page.Button));
-        Go(T("عبارت‌های پرکاربرد", "Phrases I use a lot"), () => Open(Page.Phrases));
-        Go(T("نوشتن", "Writing"), () => Open(Page.Writing));
-        Flag(T("نگه داشتن سابقهٔ گفته‌ها", "Keep a history of what I say"), _s.History, v =>
+        Pick("look", T("ظاهر", "Appearance"), [("", T("مثل ویندوز", "As Windows")), ("light", T("روشن", "Light")), ("dark", T("تیره", "Dark"))], _s.Theme, v => _s.Theme = v);
+        Flag("animation", T("انیمیشن‌های میکروفون", "Microphone animations"), _s.Greets, v => _s.Greets = v);
+        Note(T("میکروفون گاهی دست تکون می‌ده، خمیازه می‌کشه یا می‌رقصه. اگه حواست رو پرت می‌کنه، خاموشش کن.", "Now and then the microphone waves, yawns or dances. Turn it off if it distracts you."));
+        Go("speech", T("گفتار", "Speech"), () => Open(Page.Speech));
+        Go("button", T("دکمهٔ شناور", "Floating button"), () => Open(Page.Button));
+        Go("phrases", T("عبارت‌های پرکاربرد", "Phrases I use a lot"), () => Open(Page.Phrases));
+        Go("writing", T("نوشتن", "Writing"), () => Open(Page.Writing));
+        Flag("keep", T("نگه داشتن سابقهٔ گفته‌ها", "Keep a history of what I say"), _s.History, v =>
         {
             _s.History = v;
             if (!v && Core.History.Read().Count > 0) Confirm(T("حرف‌های قبلی هم پاک بشه؟", "Delete what is already kept, too?"), T("همه رو پاک کن", "Delete all"), T("نه، بمونه", "Keep them"), () => Core.History.Write([]));
         });
         Note(T("متن حرف‌هات فقط روی کامپیوتر خودت می‌مونه. صدات رو هم هیچ‌وقت نگه نمی‌دارم.", "The text of what you say stays on this computer only. Your voice is never kept."));
-        Flag(T("با روشن شدن ویندوز باز بشه", "Start with Windows"), Settings.AutoStart, v => Settings.AutoStart = v);
-        Go(T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
+        Flag("start", T("با روشن شدن ویندوز باز بشه", "Start with Windows"), Settings.AutoStart, v => Settings.AutoStart = v);
+        Go("about", T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
     }
 
     private void Speech()
     {
-        Flag(T("علامت‌گذاری خودکار", "Automatic punctuation"), _s.Punctuation, v => _s.Punctuation = v);
+        Flag("punctuation", T("علامت‌گذاری خودکار", "Automatic punctuation"), _s.Punctuation, v => _s.Punctuation = v);
         Note(T("نقطه و ویرگول و علامت سؤال رو خودم می‌ذارم.", "Puts full stops, commas and question marks by itself."));
-        Flag(T("رفتن به خط بعد با صدا", "Say “new line”"), _s.Lines, v => _s.Lines = v);
+        Flag("newline", T("رفتن به خط بعد با صدا", "Say “new line”"), _s.Lines, v => _s.Lines = v);
         Note(T("بگو «خط جدید» یا «پاراگراف جدید» تا برم خط بعد.", "“New line” or “new paragraph” moves on to the next line. In Persian: «خط\u00A0جدید» and «پاراگراف\u00A0جدید»."));
-        Flag(T("گذاشتن علامت‌ها با صدا", "Say the marks"), _s.Marks, v => _s.Marks = v);
+        Flag("marks", T("گذاشتن علامت‌ها با صدا", "Say the marks"), _s.Marks, v => _s.Marks = v);
         Note(T("بگو «ویرگول» (یا «کاما»)، «نقطه»، «علامت سؤال» یا «علامت تعجب» تا خود علامت رو بذارم.", "“Comma”, “full stop”, “question mark” and “exclamation mark” are written as marks."));
-        Pick(T("شکل عددها", "Digits"), [("", T("خودکار", "Automatic")), ("fa", "۱۲۳"), ("latin", "123")], _s.Digits, v => _s.Digits = v);
-        Pick(T("اگه ساکت بودی، خاموش بشه بعد از", "Turn off after silence"), [(10, T("۱۰ ثانیه", "10 seconds")), (30, T("۳۰ ثانیه", "30 seconds")), (60, T("۱ دقیقه", "1 minute")), (300, T("۵ دقیقه", "5 minutes"))], _s.StopAfterSilence, v => _s.StopAfterSilence = v);
-        Flag(T("کم‌مصرف", "Save power"), _s.Saving, v => _s.Saving = v);
+        Pick("digits", T("شکل عددها", "Digits"), [("", T("خودکار", "Automatic")), ("fa", "۱۲۳"), ("latin", "123")], _s.Digits, v => _s.Digits = v);
+        Pick("timer", T("اگه ساکت بودی، خاموش بشه بعد از", "Turn off after silence"), [(10, T("۱۰ ثانیه", "10 seconds")), (30, T("۳۰ ثانیه", "30 seconds")), (60, T("۱ دقیقه", "1 minute")), (300, T("۵ دقیقه", "5 minutes"))], _s.StopAfterSilence, v => _s.StopAfterSilence = v);
+        Flag("saving", T("کم‌مصرف", "Save power"), _s.Saving, v => _s.Saving = v);
         Note(T("کار کمتری از کامپیوتر می‌کشه، ولی متن یه کم دیرتر از حرفت میاد. برای لپ‌تاپی که روی باتریه خوبه.", "Less work for the computer, but the text follows your voice a little later. Good for a laptop on battery."));
-        Flag(T("مدل مخصوص فارسی", "Persian-only model"), _s.Accurate, v => _s.Accurate = v);
+        Flag("model", T("مدل مخصوص فارسی", "Persian-only model"), _s.Accurate, v => _s.Accurate = v);
         Note(T("مدل عادی هم فارسی بلده هم انگلیسی، و بیشتر وقت‌ها همون خوبه. این یکی فقط فارسی بلده. توی آزمایش ما یه کم کمتر اشتباه می‌کرد، برای همین فایل‌های فارسی همیشه با این نوشته می‌شن. این تنظیم برای وقتیه که خودت حرف می‌زنی: اگه خوب نوشته نمی‌شه، روشنش کن ببین بهتر می‌شه یا نه. وقتی انگلیسی حرف می‌زنی، همیشه مدل عادی کار می‌کنه.",
             "The normal model knows both Persian and English, and is right for most uses. This one knows only Persian. In our test it made slightly fewer mistakes, so files in Persian always use it. This setting is for when you speak yourself: if that is not written well, turn it on and compare. While the speech language is English, the normal model is always used."));
     }
 
     private void Floating()
     {
-        Flag(T("ترجمه با دکمهٔ شناور", "Translate with the floating button"), _s.Translate, v => _s.Translate = v);
+        Flag("translate", T("ترجمه با دکمهٔ شناور", "Translate with the floating button"), _s.Translate, v => _s.Translate = v);
         Note(T("فارسی حرف بزن، انگلیسیش نوشته می‌شه؛ انگلیسی حرف بزنی، فارسیش. هر جمله که تموم شد می‌نویسمش. تا وقتی روشنه، روی دکمه FA→EN یا EN→FA می‌بینی. حرف خودت هم توی سابقه می‌مونه. ترجمه ممکنه اشتباه داشته باشه، قبل از فرستادن یه نگاه بهش بنداز.",
             "Speak Persian, and it is written in English; speak English, and it is written in Persian, each sentence once it is complete. While this is on, the button shows FA→EN or EN→FA. Your own words stay in the history. Translations can contain mistakes: have a look before you send them."));
-        Pick(T("کی دیده بشه", "When to show it"), [(false, T("موقع نوشتن", "While writing")), (true, T("همیشه", "Always"))], _s.AlwaysShow, v => _s.AlwaysShow = v);
-        Pick(T("اندازه", "Size"), [(0.85, T("کوچیک", "Small")), (1.0, T("معمولی", "Normal")), (1.25, T("بزرگ", "Large"))], _s.Scale, v => _s.Scale = v);
-        Pick(T("پررنگی دکمه", "Opacity"), [(1.0, T("کامل", "Full")), (0.75, T("یه کم شفاف", "Slightly see-through")), (0.5, T("شفاف", "See-through"))], _s.Opacity, v => _s.Opacity = v);
-        Flag(T("بازیگوشی میکروفون", "Playful microphone"), _s.Greets, v => _s.Greets = v);
-        Note(T("اگه نیم دقیقه نزنی روش، یه کاری می‌کنه: دست تکون می‌ده، خمیازه می‌کشه، می‌رقصه. خرجش خیلی کمه. اگه حواست رو پرت می‌کنه، خاموشش کن.", "When you leave it alone for half a minute, it does something: it waves, yawns or dances. It costs very little. Turn it off if it distracts you."));
-        Flag(T("کپی توی منو", "Copy in the menu"), _s.MenuCopy, v => _s.MenuCopy = v);
-        Flag(T("عبارت‌های پرکاربرد توی منو", "Phrases in the menu"), _s.MenuPhrases, v => _s.MenuPhrases = v);
-        Flag(T("تغییر زبان توی منو", "Language in the menu"), _s.MenuLanguage, v => _s.MenuLanguage = v);
-        Flag(T("ترجمه توی منو", "Translate in the menu"), _s.MenuTranslate, v => _s.MenuTranslate = v);
-        Flag(T("اشتراک‌گذاری توی منو", "Share in the menu"), _s.MenuShare, v => _s.MenuShare = v);
+        Pick("show", T("کی دیده بشه", "When to show it"), [(false, T("موقع نوشتن", "While writing")), (true, T("همیشه", "Always"))], _s.AlwaysShow, v => _s.AlwaysShow = v);
+        Pick("shape", T("شکل دکمه", "Shape"), [(false, T("دایره", "Circle")), (true, T("خط کوچیک", "Small line"))], _s.Slim, v => _s.Slim = v);
+        if (_s.Slim) Flag("line", T("انیمیشن خط", "Animation of the line"), _s.SlimMoves, v => _s.SlimMoves = v);
+        else Note(T("«خط کوچیک» جای کمتری می‌گیره. موس رو ببری روش بزرگ‌تر می‌شه، و مثل دایره کار می‌کنه.", "The small line takes less room. It grows under the mouse, and works like the circle."));
+        Pick("size", T("اندازه", "Size"), [(0.85, T("کوچیک", "Small")), (1.0, T("معمولی", "Normal")), (1.25, T("بزرگ", "Large"))], _s.Scale, v => _s.Scale = v);
+        Pick("opacity", T("پررنگی دکمه", "Opacity"), [(1.0, T("کامل", "Full")), (0.75, T("یه کم شفاف", "Slightly see-through")), (0.5, T("شفاف", "See-through"))], _s.Opacity, v => _s.Opacity = v);
+        Flag("copy", T("کپی توی منو", "Copy in the menu"), _s.MenuCopy, v => _s.MenuCopy = v);
+        Flag("phrases", T("عبارت‌های پرکاربرد توی منو", "Phrases in the menu"), _s.MenuPhrases, v => _s.MenuPhrases = v);
+        Flag("speech", T("تغییر زبان توی منو", "Language in the menu"), _s.MenuLanguage, v => _s.MenuLanguage = v);
+        Flag("translate", T("ترجمه توی منو", "Translate in the menu"), _s.MenuTranslate, v => _s.MenuTranslate = v);
+        Flag("share", T("اشتراک‌گذاری توی منو", "Share in the menu"), _s.MenuShare, v => _s.MenuShare = v);
         Note(T("دکمه رو نگه دار تا این‌ها دورش باز بشن. کپی و ترجمه و اشتراک‌گذاری با متنی کار می‌کنن که همون موقع توی کادر نوشتنه. ستاره هم عبارت‌های پرکاربردته. هر کدوم رو خاموش کنی دیگه نمیاد؛ همه رو خاموش کنی، منو هم نمیاد.",
             "Hold the button, and these open around it. Copy, translate and share work with the text that is in the field. The star has your phrases. What you turn off is not shown; with all of them off there is no menu."));
-        Go(T("توی این برنامه‌ها نباشه", "Hide in these apps"), () => Open(Page.Apps), _s.HiddenApps.Count == 0 ? T("هیچ‌کدام", "None") : Digits(_s.HiddenApps.Count.ToString()));
+        Go("hide", T("توی این برنامه‌ها نباشه", "Hide in these apps"), () => Open(Page.Apps), _s.HiddenApps.Count == 0 ? T("هیچ‌کدام", "None") : Digits(_s.HiddenApps.Count.ToString()));
         Note(T("راه سریع‌تر: توی همون برنامه روی دکمه راست‌کلیک کن و «توی این برنامه نباشه» رو بزن. میان‌بر هنوز کار می‌کنه.", "Quicker: right-click the button while in that app, and choose “Hide in this app”. The shortcut still works there."));
     }
 
     private void Writing()
     {
-        Flag(T("هم‌زمان با حرف زدن بنویسه", "While I speak"), _s.LiveTyping, v => _s.LiveTyping = v);
+        Flag("live", T("هم‌زمان با حرف زدن بنویسه", "While I speak"), _s.LiveTyping, v => _s.LiveTyping = v);
         Note(T("کلمه‌ها همون موقع میان و شاید یه کم عوض بشن. اگه خاموش باشه، هر جمله وقتی تموم شد نوشته می‌شه.", "Words appear at once, and may still change a little. When off, each sentence is written once it is complete."));
-        Flag(T("قطع شدن آهنگ موقع حرف زدن", "Pause music"), _s.Hush, v => _s.Hush = v);
+        Flag("doubt", T("نشون دادن کلمه‌های مشکوک", "Show doubtful words"), _s.LiveDoubts, v => _s.LiveDoubts = v);
+        Note(T("حرفت که تموم شد، یه بار دیگه هم گوشش می‌دم. اگه به کلمه‌ای شک کنم، کنار دکمه نشونش می‌دم و با یه کلیک عوض می‌شه. فقط برای فارسیه و متنت رو معطل نمی‌کنه.", "When you have finished, I listen to it once more. Words I am not sure of are shown beside the button, and one click changes them. For Persian only; your text does not wait for it."));
+        Flag("music", T("قطع شدن آهنگ موقع حرف زدن", "Pause music"), _s.Hush, v => _s.Hush = v);
         Note(T("تا وقتی حرف می‌زنی آهنگ یا ویدیو وایمیسته، بعدش خودش ادامه پیدا می‌کنه.", "Music or a video stops while you speak, and goes on afterwards."));
     }
 
@@ -236,7 +244,7 @@ public partial class SettingsWindow
     private void Topics()
     {
         Note(T("هر چی این برنامه بلده، کوتاه و ساده. ویدیوها توی سایتن.", "Everything this app can do, short and simple. The videos are on the website."));
-        foreach (var t in Help.All) Go(t.Title, () => { _topic = t; Open(Page.Topic); });
+        foreach (var t in Help.All) Go(t.Icon, t.Title, () => { _topic = t; Open(Page.Topic); });
     }
 
     internal void Topic(string id) { _topic = Help.All.First(t => t.Id == id); Open(Page.Topic); }
@@ -244,7 +252,7 @@ public partial class SettingsWindow
     private void OneTopic()
     {
         foreach (var p in _topic.Paragraphs) Rows.Children.Add(new TextBlock { Text = p, FontSize = 16, LineHeight = 28, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 12) });
-        Rows.Children.Add(Plain(T("ویدیوش رو ببین", "Watch the video"), () =>
+        Rows.Children.Add(Plain("play", T("ویدیوش رو ببین", "Watch the video"), () =>
         {
             try { Process.Start(new ProcessStartInfo(_topic.Address) { UseShellExecute = true }); }
             catch (System.ComponentModel.Win32Exception) { Offer(T("مرورگر باز نشد.", "The browser did not open.")); }
@@ -266,7 +274,7 @@ public partial class SettingsWindow
         var hidden = _s.HiddenApps.ToArray();
         var all = await Task.Run(() => OpenApps(hidden));
         if (_page != Page.Apps || Rows.Children.Count != 1) return;
-        foreach (var (id, name) in all) Flag(name, hidden.Contains(id), v => { _s.HiddenApps.Remove(id); if (v) _s.HiddenApps.Add(id); });
+        foreach (var (id, name) in all) Flag("", name, hidden.Contains(id), v => { _s.HiddenApps.Remove(id); if (v) _s.HiddenApps.Add(id); });
     }
 
     /// <summary>Tests: made-up names in place of what the user has open.</summary>
@@ -314,14 +322,19 @@ public partial class SettingsWindow
             : all.Count == 0 ? T("هنوز چیزی اینجا نیست. هر چی بگی اینجا می‌مونه، فقط هم روی کامپیوتر خودت.", "Nothing yet. What you say is kept here, on this computer only.")
             : T("این‌ها فقط روی کامپیوتر خودته. اگه نخواستی، از تنظیمات خاموشش کن.", "On this computer only. You can turn it off in the settings."));
         foreach (var s in all.Take(_most)) Rows.Children.Add(Entry(s));
-        if (all.Count > _most) Rows.Children.Add(Plain(T("بیشتر", "More"), () => { _most += 30; Fill(); }));
-        if (all.Count > 0) Rows.Children.Add(Plain(T("پاک کردن همه", "Delete all"), () =>
+        if (all.Count > _most) Rows.Children.Add(Plain("add", T("بیشتر", "More"), () => { _most += 30; Fill(); }));
+        if (all.Count > 0) Rows.Children.Add(Plain("delete", T("پاک کردن همه", "Delete all"), () =>
             Confirm(T("همه‌اش پاک بشه؟ دیگه نمی‌شه برشون گردوند.", "Delete everything you said? This cannot be undone."), T("همه رو پاک کن", "Delete all"), T("نه", "No"), () => { Core.History.Write([]); Fill(); })));
     }
 
-    private Button Plain(string text, Action act)
+    /// <summary>A picture and the text beside it, for a button.</summary>
+    private static StackPanel Beside(string icon, string text) =>
+        new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, Children = { new Glyph { NameOf = icon }, new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center } } };
+
+    private Button Plain(string icon, string text, Action act)
     {
-        var b = new Button { Style = (Style)FindResource("Outlined"), Content = text, Margin = new Thickness(0, 12, 0, 0) };
+        var b = new Button { Style = (Style)FindResource("Outlined"), Content = Beside(icon, text), Margin = new Thickness(0, 12, 0, 0) };
+        AutomationProperties.SetName(b, text);
         b.Click += (_, _) => act();
         return b;
     }

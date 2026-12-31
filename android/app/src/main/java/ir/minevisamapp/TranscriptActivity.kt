@@ -89,22 +89,22 @@ class TranscriptActivity : Paper() {
     private fun page() {
         val names = listOf("fa" to tr("فارسی", "Persian"), "en" to tr("انگلیسی", "English"))
         fun now() = names.first { it.first == settings.language }.second
-        val r = row(tr("زبان گفتار", "Speech language"), now()) { pick(tr("توی این صدا به چه زبانی حرف می‌زنن؟", "Which language is spoken?"), names, settings.language) { settings.language = it; language.text = now(); update() } }
+        val r = row(R.drawable.i_speech, tr("زبان گفتار", "Speech language"), now()) { pick(tr("توی این صدا به چه زبانی حرف می‌زنن؟", "Which language is spoken?"), names, settings.language) { settings.language = it; language.text = now(); update() } }
         language = r.second
         intro = label(tr("ویدیو، پادکست یا ویس بده تا متنش رو برات بنویسم. همه‌اش هم روی گوشی خودت.", "Writes down a video, a podcast or a voice message, all on this phone."), 16f, R.color.mut).apply { pad(0, 0, 0, 14) }
         status = label("", 15f, R.color.mut).apply { pad(0, 0, 0, 12); accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE }
         begin = column(
-            go(tr("انتخاب فایل‌ها", "Choose files")) { choose() },
-            quiet(tr("نوشتن صدای خود گوشی", "Write down the phone's own sound")) { explainSound() }.apply { visible(this, Build.VERSION.SDK_INT >= 29) },
+            go(tr("انتخاب فایل‌ها", "Choose files"), R.drawable.i_folder) { choose() },
+            quiet(tr("نوشتن صدای خود گوشی", "Write down the phone's own sound"), R.drawable.i_sound) { explainSound() }.apply { visible(this, Build.VERSION.SDK_INT >= 29) },
         )
         stopAll = pill(tr("توقف همه", "Stop all"), R.drawable.ic_stop) { Transcript.stopAll() }
-        sound = pill(tr("صدای گوشی", "Phone's sound"), R.drawable.ic_mic) { explainSound() }
+        sound = pill(tr("صدای گوشی", "Phone's sound"), R.drawable.i_sound) { explainSound() }
         together = listOf(
             pill(tr("کپی همه", "Copy all"), R.drawable.ic_copy) { copy(parts(-1)) },
             pill(tr("ذخیرهٔ همه", "Save all"), R.drawable.ic_save) { ask(-1) },
         )
         add = pill(tr("اضافه کردن فایل", "Add files"), R.drawable.ic_plus) { choose() }
-        doubts = ruled(toggle(tr("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), settings.doubts) { t ->
+        doubts = ruled(toggle(R.drawable.i_doubt, tr("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), settings.doubts) { t ->
             t.isChecked = !t.isChecked
             settings.doubts = t.isChecked
             if (!t.isChecked) Transcript.unmark() else if (Transcript.written.any { it.file != null }) TranscriptService.check(this)
@@ -121,7 +121,7 @@ class TranscriptActivity : Paper() {
         cards = column()
         tip = label(tr("هر چند تا فایل خواستی با هم انتخاب کن؛ چند تاشون هم‌زمان نوشته می‌شن. برای ویس راه سریع‌تری هم هست: توی همون برنامه «اشتراک‌گذاری» رو بزن و Minevisam رو انتخاب کن.",
             "Choose as many files as you like; several are written down at the same time. Quicker for a voice message: tap “Share” in that app, and choose Minevisam."), 14f, R.color.mut).apply { pad(0, 16, 0, 0) }
-        clear = quiet(tr("پاک کردن لیست", "Clear the list")) { Transcript.clear() }
+        clear = quiet(tr("پاک کردن لیست", "Clear the list"), R.drawable.i_delete) { Transcript.clear() }
         show(column(title(tr("صدا و فایل به متن", "Sound and files to text")), column(intro, status, ruled(r.first), doubts, doubtNote, rule(), begin, tools, cards, tip, clear).apply { pad(24, 14, 24, 28) }))
     }
 

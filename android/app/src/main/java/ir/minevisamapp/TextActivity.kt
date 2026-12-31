@@ -145,14 +145,14 @@ class TextActivity : Paper() {
         if (d !in i.doubts) return
         val t = i.text
         val word = t.substring(d.start, d.end)
-        fun way(w: String, what: String) = ruled((row(w, what) { settle(i, d, w) }.first as LinearLayout).apply {
+        fun way(w: String, what: String) = ruled((row(0, w, what) { settle(i, d, w) }.first as LinearLayout).apply {
             (getChildAt(0) as TextView).run { setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f); typeface = weight(600) }
             removeViewAt(2) // it leads nowhere
         })
         open(tr("کدوم درسته؟", "Which one is right?"), around(t, d),
             way(word, tr("همین که نوشته شده", "As it is written")),
             way(d.other, tr("حدس دوم", "Second guess")),
-            ruled(quiet(tr("خودم می‌نویسم", "I'll write it")) { own(i, d, word) }),
+            ruled(quiet(tr("خودم می‌نویسم", "I'll write it"), R.drawable.i_writing) { own(i, d, word) }),
         )
     }
 

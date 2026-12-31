@@ -18,6 +18,16 @@ internal static class Native
     [DllImport("user32.dll")] public static extern bool RegisterHotKey(IntPtr h, int id, uint mod, uint vk);
     [DllImport("user32.dll")] public static extern bool UnregisterHotKey(IntPtr h, int id);
 
+    [StructLayout(LayoutKind.Sequential)] private struct GUITHREADINFO { public int Size, Flags; public IntPtr Active, Focus, Capture, Menu, Move, Caret; public int L, T, R, B; }
+    [DllImport("user32.dll")] private static extern bool GetGUIThreadInfo(uint thread, ref GUITHREADINFO i);
+
+    /// <summary>Whether this window has a caret of Windows' own: somebody writes there.</summary>
+    public static bool HasCaret(IntPtr h)
+    {
+        var i = new GUITHREADINFO { Size = Marshal.SizeOf<GUITHREADINFO>() };
+        return GetGUIThreadInfo(GetWindowThreadProcessId(h, out _), ref i) && i.Caret != 0;
+    }
+
     [StructLayout(LayoutKind.Sequential)] public struct POINT { public int X, Y; }
 
     public const int GWL_EXSTYLE = -20;

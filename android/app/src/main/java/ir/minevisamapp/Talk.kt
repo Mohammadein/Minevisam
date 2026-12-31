@@ -21,11 +21,17 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         val hasField: Boolean
         /** Is it written in the other language? */
         val translates: Boolean get() = false
+        /** Does it ask about doubtful words when all is written? */
+        val asks: Boolean get() = false
+        /** Shows them; [put] writes another text in the place of the first, on a worker thread. */
+        fun ask(f: Fixes, put: (String, String) -> Boolean) {}
     }
 
     val voice = Voice()
     private var dictation: Dictation? = null
     private var writer: Writer? = null
+    @Volatile private var heard: Heard? = null
+    private var speech: Speech? = null
     @Volatile private var lastText = 0L
     private var fieldLost = 0L
     /** Began where nothing can be written: the words are copied. */
@@ -44,6 +50,10 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         main.removeCallbacks(release)
         val translates = ui.translates
         val d = if (translates) Dictation(c, this, settings.markedStyle) else Dictation(c, this)
+        // only where it is quick, and the phone has room for both models
+        val again = ui.asks && ui.hasField && !translates && settings.language == "fa" && !settings.saving && !Engine.slow && !Engine.small(c)
+        heard = if (again) Heard() else null
+        speech = settings.speech()
         if (settings.hush) hush.start()
         voice.start()
         try {
@@ -93,14 +103,55 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
         writer?.show(final, partial)
     }
 
-    override fun sound(x: FloatArray) = voice.hear(x)
+    override fun sound(x: FloatArray) {
+        voice.hear(x)
+        heard?.add(x)
+    }
+
+    /** Reads it once more with the other model, and asks where the two do not agree. Nothing waits for it. */
+    private fun recheck(h: Heard, first: Speech, w: Writer, whole: String) = thread(name = "recheck") {
+        val until = SystemClock.elapsedRealtime() + LATE
+        fun over() = current != null || SystemClock.elapsedRealtime() > until
+        try {
+            val s = Engine.session(c, first.copy(model = if (first.model == "fa") "en-fa" else "fa", style = first.style + " file", saving = false))
+            val text = StringBuilder()
+            fun give(json: String) = Update(json).let { text.setLength((text.length - it.back).coerceAtLeast(0)); text.append(it.commit) }
+            try {
+                for (some in h.all.chunked(10)) {
+                    if (over()) return@thread
+                    val x = FloatArray(some.sumOf { it.size })
+                    var at = 0
+                    for (p in some) { p.copyInto(x, at); at += p.size }
+                    give(Engine.push(s, x, x.size))
+                }
+                if (over()) return@thread
+                give(Engine.finish(s))
+            } finally {
+                Engine.end(s)
+            }
+            val tail = w.tail
+            val f = Fixes.of(whole, tail, Engine.compare(whole, LiveText.plain(text.toString()))) ?: return@thread
+            if (over() || !w.untouched()) return@thread
+            val before = whole.removeSuffix(tail)
+            main.post {
+                if (current == null && ui.hasField) ui.ask(f) { old, new ->
+                    (current == null && w.swap(new)).also { if (it) History.corrected(c, before + old, before + new) }
+                }
+            }
+        } catch (e: Throwable) {
+            Log.w(TAG, "recheck", e)
+        }
+    }
 
     override fun done(final: String, error: Throwable?) {
-        val rest = writer?.finish(final).orEmpty()
+        val w = writer
+        val rest = w?.finish(final).orEmpty()
         val text = LiveText.plain(final)
         val other = writer as? Translating
         if (settings.history && text.isNotEmpty()) History.add(c, text, other?.text.orEmpty())
         main.post {
+            val h = heard
+            heard = null
             dictation = null
             writer = null
             current = null
@@ -109,6 +160,7 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
             if (error != null) Log.e(TAG, "dictation", error)
             if (rest.isNotEmpty()) c.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("", rest))
             ui.state(State.Idle)
+            if (h != null && h.whole && error == null && rest.isEmpty() && w != null && w.tail.isNotEmpty()) recheck(h, speech!!, w, text)
             when {
                 error != null -> ui.say(tr("یه مشکلی پیش اومد. دوباره امتحان کن.", "Something went wrong. Try again."))
                 other?.failed == true -> ui.say(tr("نتونستم ترجمه کنم. حرف خودت رو کپی کردم.", "I could not translate it. Your own words are copied."))
@@ -122,6 +174,8 @@ class Talk(private val c: Context, private val ui: Ui) : Dictation.Listener {
 
     companion object {
         private const val TAG = "Minevisam"
+        /** After so many milliseconds nobody looks at doubtful words any more. */
+        private const val LATE = 6000
         val main = Handler(Looper.getMainLooper())
         /** There is one microphone and one model: one recording at a time in the whole app. */
         @Volatile var current: Any? = null

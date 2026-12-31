@@ -11,6 +11,12 @@ interface Writer {
     fun show(final: String, partial: String, last: Boolean = false): Boolean
     /** Writes the end; returns the words that found no place ("" if all did). */
     fun finish(final: String): String
+    /** The end of what is written, as far as it may still be changed; "": nothing. */
+    val tail: String get() = ""
+    /** The user has not typed, moved or sent anything since. */
+    fun untouched() = false
+    /** Writes [new] in the place of [tail]; false: that is not possible any more. */
+    fun swap(new: String) = false
 }
 
 /** The place where the text cursor is. Worker thread. */
@@ -66,13 +72,21 @@ class CaretWriter(private val caret: Caret) : Writer {
     }
 
     override fun finish(final: String) = if (show(final, "", true)) "" else live.rest(final)
+
+    override val tail get() = if (fresh) "" else live.tail
+    override fun untouched() = !fresh && field != null && caret.field == field && caret.before(live.current.length + 1)?.endsWith(live.current) == true
+    override fun swap(new: String): Boolean {
+        if (!untouched()) return false
+        live.swap(new).let { if (it.back > 0 || it.add.isNotEmpty()) caret.replace(it.back, it.add) }
+        return true
+    }
 }
 
 /** Before Android 13: sets the whole text of the field. */
 class NodeWriter(private val node: AccessibilityNodeInfo?) : Writer {
     private val live = LiveText()
     private var head = ""
-    private var tail = ""
+    private var after = ""
     private var set: String? = null
 
     private fun text(n: AccessibilityNodeInfo) = if (n.isShowingHintText) "" else n.text?.toString() ?: ""
@@ -84,12 +98,16 @@ class NodeWriter(private val node: AccessibilityNodeInfo?) : Writer {
         if (now != set) {
             val at = n.textSelectionStart.let { if (it in 0..now.length) it else now.length }
             head = now.substring(0, at)
-            tail = now.substring(at)
+            after = now.substring(at)
             live.leave(LiveText.needsNoSpace(head))
         }
         val e = live.next(final, partial, last)
         if (e.back == 0 && e.add.isEmpty()) { set = now; return true }
-        val all = head + live.current + tail
+        return put(n)
+    }
+
+    private fun put(n: AccessibilityNodeInfo): Boolean {
+        val all = head + live.current + after
         val ok = n.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply { putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, all) })
         val at = head.length + live.current.length
         n.performAction(AccessibilityNodeInfo.ACTION_SET_SELECTION, Bundle().apply {
@@ -101,12 +119,23 @@ class NodeWriter(private val node: AccessibilityNodeInfo?) : Writer {
     }
 
     override fun finish(final: String) = if (show(final, "", true)) "" else LiveText.plain(final)
+
+    override val tail get() = if (set == null) "" else live.tail
+    override fun untouched() = node != null && set != null && node.refresh() && node.isEditable && node.isFocused && text(node) == set
+    override fun swap(new: String): Boolean {
+        if (!untouched()) return false
+        live.swap(new)
+        return put(node!!)
+    }
 }
 
 /** Writes only what is final, a sentence at a time. */
 class Sentences(private val w: Writer) : Writer {
     override fun show(final: String, partial: String, last: Boolean) = w.show(final, "", last)
     override fun finish(final: String) = w.finish(final)
+    override val tail get() = w.tail
+    override fun untouched() = w.untouched()
+    override fun swap(new: String) = w.swap(new)
 }
 
 /** Writes every sentence in the other language, once it is complete: nothing that is written changes under the reader's eyes. */

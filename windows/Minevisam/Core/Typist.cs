@@ -22,10 +22,10 @@ public sealed class Typist : IDisposable
     public bool TypedAnything { get; private set; }
 
     /// <param name="secret">Whether the user is where a password goes: nothing is written there.</param>
-    public Typist(IntPtr target, bool live, Func<int, int, bool> isOurButton, Func<bool> secret)
+    public Typist(IntPtr target, bool live, Func<int, int, bool> isOurButton, Func<bool> secret, Func<int, bool>? isOurKey = null)
     {
         (_target, _live, _secret) = (target, live, secret);
-        _user = new UserInput(isOurButton);
+        _user = new UserInput(isOurButton, isOurKey ?? (_ => false));
     }
 
     public static string[] Words(string s) => s.Split(' ', StringSplitOptions.RemoveEmptyEntries);
@@ -74,8 +74,16 @@ public sealed class Typist : IDisposable
         var want = Join(words);
         if (want.Length > 0 && !_glue && want[0] != '\n') want = " " + want;
         if (want == _cur) return true;
-        if (!WaitForModifiers()) return false;
+        if (!Put(want)) return false;
+        _typed = [.. words];
+        TypedAnything |= want.Length > 0;
+        return true;
+    }
 
+    /// <summary>Changes the end of what is in the field, from the first letter that is not the same.</summary>
+    private bool Put(string want)
+    {
+        if (!WaitForModifiers()) return false;
         var same = 0;
         while (same < want.Length && same < _cur.Length && want[same] == _cur[same]) same++;
         if (same > 0 && char.IsHighSurrogate(want[same - 1])) same--;
@@ -83,9 +91,21 @@ public sealed class Typist : IDisposable
         for (var i = same; i < _cur.Length; i++) if (!char.IsLowSurrogate(_cur[i])) back++;
         Send(back, want[same..]);
         _cur = want;
-        _typed = [.. words];
-        TypedAnything |= want.Length > 0;
         return true;
+    }
+
+    /// <summary>After <see cref="Finish"/>: the end of the text that can still be changed.</summary>
+    public string Tail => _cur.Trim();
+
+    /// <summary>The user has done nothing since, and is still there.</summary>
+    public bool Untouched => !_user.HasMoved && Native.GetForegroundWindow() == _target && !_secret();
+
+    /// <summary>Another text in the place of <see cref="Tail"/>.</summary>
+    public bool Rewrite(string text)
+    {
+        if (!Untouched) return false;
+        var at = _cur.IndexOf(Tail, StringComparison.Ordinal);
+        return Put(_cur[..at] + text + _cur[(at + Tail.Length)..]);
     }
 
     /// <summary>All text is final. Returns what could not be written ("" if all was).</summary>
@@ -94,7 +114,7 @@ public sealed class Typist : IDisposable
         var ok = Show(final, "", true);
         if (ok)
         {
-            if (TypedAnything && !_cur.EndsWith('\n') && Native.GetForegroundWindow() == _target) Send(0, " ");
+            if (TypedAnything && !_cur.EndsWith('\n') && Native.GetForegroundWindow() == _target) { Send(0, " "); _cur += " "; }
             return "";
         }
         return Join(Words(final).Skip(_skip)).Trim();
@@ -189,13 +209,14 @@ public sealed class Typist : IDisposable
 
         private readonly HookProc _key, _mouse;
         private readonly Func<int, int, bool> _isOurs;
+        private readonly Func<int, bool> _isOurKey;
         private readonly ManualResetEventSlim _up = new();
         private uint _thread;
         private int _moved; // 1: moved, 2: moved by Enter
 
-        public UserInput(Func<int, int, bool> isOurs)
+        public UserInput(Func<int, int, bool> isOurs, Func<int, bool> isOurKey)
         {
-            _isOurs = isOurs;
+            (_isOurs, _isOurKey) = (isOurs, isOurKey);
             _key = OnKey;
             _mouse = OnMouse;
             new Thread(() =>
@@ -212,6 +233,8 @@ public sealed class Typist : IDisposable
             _up.Wait(1000);
         }
 
+        public bool HasMoved => _moved != 0;
+
         public bool TakeMoved(out bool enter)
         {
             var m = Interlocked.Exchange(ref _moved, 0);
@@ -226,7 +249,7 @@ public sealed class Typist : IDisposable
                 var vk = Marshal.ReadInt32(l);
                 var injected = (Marshal.ReadInt32(l, 8) & 0x10) != 0;
                 var modifier = vk is >= 0x10 and <= 0x12 or >= 0xA0 and <= 0xA5 or 0x5B or 0x5C or 0x14;
-                if (!injected && !modifier) Interlocked.Exchange(ref _moved, vk == 0x0D ? 2 : 1);
+                if (!injected && !modifier && !_isOurKey(vk)) Interlocked.Exchange(ref _moved, vk == 0x0D ? 2 : 1);
             }
             return CallNextHookEx(IntPtr.Zero, code, w, l);
         }

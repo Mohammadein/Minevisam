@@ -207,15 +207,8 @@ class MainActivity : Access() {
             addView(translate)
             visibility = View.INVISIBLE // keeps its place, so that nothing jumps
         }
-        // beside the button, not in it: there is only the wave
-        val hint = label(tr("بزن روش و حرف بزن", "Tap it and speak"), 15f, R.color.mut).apply {
-            textAlignment = View.TEXT_ALIGNMENT_CENTER
-            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO // the button says it itself
-            layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 8)
-        }
         val p = Practice(this, said) { live, _ ->
             ready(false)
-            hint.visibility = if (live) View.INVISIBLE else View.VISIBLE
             other?.cancel()
             other = null
             under.show(null)
@@ -227,21 +220,21 @@ class MainActivity : Access() {
         p.button.setOnClickListener { if (mic) p.toggle() else askMic() }
 
         val names = listOf("fa" to tr("فارسی", "Persian"), "en" to tr("انگلیسی", "English"))
-        val (language, languageName) = row(tr("زبان گفتار", "Speech language")) { pick(tr("به چه زبانی حرف می‌زنی؟", "Which language do you speak?"), names, settings.language) { settings.language = it } }
-        val (english, _) = toggle(tr("کلمه‌های انگلیسی وسط فارسی", "English words inside Persian"), settings.english) { settings.english = !settings.english; it.isChecked = settings.english }
-        val (words, count) = row(tr("کلمه‌های من", "My words")) { startActivity(Intent(this, WordsActivity::class.java)) }
+        val (language, languageName) = row(R.drawable.i_speech, tr("زبان گفتار", "Speech language")) { pick(tr("به چه زبانی حرف می‌زنی؟", "Which language do you speak?"), names, settings.language) { settings.language = it } }
+        val (english, _) = toggle(R.drawable.i_english, tr("کلمه‌های انگلیسی وسط فارسی", "English words inside Persian"), settings.english) { settings.english = !settings.english; it.isChecked = settings.english }
+        val (words, count) = row(R.drawable.i_words, tr("کلمه‌های من", "My words")) { startActivity(Intent(this, WordsActivity::class.java)) }
         // only Android itself can turn it on and off
-        val (floating, isOn) = toggle(tr("دکمهٔ شناور", "Floating button"), button) { if (button) openAccessibility() else explain() }
-        val (keys, keysOn) = row(tr("کیبورد صوتی", "Voice keyboard")) { voiceKeyboard() }
-        val (sound, _) = row(tr("صدا و فایل به متن", "Sound and files to text")) { startActivity(Intent(this, TranscriptActivity::class.java)) }
-        val (before, _) = row(tr("سابقهٔ گفته‌ها", "What I said")) { startActivity(Intent(this, HistoryActivity::class.java)) }
-        val (helps, _) = row(tr("راهنما", "Help")) { startActivity(Intent(this, HelpActivity::class.java)) }
-        val (more, _) = row(tr("تنظیمات", "Settings")) { startActivity(Intent(this, SettingsActivity::class.java)) }
+        val (floating, isOn) = toggle(R.drawable.i_button, tr("دکمهٔ شناور", "Floating button"), button) { if (button) openAccessibility() else explain() }
+        val (keys, keysOn) = row(R.drawable.i_keyboard, tr("کیبورد صوتی", "Voice keyboard")) { voiceKeyboard() }
+        val (sound, _) = row(R.drawable.i_files, tr("صدا و فایل به متن", "Sound and files to text")) { startActivity(Intent(this, TranscriptActivity::class.java)) }
+        val (before, _) = row(R.drawable.i_history, tr("سابقهٔ گفته‌ها", "What I said")) { startActivity(Intent(this, HistoryActivity::class.java)) }
+        val (helps, _) = row(R.drawable.i_help, tr("راهنما", "Help")) { startActivity(Intent(this, HelpActivity::class.java)) }
+        val (more, _) = row(R.drawable.i_settings, tr("تنظیمات", "Settings")) { startActivity(Intent(this, SettingsActivity::class.java)) }
         val rows = listOf(language, english, words, sound, floating, keys, before, helps, more).associateWith { ruled(it) }
         (rows.getValue(english) as LinearLayout).addView(note(tr("روشن: برنامه رو update کن\nخاموش: برنامه رو آپدیت کن", "On: \u2067برنامه رو update کن\u2069\nOff: \u2067برنامه رو آپدیت کن\u2069")))
 
         show(column(
-            column(top, under, tools, p.button, hint).apply { pad(24, 24, 24, 0) },
+            column(top, under, tools, p.button).apply { pad(24, 24, 24, 0) },
             column(*rows.values.toTypedArray()).apply { pad(24, 20, 24, 28) },
         ), still = fresh)
 
@@ -257,7 +250,6 @@ class MainActivity : Access() {
             p.button.unfold(if (Lang.en) 950 else 1850) // when the headline is written
             arrive(rows.values.toList())
             buddy.arrive(if (Lang.en) 950 else 1850)
-            if (!calm) hint.run { alpha = 0f; animate().alpha(1f).setStartDelay(if (Lang.en) 1450 else 2350).setDuration(500) }
         }
     }
 

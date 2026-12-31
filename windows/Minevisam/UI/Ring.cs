@@ -59,6 +59,39 @@ internal abstract class Beside : Window
 
     protected void Stay() => _until = Voice.Now + _wait;
 
+    /// <summary>Asked now and then: it is of no use any more.</summary>
+    protected Func<bool>? Useless;
+
+    /// <summary>Whether a screen point (pixels) is on it. Any thread.</summary>
+    public bool Covers(int x, int y) => _box.Contains(x, y);
+    private Rect _box;
+
+    /// <summary>In a dark card over the button, or under it; never out of the screen.</summary>
+    /// <param name="middle">Of the button; <paramref name="room"/> is around it, in WPF units.</param>
+    /// <param name="off">Half of the button's height, and some air.</param>
+    protected void Card(FrameworkElement inner, double wide, Point middle, double off, Rect room)
+    {
+        const double shade = 12;
+        var card = new Border
+        {
+            Width = wide, Margin = new Thickness(shade), CornerRadius = new CornerRadius(20), Background = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), BorderBrush = Line.Frozen(Color.FromArgb(0x38, 255, 255, 255)), BorderThickness = new Thickness(1), Child = inner,
+            Effect = new DropShadowEffect { BlurRadius = 13, ShadowDepth = 3, Direction = 270, Opacity = 0.38, Color = Color.FromRgb(6, 14, 10) }, FlowDirection = Lang.Flow,
+        };
+        Content = card;
+        card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        (Width, Height) = (card.DesiredSize.Width, card.DesiredSize.Height);
+        var up = -room.Top >= Height + off || -room.Top > room.Bottom;
+        Left = middle.X + Math.Clamp(-Width / 2, room.Left - shade, Math.Max(room.Left - shade, room.Right - Width + shade));
+        Top = middle.Y + (up ? -off - Height + shade : off - shade);
+        var size = new ScaleTransform();
+        (card.RenderTransform, card.RenderTransformOrigin) = (size, new Point(0.5, up ? 1 : 0));
+        Motion.Come(card, OpacityProperty, 0, 1, 0, 0.2, Motion.Out);
+        Motion.Come(size, ScaleTransform.ScaleXProperty, 0.92, 1, 0, 0.2, Motion.Out);
+        Motion.Come(size, ScaleTransform.ScaleYProperty, 0.92, 1, 0, 0.2, Motion.Out);
+        Appear();
+        _box = new Rect(PointToScreen(new Point(shade, shade)), PointToScreen(new Point(Width - shade, Height - shade)));
+    }
+
     /// <summary>Whether the mouse is on something that can be chosen.</summary>
     protected abstract bool Over { get; }
 
@@ -67,6 +100,7 @@ internal abstract class Beside : Window
         bool Pressed(int k) => (Native.GetAsyncKeyState(k) & 0x8001) != 0; // now, or since it was last asked
         var elsewhere = Pressed(1) | Pressed(2) | Pressed(4);
         if (Held) return;
+        if (Useless?.Invoke() == true) { Leave(); return; }
         if (Over) { Stay(); return; }
         if (elsewhere || Pressed(Escape) || Voice.Now > _until) Leave();
     }
@@ -254,7 +288,6 @@ internal sealed class PhraseList : Beside
     /// <param name="off">Half of the button's height, and some air.</param>
     public PhraseList(Point middle, double off, Rect room, IReadOnlyList<string> all, Action<string> act) : base(12, false)
     {
-        const double wide = 300, shade = 12;
         foreach (var t in all)
         {
             if (_rows.Children.Count > 0) _rows.Children.Add(new Border { Height = 1, Background = Line.Frozen(Color.FromArgb(0x24, 255, 255, 255)), Margin = new Thickness(18, 0, 18, 0) });
@@ -268,24 +301,7 @@ internal sealed class PhraseList : Beside
             b.Click += (_, _) => { if (!IsHitTestVisible) return; Leave(); act(t); };
             _rows.Children.Add(b);
         }
-        var card = new Border
-        {
-            Width = wide, Margin = new Thickness(shade), CornerRadius = new CornerRadius(20), Background = Line.Frozen(Color.FromRgb(0x0E, 0x15, 0x12)), BorderBrush = Line.Frozen(Color.FromArgb(0x38, 255, 255, 255)), BorderThickness = new Thickness(1), Child = _rows,
-            Effect = new DropShadowEffect { BlurRadius = 13, ShadowDepth = 3, Direction = 270, Opacity = 0.38, Color = Color.FromRgb(6, 14, 10) }, FlowDirection = Lang.Flow,
-        };
-        Content = card;
-        card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
-        (Width, Height) = (card.DesiredSize.Width, card.DesiredSize.Height);
-        // over the button, or under it; never out of the screen
-        var up = -room.Top >= Height + off || -room.Top > room.Bottom;
-        Left = middle.X + Math.Clamp(-Width / 2, room.Left - shade, Math.Max(room.Left - shade, room.Right - Width + shade));
-        Top = middle.Y + (up ? -off - Height + shade : off - shade);
-        var size = new ScaleTransform();
-        (card.RenderTransform, card.RenderTransformOrigin) = (size, new Point(0.5, up ? 1 : 0));
-        Motion.Come(card, OpacityProperty, 0, 1, 0, 0.2, Motion.Out);
-        Motion.Come(size, ScaleTransform.ScaleXProperty, 0.92, 1, 0, 0.2, Motion.Out);
-        Motion.Come(size, ScaleTransform.ScaleYProperty, 0.92, 1, 0, 0.2, Motion.Out);
-        Appear();
+        Card(_rows, 300, middle, off, room);
     }
 
     protected override bool Over => _rows.IsMouseOver;

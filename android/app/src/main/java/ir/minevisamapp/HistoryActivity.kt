@@ -43,8 +43,8 @@ class HistoryActivity : Access() {
         else if (all.isEmpty()) list.addView(label(tr("هنوز چیزی اینجا نیست. هر چی بگی اینجا می‌مونه، فقط هم روی گوشی خودت.", "Nothing yet. What you say is kept here, on this phone only."), 15f, R.color.mut))
         else list.addView(label(tr("این‌ها فقط روی گوشی خودته. اگه نخواستی، از تنظیمات خاموشش کن.", "On this phone only. You can turn it off in the settings."), 14f, R.color.mut).apply { pad(0, 0, 0, 14) })
         for (s in all.take(most)) list.addView(ruled(item(s)))
-        if (all.size > most) list.addView(ruled(quiet(tr("بیشتر", "More")) { most += 40; fill() }))
-        if (all.isNotEmpty()) list.addView(ruled(quiet(tr("پاک کردن همه", "Delete all")) { ask() }))
+        if (all.size > most) list.addView(ruled(quiet(tr("بیشتر", "More"), R.drawable.i_add) { most += 40; fill() }))
+        if (all.isNotEmpty()) list.addView(ruled(quiet(tr("پاک کردن همه", "Delete all"), R.drawable.i_delete) { ask() }))
     }
 
     private fun item(s: History.Said): View {
@@ -106,7 +106,7 @@ class HistoryActivity : Access() {
     private fun ask() = open(
         tr("همه‌اش پاک بشه؟", "Delete everything you said?"),
         label(tr("دیگه نمی‌شه برشون گردوند.", "This cannot be undone."), 15.5f, R.color.mut).apply { layoutParams = size(MATCH_PARENT, WRAP_CONTENT) },
-        go(tr("همه رو پاک کن", "Delete all")) { save(emptyList()); close() },
+        go(tr("همه رو پاک کن", "Delete all"), R.drawable.i_delete) { save(emptyList()); close() },
         quiet(tr("نه", "No")) { close() },
     )
 }

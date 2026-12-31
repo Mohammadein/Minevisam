@@ -44,6 +44,17 @@ class LiveText {
         glue = glued
     }
 
+    /** What is written is changed to [new], after all: the edit for it. */
+    fun swap(new: String): Edit {
+        val want = current.substring(0, current.length - tail.length) + new
+        var same = want.commonPrefixWith(current).length
+        if (same > 0 && (want.getOrNull(same - 1)?.isHighSurrogate() == true)) same--
+        return Edit(current.length - same, want.substring(same)).also { current = want }
+    }
+
+    /** What can still be changed, without the space before it. */
+    val tail get() = current.trimStart()
+
     /** The words of the whole text that are not written. */
     fun rest(final: String) = words(final).drop(skip + typed.size).let(::join)
 

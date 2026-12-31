@@ -6,7 +6,7 @@
   <Grid x:Name="Root" RenderTransformOrigin="0.5,0.5">
   <Grid.RenderTransform><ScaleTransform x:Name="Size"/></Grid.RenderTransform>
   <!-- apart from what is on it: this is what gets see-through -->
-  <Border x:Name="Disc" Width="{Binding Width, ElementName=Pill}" Height="46" CornerRadius="23" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
+  <Border x:Name="Disc" Width="46" Height="46" CornerRadius="23" HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False"
           Background="#0E1512" BorderBrush="#38FFFFFF" BorderThickness="1" RenderTransform="{Binding RenderTransform, ElementName=Pill}">
     <Border.Effect><DropShadowEffect BlurRadius="13" ShadowDepth="4" Direction="270" Opacity="0.38" Color="#060E0A"/></Border.Effect>
   </Border>
@@ -14,7 +14,7 @@
           Background="Transparent" BorderBrush="Transparent" BorderThickness="1">
     <Border.RenderTransform><TranslateTransform x:Name="Shift"/></Border.RenderTransform>
     <Grid ClipToBounds="True">
-      <ui:BubbleFace x:Name="Face"/>
+      <ui:BubbleFace x:Name="Face" Width="44" Height="44" HorizontalAlignment="Center" VerticalAlignment="Center"/>
       <TextBlock x:Name="Words" Foreground="White" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="NoWrap" Opacity="0" IsHitTestVisible="False"/>
     </Grid>
   </Border>

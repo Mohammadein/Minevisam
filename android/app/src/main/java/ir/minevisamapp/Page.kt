@@ -14,6 +14,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.os.Build
@@ -185,7 +186,7 @@ abstract class Page : Activity() {
         else -> R.font.vazirmatn_regular
     })
 
-    private fun button(t: String) = Button(this, null, 0).apply {
+    private fun button(t: String, icon: Int = 0) = Lone(this, if (icon == 0) null else getDrawable(icon)).apply {
         text = t
         gravity = Gravity.CENTER
         isClickable = true
@@ -206,19 +207,20 @@ abstract class Page : Activity() {
     }
 
     /** The one main button. */
-    protected fun go(t: String, act: () -> Unit) = button(t).apply {
+    protected fun go(t: String, icon: Int = 0, act: () -> Unit) = button(t, icon).apply {
         look(17f, R.color.bg, 700)
         val shape = GradientDrawable().apply { setColor(getColor(R.color.fg)); cornerRadius = dp(28).toFloat() }
         background = RippleDrawable(ColorStateList.valueOf(RIPPLE), shape, null)
         stateListAnimator = AnimatorInflater.loadStateListAnimator(context, R.animator.press)
         minHeight = dp(56)
-        pad(20, 6, 20, 6)
+        pad(if (icon == 0) 20 else 54, 6, 20, 6)
         layoutParams = size(MATCH_PARENT, WRAP_CONTENT, top = 14, bottom = 4)
         setOnClickListener { act() }
     }
 
     /** The button under it, that only is a word. */
-    protected fun quiet(t: String, act: () -> Unit) = button(t).apply {
+    protected fun quiet(t: String, icon: Int = 0, act: () -> Unit) = button(t, icon).apply {
+        if (icon != 0) pad(34, 0, 0, 0)
         look(16f, weight = 600)
         background = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, GradientDrawable().apply { setColor(-1); cornerRadius = dp(25).toFloat() })
         minHeight = dp(50)
@@ -343,33 +345,35 @@ abstract class Page : Activity() {
     /** A line, and under it the row. */
     protected fun ruled(row: View) = column(rule(), row)
 
-    private fun line(title: String, height: Int, act: () -> Unit) = LinearLayout(this).apply {
+    /** [icon]: what belongs to it, of design/icons; 0: none. */
+    private fun line(icon: Int, title: String, height: Int, act: () -> Unit) = LinearLayout(this).apply {
         gravity = Gravity.CENTER_VERTICAL
         minimumHeight = dp(height)
         background = RippleDrawable(ColorStateList.valueOf(RIPPLE), null, GradientDrawable().apply { setColor(-1) })
+        if (icon != 0) addView(icon(icon, R.color.fg), LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(12) })
         addView(label(title, 16f, weight = 500), LinearLayout.LayoutParams(0, WRAP_CONTENT, 1f).apply { marginEnd = dp(12) })
         setOnClickListener { act() }
     }
 
     /** Leads somewhere; the second is its value, to change later. */
-    protected fun row(title: String, value: String = "", act: () -> Unit): Pair<View, TextView> {
+    protected fun row(icon: Int, title: String, value: String = "", act: () -> Unit): Pair<View, TextView> {
         val v = label(value, 15f, R.color.mut)
-        return line(title, 57, act).apply {
+        return line(icon, title, 57, act).apply {
             addView(v, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { marginEnd = dp(12) })
             addView(icon(R.drawable.ic_chevron, R.color.fg, mirrored = true), LinearLayout.LayoutParams(dp(20), dp(20)))
         } to v
     }
 
-    protected fun toggle(title: String, on: Boolean, act: (Toggle) -> Unit): Pair<View, Toggle> {
+    protected fun toggle(icon: Int, title: String, on: Boolean, act: (Toggle) -> Unit): Pair<View, Toggle> {
         val t = Toggle(this).apply { isChecked = on; jumpDrawablesToCurrentState(); importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO }
-        return line(title, 57) { act(t) }.apply {
+        return line(icon, title, 57) { act(t) }.apply {
             addView(t)
             says(title, Switch::class.java) { t.isChecked }
         } to t
     }
 
     /** One of a few choices. */
-    protected fun choice(title: String, on: Boolean, act: () -> Unit) = line(title, 59, act).apply {
+    protected fun choice(title: String, on: Boolean, act: () -> Unit) = line(0, title, 59, act).apply {
         (getChildAt(0) as TextView).setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
         addView(View(this@Page).apply {
             background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(if (on) 7 else 2), getColor(if (on) R.color.on else R.color.off)) }
@@ -396,6 +400,24 @@ abstract class Page : Activity() {
         private val AFTER = longArrayOf(0, 50, 90, 130, 160, 190, 210, 230, 240)
         private val OUT = PathInterpolator(0.23f, 1f, 0.32f, 1f)
         val CAUTION get() = tr("ترجمه ممکنه اشتباه داشته باشه؛ جاهای مهم رو با متن اصلی مقایسه کن.", "Translations can contain mistakes: compare what matters with the original.")
+    }
+}
+
+/** A button whose picture stands right beside the text, and not at the edge; the room for it is in the padding. */
+@SuppressLint("ViewConstructor", "AppCompatCustomView")
+class Lone(c: Context, private val picture: Drawable?) : Button(c, null, 0) {
+    override fun onDraw(c: Canvas) {
+        super.onDraw(c)
+        val p = picture ?: return
+        val l = layout ?: return
+        val wide = (0 until l.lineCount).maxOf { l.getLineWidth(it) }
+        val middle = (compoundPaddingLeft + width - compoundPaddingRight) / 2f
+        val side = dp(22)
+        val x = (if (layoutDirection == LAYOUT_DIRECTION_RTL) middle + wide / 2 + dp(12) else middle - wide / 2 - dp(12) - side).toInt()
+        val y = (height - side) / 2
+        p.setTint(currentTextColor)
+        p.setBounds(x, y, x + side, y + side)
+        p.draw(c)
     }
 }
 

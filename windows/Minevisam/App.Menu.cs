@@ -104,7 +104,7 @@ public partial class App
             {
                 var ok = here && Native.GetForegroundWindow() == window && Typist.WaitForModifiers();
                 if (ok) Typist.Send(window, 0, t.ReplaceLineEndings("\n") + " ");
-                else OnMain(() => { if (Take(t)) _bubble.Note(T("کپی شد. هر جا خواستی با Ctrl+V بچسبونش.", "Copied. Paste it where you like with Ctrl+V."), 5); });
+                else OnMain(() => Tell(t, T("عبارتت کپی شد", "Your phrase is copied")));
             });
         });
     }

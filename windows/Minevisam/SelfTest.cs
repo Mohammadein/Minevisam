@@ -26,6 +26,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
         app.NoTyping = true;
         if (Environment.GetEnvironmentVariable("MINEVISAM_QUEUE") is { Length: > 0 } files) { Queue(Directory.GetFiles(files)); return; }
         if (Environment.GetEnvironmentVariable("MINEVISAM_DOUBTS") is { Length: > 0 } doubtful) { Doubts(doubtful); return; }
+        if (Environment.GetEnvironmentVariable("MINEVISAM_LIVE") is { Length: > 0 } live) { Live(live); return; }
         File.WriteAllText(Path.Combine(folder, "checks.txt"), Checks());
         T Hidden<T>(T w) where T : Window
         {
@@ -84,6 +85,7 @@ internal sealed class SelfTest(App app, string wav, string folder)
                         e.Recording(false);
                         After(3600, () => { Picture(e, "home-english.png"); Picture(a, "about-english.png"); e.ShowMore(true); });
                         After(4300, () => { Picture(e, "settings-english.png"); Pages(e, "english"); });
+                        After(2600, () => New(bubble, e));
                         After(19000, app.Shutdown);
                     });
                 };
@@ -145,6 +147,64 @@ internal sealed class SelfTest(App app, string wav, string folder)
         Strip("acts.png", UI.Act.All.Length, 48, (d, y, t) => { d.DrawEllipse(dark, null, new Point(12, 0), 22, 22); UI.Line.Mic(d, 12, 0, 1, 1, UI.Act.All[y].At(t)); });
         Strip("shape-wheel.png", 1, 48, (d, _, t) => { d.DrawEllipse(dark, null, new Point(12, 0), 22, 22); UI.Line.Mic(d, 12, 0, 1, 1, UI.Act.Still, t); });
         Strip("shape-line.png", 1, 110, (d, _, t) => { d.DrawRoundedRectangle(dark, null, new Rect(-10, -22, 104, 44), 22, 22); UI.Line.Melt(d, 72, 0, UI.Line.Mix(72, 77, t), UI.Line.Mix(72, 2, t), t); });
+    }
+
+    /// <summary>The small line, how the button comes, the cards beside it, and the user's own shortcut.</summary>
+    private void New(UI.Bubble bubble, UI.SettingsWindow e)
+    {
+        const string back = "#E7EAEE";
+        (bubble.Translates, bubble.English) = (false, false);
+        bubble.Want(false);
+        After(1100, () => bubble.Want(true));
+        foreach (var ms in new[] { 60, 200, 330, 400, 480, 900, 1900 }) After(1100 + ms, () => Picture(bubble, $"comes-{ms}.png", back));
+        After(3200, () => { bubble.Want(false); bubble.Shape(true, true); });
+        After(3700, () => bubble.Want(true));
+        foreach (var ms in new[] { 80, 250, 500, 900, 1500 }) After(3700 + ms, () => Picture(bubble, $"line-comes-{ms}.png", back));
+        foreach (var ms in new[] { 7200, 7450, 7700, 8000 }) After(3700 + ms, () => Picture(bubble, $"line-wave-{ms}.png", back));
+        After(5400, () => bubble.Recording(true));
+        After(6400, () => { Picture(bubble, "line-recording.png", back); bubble.Recording(false); });
+        After(7000, () => bubble.Note("چیزی نشنیدم. دوباره بزن."));
+        After(7700, () => Picture(bubble, "line-message.png", back));
+        UI.Lang.Set("fa");
+        var room = new Rect(-900, -900, 1800, 946);
+        var told = new UI.Told(new Point(-5000, 700), 31, room, "متنت کپی شد", "هر جا خواستی Ctrl+V بزن.", "فردا ساعت ده جلسه داریم، لطفاً فایل رو برای همه بفرست و بهشون بگو که presentation رو هم بیارن؛ اگه کسی نمی‌رسه، زودتر خبر بده.", null);
+        var not = new UI.Told(new Point(-4500, 700), 31, room, "متنت اینجاست، ولی کپی نشد", "یه برنامهٔ دیگه جلوش رو گرفته.", "فردا ساعت ده جلسه داریم", () => true);
+        const string said = "سلام، فردا یه میتین دارم و باید presentation رو آماده کنم. آخر هفته هم نتفلیکست ببینیم؟";
+        Core.Doubt Place(string x, string other) => new(said.IndexOf(x), said.IndexOf(x) + x.Length, other);
+        var ask = new UI.DoubtCard(new Point(-4000, 700), 31, room, new Core.Fixes(said, [Place("میتین", "میتینگ"), Place("نتفلیکست", "Netflix")]), (_, _) => true, () => false);
+        After(500, () => { Picture(told, "card-copied.png", back); Picture(not, "card-not-copied.png", back); Picture(ask, "card-doubts.png", back); told.Leave(); not.Leave(); ask.Leave(); });
+        UI.Lang.Set("en");
+        After(12500, () => { e.ShowMore(false); e.AskKeys(); });
+        After(13200, () => { e.Catch("Ctrl+C"); e.UpdateLayout(); Picture(e, "keys-not.png"); e.Catch("Ctrl+Alt+Oem3"); e.UpdateLayout(); Picture(e, "keys.png"); e.CloseSheet(); });
+    }
+
+    /// <summary>What is said into the button, clip by clip: how long the second reading takes.</summary>
+    private async void Live(string from)
+    {
+        var r = new System.Text.StringBuilder();
+        double sound = 0, time = 0;
+        int n = 0, words = 0, places = 0;
+        foreach (var path in Directory.GetFiles(from, "*.wav"))
+        {
+            var all = new List<float[]>();
+            var speech = new Core.Speech("en-fa", "fa", false, true, "", "lines");
+            var text = new System.Text.StringBuilder();
+            var found = await Task.Run(() =>
+            {
+                void Give(Core.Update u) { text.Length -= Math.Min(u.Back, text.Length); text.Append(u.Commit); }
+                using (var s = app.Hear(speech)) { Core.Sound.Read(path, () => false, (x, _) => { all.Add([.. x]); Give(s.Push(x)); }); Give(s.Finish()); }
+                return app.Doubts(all, speech, Core.Typist.Plain(text.ToString()), () => false);
+            });
+            var shown = Core.Typist.Plain(text.ToString());
+            var secs = all.Sum(x => x.Length) / 16000.0;
+            if (n++ > 0) (sound, time) = (sound + secs, time + app.Rechecked); else r.AppendLine("the first one, with loading:");
+            words += shown.Split(' ').Length;
+            places += found.Count;
+            r.AppendLine($"{secs:0.0} s of sound, {app.Rechecked:0.00} s: {shown} | {string.Join(" / ", found.Select(d => $"{shown[d.Start..d.End]} -> {d.Other}"))}");
+        }
+        r.AppendLine($"{n} clips, {sound:0} s of sound, {time / Math.Max(1, n - 1):0.00} s each, {words} words, {places} doubts");
+        File.WriteAllText(Path.Combine(folder, "live.txt"), r.ToString());
+        app.Shutdown();
     }
 
     /// <summary>The menu around the button, in the middle, at a side and in a corner; and the phrases.</summary>
@@ -335,11 +395,19 @@ internal sealed class SelfTest(App app, string wav, string folder)
             }
             Same($"menu of {n}", "0", $"{bad}");
         }
+        var fix = new Core.Fixes("یک دو سه چهار", [new(3, 5, "دوازده"), new(6, 8, "سی")]);
+        fix.Swap(0); fix.Swap(1);
+        var both = fix.Text;
+        fix.Swap(0);
+        Same("words swapped", "یک دوازده سی چهار / یک دو سی چهار / سه", $"{both} / {fix.Text} / {fix.Row(1).Other}");
+        Same("keys that may be taken", "True True True True False False False False", string.Join(' ', new[] { "Ctrl+Shift+Space", "F8", "Ctrl+Alt+Oem3", "Shift+Win+B", "Ctrl+C", "A", "Alt+F4", "Shift+A" }.Select(Core.Shortcut.Free)));
+        Same("keys", "(6, 32) (0, 119) (3, 192) (3, 53)", string.Join(' ', new[] { "Ctrl+Shift+Space", "F8", "Ctrl+Alt+Oem3", Core.Shortcut.Write(System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Alt, System.Windows.Input.Key.D5) }.Select(Core.Shortcut.Read)));
         s.AllPhrases = ["a", "", "c", "", ""];
         Same("phrases", "a||c||", string.Join('|', new Core.Settings { Phrases = [.. s.Phrases, "more"] }.AllPhrases));
         Same("phrases of an old version", "||||", string.Join('|', new Core.Settings().AllPhrases));
         Same("same words", "True False", $"{Core.Field.Same("سلام\r\nخوبی؟ ", "سلام\nخوبی؟")} {Core.Field.Same("a b", "a c")}");
         try { Same("share", "Title", Core.Share.Try("متن", "Title")); } catch (Exception e) { r.AppendLine("WRONG share: " + e); }
+        Same("icons of the help", "", string.Join(' ', UI.Help.All.Where(h => h.Icon == "help").Select(h => h.Id)));
         Same("help", "0", $"{UI.Help.All.Count(h => h.Title.Length == 0 || h.Paragraphs.Length == 0)}");
         // only looks: nothing is paused
         try { var n = 0; Task.Run(() => Core.Hush.Sessions((_, k) => { if (k is < 0 or > 5) throw new InvalidDataException(); n++; })).Wait(); r.AppendLine($"ok media controls answer, {n} players"); }

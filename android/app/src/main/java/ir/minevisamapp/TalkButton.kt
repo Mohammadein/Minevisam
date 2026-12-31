@@ -14,7 +14,7 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import android.widget.Button
 
-/** The wide button with the line in it: in the app's pages only the line, on the voice keyboard with a text below it. */
+/** The wide button with the line in it: in the app's pages the line and a hint beside it, on the voice keyboard with a text below it. */
 @SuppressLint("ViewConstructor")
 class TalkButton(c: Context, private val voice: Voice, private val stacked: Boolean = false) : View(c) {
     private val dp = resources.displayMetrics.density
@@ -23,6 +23,12 @@ class TalkButton(c: Context, private val voice: Voice, private val stacked: Bool
         color = 0xFFD5DFD9.toInt()
         textSize = 15 * resources.displayMetrics.scaledDensity
         typeface = resources.getFont(R.font.vazirmatn_medium)
+    }
+    /** Beside the wave, in white as it is. */
+    private val hint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = -1
+        textSize = 17 * resources.displayMetrics.scaledDensity / dp
+        typeface = resources.getFont(R.font.vazirmatn_semibold)
     }
     private val open = Spring(0f, 220f, 28f)
     private val clock = Clock()
@@ -47,7 +53,7 @@ class TalkButton(c: Context, private val voice: Voice, private val stacked: Bool
 
     private fun changed() {
         contentDescription = when (state) {
-            Talk.State.Idle -> if (message.isEmpty()) TALK else message
+            Talk.State.Idle -> message.ifEmpty { if (stacked) TALK else HINT }
             Talk.State.Recording -> tr("تموم شد، بنویس", "Done, write it")
             Talk.State.Finishing -> WAIT
         }
@@ -114,9 +120,23 @@ class TalkButton(c: Context, private val voice: Voice, private val stacked: Bool
         if (stacked) {
             Line.draw(c, at(mix(w * 0.7f, w - 26, m)), at(mix(w * 0.3f, 26f, m)), h / 2 - 15, 36f, mix(4f, 8f, m), 4f, v, 0.42f * (1 - m))
         } else {
-            val from = w / 2 - 39
+            // the wave and the hint together are in the middle; large letters get smaller before they touch the edge
+            var words = hint.measureText(HINT)
+            val fit = ((w - 48 - 78 - 14) / words).coerceAtMost(1f)
+            words *= fit
+            val from = (w - 78 - 14 - words) / 2
+            val seen = (1 - m * 2.5f) * if (unfolds == 0L) 1f else ((SystemClock.uptimeMillis() - unfolds - 500) / 500f).coerceIn(0f, 1f)
+            if (seen > 0) {
+                hint.alpha = (seen.coerceAtMost(1f) * 255).toInt()
+                val x = from + 78 + 14
+                c.save()
+                c.translate(if (Lang.en) x else w - x - words, h / 2)
+                c.scale(fit, fit)
+                c.drawText(HINT, 0f, -(hint.ascent() + hint.descent()) / 2, hint)
+                c.restore()
+            }
             c.save()
-            if (wave < 1) { val x = (78 + 12) * wave; if (Lang.en) c.clipRect(from - 6, 0f, from - 6 + x, h) else c.clipRect(from + 84 - x, 0f, from + 84, h) }
+            if (wave < 1) { val x = (78 + 12) * wave; if (Lang.en) c.clipRect(from - 6, 0f, from - 6 + x, h) else c.clipRect(w - from + 6 - x, 0f, w - from + 6, h) }
             Line.draw(c, at(mix(from + 78, w - 26, m)), at(mix(from, 62f, m)), h / 2, h * 0.34f, mix(3.5f, 7f, m), 3.5f, v, 0.55f * (1 - m))
             c.restore()
             Line.stop(c, at(36f), h / 2, 18f, m * 2 - 1)
@@ -133,6 +153,7 @@ class TalkButton(c: Context, private val voice: Voice, private val stacked: Bool
     }
 
     private companion object {
+        val HINT get() = tr("بزن روش و حرف بزن", "Tap it and speak")
         val TALK get() = tr("بزن و حرف بزن", "Tap and speak")
         val WAIT get() = tr("یه لحظه", "One moment")
     }

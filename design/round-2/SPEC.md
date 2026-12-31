@@ -133,7 +133,7 @@ Same parts: spoken text, talk button 64, then زبان, انگلیسی با حر
 ## Accessibility
 Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «کمی صبر کن» finishing. Messages are announced. Switches and radios are real ones to TalkBack and Narrator. Everything tappable is at least 48.
 
-## Changes since (user's wishes, 2.1 to 2.8)
+## Changes since (user's wishes, 2.1 to 2.9)
 - All Persian texts are spoken Persian; the wording above is older than the apps' own.
 - The talk button shows only the wave, in the middle.
 - Floating button: a microphone, white with two green eyes, red cradle, on #0E1512. Idle: the disc at 50% by default, the microphone at 80%; full while touched, listening or telling something.
@@ -150,3 +150,9 @@ Names: «نوشتن با صدا» idle, «تمام، بنویس» recording, «�
 - 2.7, Windows has all of this, and what came to Android with 2.6. Its setup is in English, in the colours of the app, light or dark as Windows is.
 - 2.8, files in Persian are always read by the Persian-only model (`fa.tzf`); the setting for it is only about live speech now.
 - 2.8, «کلمه‌های مشکوک رو رنگی کن» in «صدا و فایل به متن», off by default, only when the speech language is Persian: when the text is ready the file is read once more by the other model, after all files and never while somebody dictates. Where the two differ the words are in `doubt` (#9A5700, dark #F2B65C; never red) with a dotted line. The colour means "look here": nothing is changed by itself. A tap opens «کدوم درسته؟» with what is written and the second guess, both alike, and «خودم می‌نویسم»; after a change there is «برگردان». Copies, Word, PDF, the translation and the history get the corrected text, without colours. Not on phones with little memory, and given up when the phone is hot.
+- 2.9, an icon from `design/icons` beside every option, menu entry and setting; see its README. Android gets them as drawables with `node android/icons.mjs`.
+- 2.9, «بزن روش و حرف بزن» stands in the talk button, beside the wave (17, semibold, white, 14 from it), and fades while listening. No line under the button any more.
+- 2.9, the entrance of the floating button: the disc fades in over 320 ms; from 260 ms the microphone scales 0.35 to 1 in 460 ms, cubic-bezier(.3,1.6,.5,1), and waves 1.3 s after the start (not again within a minute). «انیمیشن‌های میکروفون» on the first settings page turns all of its movement off.
+- 2.9, doubtful words after speaking with the floating button, on by default, Persian only: the recording stays in memory (up to 2 minutes), the other model reads it when the text is written, and a dark card beside the button shows up to 3 places. A tap swaps the word, another tap brings it back. Nothing waits for it; it is dropped after 6 s, or when the user goes on. On Android not with «کم‌مصرف».
+- 2.9 (Windows): «شکل دکمه» makes the floating button a small line (66 x 20, larger under the mouse) with the wave of the website, whose movement has a setting; what cannot be written is copied, and a card says «متنت کپی شد»; the shortcut can be any keys the user presses.
+- 2.9, the last word is written after about 0.7 s of silence, not 1.7. «الان», not «الآن».

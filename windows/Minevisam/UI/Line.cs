@@ -103,9 +103,11 @@ internal static class Line
     /// <param name="x0">Where the line ends (left).</param>
     /// <param name="x1">Where it starts (right).</param>
     /// <param name="voice">Null when at rest, with the height <paramref name="rest"/>.</param>
+    /// <param name="rip">Where the wave is that runs along the resting line; past 1.4 there is none.</param>
+    /// <param name="seen">How much of it is drawn already, from its start.</param>
     /// <param name="mark">Size of the «می» around (<paramref name="markX"/>, <paramref name="cy"/>), 0 for none.</param>
     public static void Draw(DrawingContext d, double m, double x0, double x1, double cy, double height, double waves, double stroke,
-        Voice? voice = null, double rest = 0, double mark = 0, double markX = 0)
+        Voice? voice = null, double rest = 0, double mark = 0, double markX = 0, double rip = 9, double seen = 1)
     {
         var now = Voice.Now;
         var phase = voice == null ? 1.2 : Calm ? 0 : now * 7.5 % (2 * Math.PI);
@@ -113,10 +115,11 @@ internal static class Line
         var bump = end != 0 ? (now - end) * 1.9 % 1.3 - 0.15 : 0;
         var pens = PensOf(stroke);
         var before = new Point();
-        for (var i = 0; i < N; i++)
+        for (var i = 0; i < N * seen; i++)
         {
             var u = i / (N - 1.0);
             var a = rest;
+            if (rip < 1.4) a += rest * 0.73 * Math.Exp(-(u - rip) * (u - rip) * 45);
             if (voice != null)
             {
                 a = voice.At(now - u * 0.45);

@@ -74,6 +74,7 @@ public partial class App : Application
         (_bubble.English, _bubble.Translates) = (_s.Language == "en", _s.Translate);
         _bubble.Held += OpenMenu;
         (_bubble.HasMenu, _bubble.Greets) = (_s.Menu, _s.Greets);
+        _bubble.Shape(_s.Slim, _s.SlimMoves);
         _bubble.MenuAsked += () => _tray.ContextMenuStrip!.Show(Forms.Cursor.Position);
         _bubble.Moved += (x, y) => { (_s.X, _s.Y) = (x, y); _s.Save(); };
         _bubble.Look(_s.Scale, _s.Opacity);
@@ -120,14 +121,15 @@ public partial class App : Application
     {
         menu.Items.Clear();
         menu.RightToLeft = Lang.En ? Forms.RightToLeft.No : Forms.RightToLeft.Yes;
-        void Add(string text, Action act, bool on = false) => ((Forms.ToolStripMenuItem)menu.Items.Add(text, null, (_, _) => act())).Checked = on;
-        Add(Lang.T("شروع / پایان", "Start / stop"), Toggle);
+        // Windows shows the tick in the place of the picture
+        void Add(string icon, string text, Action act, bool on = false) => ((Forms.ToolStripMenuItem)menu.Items.Add(text, on ? null : Glyph.Picture(icon, menu.ImageScalingSize.Width, System.Windows.Media.Color.FromRgb(0x20, 0x26, 0x23)), (_, _) => act())).Checked = on;
+        Add("speak", Lang.T("شروع / پایان", "Start / stop"), Toggle);
         menu.Items.Add(new Forms.ToolStripSeparator());
         if (_now == null)
         {
-            Add(Lang.T("فارسی حرف می‌زنم", "Speak Persian"), () => Speak("fa", false), _s.Language == "fa");
-            Add(Lang.T("انگلیسی حرف می‌زنم", "Speak English"), () => Speak("en", false), _s.Language == "en");
-            Add(Lang.T("ترجمه کن و بنویس", "Write the translation"), () => { _s.Translate = !_s.Translate; _s.Save(); Changed(); _window?.Again(); }, _s.Translate);
+            Add("speech", Lang.T("فارسی حرف می‌زنم", "Speak Persian"), () => Speak("fa", false), _s.Language == "fa");
+            Add("speech", Lang.T("انگلیسی حرف می‌زنم", "Speak English"), () => Speak("en", false), _s.Language == "en");
+            Add("translate", Lang.T("ترجمه کن و بنویس", "Write the translation"), () => { _s.Translate = !_s.Translate; _s.Save(); Changed(); _window?.Again(); }, _s.Translate);
             menu.Items.Add(new Forms.ToolStripSeparator());
         }
         // the menu of the button opens over the app the user is in
@@ -135,13 +137,13 @@ public partial class App : Application
         if (!Native.IsShell(front) && !Native.IsOurs(front) && FocusWatcher.App(front) is { Length: > 0 } name)
         {
             var hidden = _s.HiddenApps.Contains(name);
-            Add(Lang.T("توی این برنامه نباشه", "Hide in this app"), () => { if (hidden) _s.HiddenApps.Remove(name); else _s.HiddenApps.Add(name); _s.Save(); ShowOrHide(); }, hidden);
+            Add("hide", Lang.T("توی این برنامه نباشه", "Hide in this app"), () => { if (hidden) _s.HiddenApps.Remove(name); else _s.HiddenApps.Add(name); _s.Save(); ShowOrHide(); }, hidden);
         }
-        Add(Lang.T("یه ساعت دکمه رو نشون نده", "Hide the button for an hour"), () => { _snoozed = DateTime.Now.AddHours(1); ShowOrHide(); });
-        Add(Lang.T("باز کردن برنامه و تنظیمات", "Open the app and settings"), OpenSettings);
-        Add(Lang.T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
+        Add("timer", Lang.T("یه ساعت دکمه رو نشون نده", "Hide the button for an hour"), () => { _snoozed = DateTime.Now.AddHours(1); ShowOrHide(); });
+        Add("settings", Lang.T("باز کردن برنامه و تنظیمات", "Open the app and settings"), OpenSettings);
+        Add("about", Lang.T("درباره و مجوزها", "About and licenses"), AboutWindow.Open);
         menu.Items.Add(new Forms.ToolStripSeparator());
-        Add(Lang.T("خروج", "Quit"), Shutdown);
+        Add("close", Lang.T("خروج", "Quit"), Shutdown);
     }
 
     internal void OpenSettings() => OpenSettings(null);
@@ -170,6 +172,7 @@ public partial class App : Application
         (_bubble.English, _bubble.Translates) = (_s.Language == "en", _s.Translate);
         _bubble.Look(_s.Scale, _s.Opacity);
         (_bubble.HasMenu, _bubble.Greets) = (_s.Menu, _s.Greets);
+        _bubble.Shape(_s.Slim, _s.SlimMoves);
         Theme.Set(_s.Theme);
         ShowOrHide();
     }
@@ -245,15 +248,21 @@ public partial class App : Application
         _shown = page ?? _bubble;
         if (page == null && _focus.Field == FieldKind.Password) { _bubble.Note(Lang.T("جای رمز نمی‌نویسم.", "I do not write where passwords go.")); return; }
 
+        _bubble.PutAway();
         _unload?.Stop();
         var target = Native.GetForegroundWindow();
-        var typist = page != null || NoTyping || Native.IsShell(target) ? null : new Typist(target, _s.LiveTyping, _bubble.Covers, () => _focus.Field == FieldKind.Password);
+        var typist = page != null || NoTyping || Native.IsShell(target) ? null : new Typist(target, _s.LiveTyping, (x, y) => _bubble.Covers(x, y) || _bubble.CardCovers(x, y), new Place(this, target).Closed, Shortcut.IsPressed);
+        // nobody knows whether these windows take text: it is typed, and copied as well
+        var vague = typist != null && !Takes(target) && Unsure(target);
         IAudioSource source = Wav == null ? new Recorder() : new WavSource(Wav);
         // only the button translates: on the app's own page the words are there to be read, and translated with a click
         var other = page == null && _s.Translate ? new Translating(_s.Language == "en") : null;
-        var d = new Dictation(source, Listen, _s.Speech(other == null ? _s.Style : _s.MarkedStyle));
+        var speech = _s.Speech(other == null ? _s.Style : _s.MarkedStyle);
+        var d = new Dictation(source, Listen, speech);
+        var heard = typist != null && other == null && _s.LiveDoubts && _s.Language == "fa" && !Transcript.Small ? new Heard() : null;
         if (source is WavSource wav) wav.Ended += d.Stop;
         d.Sound += Voice.Hear;
+        if (heard != null) d.Sound += heard.Add;
         d.Text += (final, partial) =>
         {
             Dispatcher.BeginInvoke(() => { _lastWord = DateTime.Now; if (_now == d) _shown.Text(final, partial); });
@@ -263,9 +272,16 @@ public partial class App : Application
         {
             var whole = other?.Write(final, true) ?? final;
             var left = typist == null ? Typist.Plain(whole) : typist.Finish(whole);
-            typist?.Dispose();
             if (other is { Failed: true }) left = other.Rest;
-            Dispatcher.BeginInvoke(() => End(page == null ? left : "", Typist.Plain(final), other, error));
+            var check = heard is { Whole: true } && error == null && left.Length == 0 && typist!.Tail.Length > 0;
+            if (!check) typist?.Dispose();
+            var all = Typist.Plain(whole);
+            var copied = vague && left.Length == 0 ? all : null;
+            Dispatcher.BeginInvoke(() =>
+            {
+                End(page == null ? copied ?? left : "", Typist.Plain(final), other, error, copied != null ? Lost.Maybe : left != all ? Lost.Rest : Lost.All);
+                if (check) Recheck(heard!.All, speech, typist!, all, copied != null);
+            });
         };
         Voice.Start();
         if (_s.Hush && Wav == null) _hush.Start();
@@ -284,7 +300,30 @@ public partial class App : Application
         _shown.Recording(true);
     }
 
-    private void End(string left, string text, Translating? other, Exception? error)
+    // ------------------------------------------------------------------ where it is written
+
+    private bool Takes(IntPtr window) => _focus.Field == FieldKind.Text || FocusWatcher.IsChatApp(window) || Native.HasCaret(window) || Core.Field.IsTerminal(window);
+
+    /// <summary>What has the focus tells nothing about itself.</summary>
+    private bool Unsure(IntPtr window) => _focus.Vague || _focus.Window != window;
+
+    /// <summary>Whether there is a place for text where the user is. The focus passes through other things for an instant, as when an app offers words to choose from.</summary>
+    private sealed class Place(App app, IntPtr window)
+    {
+        private double _since = double.NegativeInfinity;
+
+        public bool Closed()
+        {
+            if (app._focus.Field == FieldKind.Password) return true;
+            if (app.Takes(window) || app.Unsure(window)) { _since = double.PositiveInfinity; return false; }
+            if (double.IsPositiveInfinity(_since)) _since = Voice.Now;
+            return Voice.Now - _since > 0.7;
+        }
+    }
+
+    private enum Lost { All, Rest, Maybe }
+
+    private void End(string left, string text, Translating? other, Exception? error, Lost lost)
     {
         _now = null;
         _hush.Stop();
@@ -292,17 +331,105 @@ public partial class App : Application
         _shown.Recording(false);
         Left = left;
         if (left.Length > 0 && Wav == null)
-        {
-            try { Clipboard.SetText(Typist.Lines(left)); _bubble.Note(
-                other is { Failed: true } ? Lang.T("نتونستم ترجمه کنم. حرف خودت رو کپی کردم.", "I could not translate it. Your own words are copied.")
-                : other != null ? Lang.T("ترجمه کپی شد؛ با Ctrl+V بچسبونش.", "The translation is copied; paste it with Ctrl+V.")
-                : Lang.T("متن کپی شد؛ با Ctrl+V بچسبونش.", "The text is copied; paste it with Ctrl+V."), 5); }
-            catch (Exception e) { Log(e); }
-        }
+            Tell(left, other is { Failed: true } ? Lang.T("نتونستم ترجمه کنم؛ حرف خودت کپی شد", "I could not translate it; your own words are copied")
+                : other != null ? Lang.T("ترجمه کپی شد", "The translation is copied")
+                : lost switch { Lost.All => Lang.T("متنت کپی شد", "Your text is copied"), Lost.Rest => Lang.T("بقیهٔ متنت کپی شد", "The rest of your text is copied"), _ => Lang.T("متنت کپی هم شد", "Your text is copied, too") }, lost == Lost.Maybe);
         if (error != null) { Log(error); _shown.Note(Lang.T("یه مشکلی پیش اومد. دوباره امتحان کن.", "Something went wrong. Try again."), 5); }
         else if (text.Length == 0) _shown.Note(Lang.T("چیزی نشنیدم. دوباره بزن.", "I heard nothing. Tap again."));
         Rest();
         Finished?.Invoke();
+    }
+
+    /// <summary>Copies what found no place, and says so beside the button.</summary>
+    /// <param name="maybe">It may be written there, too.</param>
+    private void Tell(string text, string title, bool maybe = false)
+    {
+        bool Copy() { try { Clipboard.SetText(Typist.Lines(text)); return true; } catch (System.Runtime.InteropServices.COMException e) { Log(e); return false; } }
+        void Say() => _bubble.Put((middle, off, room) => new Told(middle, off, room, title, maybe ? Lang.T("اگه اینجا نوشته نشد، Ctrl+V بزن.", "If it is not written here, press Ctrl+V.") : Lang.T("هر جا خواستی Ctrl+V بزن.", "Press Ctrl+V where you want it."), text, null));
+        if (Copy()) Say();
+        else _bubble.Put((middle, off, room) => new Told(middle, off, room, Lang.T("متنت اینجاست، ولی کپی نشد", "Your text is here, but not copied"), Lang.T("یه برنامهٔ دیگه جلوش رو گرفته.", "Another app is in the way."), text, () => { if (!Copy()) return false; Dispatcher.BeginInvoke(Say); return true; }));
+    }
+
+    // ------------------------------------------------------------------ doubtful words of what was just said
+
+    /// <summary>The sound of a recording, in memory only, and only until it is read once more.</summary>
+    private sealed class Heard
+    {
+        private const int Most = 120 * 16000;
+        private int _n;
+        public List<float[]> All { get; } = [];
+        /// <summary>It was not too long.</summary>
+        public bool Whole => _n <= Most;
+        public void Add(float[] x) { if ((_n += x.Length) <= Most) All.Add(x); else All.Clear(); }
+    }
+
+    /// <summary>Tests.</summary>
+    internal Engine.Session Hear(Speech s) => Listen(s);
+
+    /// <summary>Tests: how long it took.</summary>
+    internal double Rechecked;
+
+    /// <summary>Reads what was just said with the other model, too. Where the two do not agree, a card beside the button asks.</summary>
+    private void Recheck(List<float[]> sound, Speech speech, Typist typist, string whole, bool copied)
+    {
+        // later nobody looks at it any more
+        const double late = 6;
+        var from = Voice.Now;
+        new Thread(() =>
+        {
+            Fixes? f = null;
+            var at = 0;
+            try
+            {
+                var found = Doubts(sound, speech, whole, () => _now != null || Voice.Now - from > late || !typist.Untouched);
+                // only the end of the text can still be changed, if the user did something in the middle
+                var tail = typist.Tail;
+                at = whole.Length - tail.Length;
+                if (found.Count > 0 && whole.EndsWith(tail, StringComparison.Ordinal)) f = new Fixes(tail, found.Where(d => d.Start >= at).Select(d => d with { Start = d.Start - at, End = d.End - at }));
+            }
+            catch (Exception e) { Log(e); }
+            Dispatcher.BeginInvoke(() =>
+            {
+                if (f is not { Count: > 0 } || _now != null || !typist.Untouched || copied) { typist.Dispose(); return; }
+                var before = whole[..at];
+                _bubble.Put((middle, off, room) =>
+                {
+                    var c = new DoubtCard(middle, off, room, f, (old, now) =>
+                    {
+                        if (!typist.Rewrite(now)) return false;
+                        History.Corrected(before + old, before + now);
+                        return true;
+                    }, () => !typist.Untouched);
+                    c.Gone += typist.Dispose;
+                    return c;
+                });
+            });
+        }) { IsBackground = true, Name = "recheck", Priority = ThreadPriority.BelowNormal }.Start();
+    }
+
+    /// <summary>The doubtful words of <paramref name="shown"/>; none if it is stopped.</summary>
+    internal List<Doubt> Doubts(List<float[]> sound, Speech speech, string shown, Func<bool> stop)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var text = new System.Text.StringBuilder();
+        void Give(Update u) { text.Length -= Math.Min(u.Back, text.Length); text.Append(u.Commit); }
+        using (var s = Listen(speech with { Model = speech.Model == "fa" ? "en-fa" : "fa", Style = speech.Style + " file", Saving = false }))
+        {
+            var part = new List<float>();
+            foreach (var x in sound)
+            {
+                part.AddRange(x);
+                if (part.Count < 16000) continue;
+                if (stop()) return [];
+                Give(s.Push([.. part]));
+                part.Clear();
+            }
+            Give(s.Push([.. part]));
+            if (stop()) return [];
+            Give(s.Finish());
+        }
+        Rechecked = clock.Elapsed.TotalSeconds;
+        return Doubt.Compare(shown, Typist.Plain(text.ToString()));
     }
 
     /// <summary>Gives the model's memory back when it is not used for a while (it loads again in a fraction of a second).</summary>

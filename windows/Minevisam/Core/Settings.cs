@@ -31,7 +31,10 @@ public sealed class Settings
     public bool MenuTranslate { get; set; } = true;
     public bool MenuShare { get; set; } = true;
     public List<string> Phrases { get; set; } = [];        // that the user says a lot; "" is a free place
-    public bool Greets { get; set; } = true;               // the microphone does something by itself now and then
+    public bool Greets { get; set; } = true;               // the microphone moves: it comes in, does something by itself now and then, changes its shape
+    public bool Slim { get; set; }                         // the button is a small line and not a circle
+    public bool SlimMoves { get; set; } = true;            // and that line is drawn when it comes, and a wave runs along it now and then
+    public bool LiveDoubts { get; set; } = true;           // what was just said in Persian is read once more, and doubtful words are shown beside the button
     public List<string> HiddenApps { get; set; } = [];     // process names
     public string Shortcut { get; set; } = "Ctrl+Shift+Space";
     public int StopAfterSilence { get; set; } = 30;        // seconds; 0: never

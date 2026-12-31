@@ -9,7 +9,7 @@
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <RootNamespace>Minevisam</RootNamespace>
     <AssemblyName>Minevisam</AssemblyName>
-    <Version>2.8.0</Version>
+    <Version>2.9.0</Version>
     <!-- the app's name is in one place for both apps; App.Title reads this -->
     <Product>$([System.IO.File]::ReadAllText('$(MSBuildThisFileDirectory)../../app-name.txt').Trim())</Product>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
@@ -33,6 +33,7 @@
     <Resource Include="Assets\minevisam.ico" />
     <Resource Include="Assets\icon-256.png" />
     <Resource Include="..\..\design\help.json" Link="help.json" />
+    <Resource Include="..\..\design\icons\icons.json" Link="icons.json" />
     <Content Include="..\..\engine\core\target\release\minevisam_core.dll" Link="minevisam_core.dll" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\engine\models\en-fa.tzf" Link="models\en-fa.tzf" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="..\..\engine\models\fa.tzf" Link="models\fa.tzf" CopyToOutputDirectory="PreserveNewest" />

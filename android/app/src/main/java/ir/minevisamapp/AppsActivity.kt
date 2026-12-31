@@ -31,7 +31,7 @@ class AppsActivity : Page() {
             runOnUiThread {
                 if (isDestroyed) return@runOnUiThread
                 list.removeAllViews()
-                for (a in apps) list.addView(ruled(toggle(a.name, a.id in away) {
+                for (a in apps) list.addView(ruled(toggle(0, a.name, a.id in away) {
                     it.isChecked = !it.isChecked
                     settings.hiddenApps = if (it.isChecked) settings.hiddenApps + a.id else settings.hiddenApps - a.id
                     ButtonService.instance?.changed()

@@ -39,11 +39,16 @@ object Phrases {
     fun write(all: List<String>) = JSONArray(all).toString()
 }
 
-/** The list next to the floating button. In a window of its own, like the menu. */
+/** Something next to the floating button. In a window of its own, like the menu; it goes with the next touch elsewhere. */
 @SuppressLint("ViewConstructor", "RtlHardcoded")
-class PhraseList(private val s: AccessibilityService, private val onLeft: Boolean, private val closed: () -> Unit) : LinearLayout(s) {
+abstract class Card(protected val s: AccessibilityService, private val onLeft: Boolean) : LinearLayout(s) {
     private val windows = s.getSystemService(WindowManager::class.java)
-    private var attached = false
+    var closed: () -> Unit = {}
+    protected var attached = false
+        private set
+    private var lp: WindowManager.LayoutParams? = null
+    private var middle = 0
+    private var high = 0
     private val over = Runnable { close() }
 
     init {
@@ -55,33 +60,18 @@ class PhraseList(private val s: AccessibilityService, private val onLeft: Boolea
     }
 
     /** Beside the button whose inner side is [away] from the edge of the screen and whose middle is at [y]; in pixels. */
-    fun open(away: Int, y: Int, wide: Int, high: Int, all: List<String>, act: (String) -> Unit) {
+    fun open(away: Int, y: Int, wide: Int, high: Int) {
         val w = minOf(dp(270), wide - away - dp(12))
-        for ((i, t) in all.withIndex()) {
-            if (i > 0) addView(View(s).apply { background = ColorDrawable(0x24FFFFFF) }, LayoutParams(MATCH_PARENT, 1).apply { setMargins(dp(16), 0, dp(16), 0) })
-            addView(object : TextView(s) { override fun getAccessibilityClassName(): CharSequence = Button::class.java.name }.apply {
-                text = t.replace('\n', ' ')
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
-                typeface = resources.getFont(R.font.vazirmatn_medium)
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15f)
-                setTextColor(Color.WHITE)
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                textDirection = TEXT_DIRECTION_FIRST_STRONG
-                textAlignment = TEXT_ALIGNMENT_VIEW_START
-                minHeight = dp(48)
-                setPadding(dp(16), dp(8), dp(16), dp(8))
-                background = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, ColorDrawable(-1))
-                setOnClickListener { if (attached) { close(); act(t) } }
-            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
-        }
+        middle = y
+        this.high = high
         measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
-        val lp = WindowManager.LayoutParams(w, measuredHeight, away, (y - measuredHeight / 2).coerceIn(dp(36), maxOf(dp(36), high - measuredHeight - dp(12))), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+        val lp = WindowManager.LayoutParams(w, measuredHeight, away, top(), WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH or
                 WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS, PixelFormat.TRANSLUCENT)
         lp.gravity = Gravity.TOP or if (onLeft) Gravity.LEFT else Gravity.RIGHT
         if (Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         if (Build.VERSION.SDK_INT >= 30) lp.fitInsetsTypes = 0
+        this.lp = lp
         windows.addView(this, lp)
         attached = true
         // it opens out of the button
@@ -89,6 +79,32 @@ class PhraseList(private val s: AccessibilityService, private val onLeft: Boolea
         pivotY = measuredHeight / 2f
         alpha = 0f; scaleX = 0.92f; scaleY = 0.92f
         animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(200).setInterpolator(PathInterpolator(0.23f, 1f, 0.32f, 1f))
+        await()
+    }
+
+    private fun top() = (middle - measuredHeight / 2).coerceIn(dp(36), maxOf(dp(36), high - measuredHeight - dp(12)))
+
+    /** Something in it has changed: it takes its new height, and waits again. */
+    protected fun stay() {
+        val lp = lp ?: return
+        if (!attached) return
+        measure(MeasureSpec.makeMeasureSpec(lp.width, MeasureSpec.EXACTLY), MeasureSpec.UNSPECIFIED)
+        if (lp.height != measuredHeight) { lp.height = measuredHeight; windows.updateViewLayout(this, lp) }
+        await()
+    }
+
+    protected fun rule() = addView(View(s).apply { background = ColorDrawable(0x24FFFFFF) }, LayoutParams(MATCH_PARENT, 1).apply { setMargins(dp(16), 0, dp(16), 0) })
+
+    protected fun touch() = RippleDrawable(ColorStateList.valueOf(0x40FFFFFF), null, ColorDrawable(-1))
+
+    protected fun TextView.look(sp: Float, font: Int) {
+        typeface = resources.getFont(font)
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, sp)
+        setTextColor(Color.WHITE)
+    }
+
+    private fun await() {
+        removeCallbacks(over)
         val long = if (Build.VERSION.SDK_INT >= 29) s.getSystemService(AccessibilityManager::class.java).getRecommendedTimeoutMillis(WAIT, AccessibilityManager.FLAG_CONTENT_CONTROLS or AccessibilityManager.FLAG_CONTENT_TEXT) else WAIT
         postDelayed(over, long.toLong())
     }
@@ -108,6 +124,29 @@ class PhraseList(private val s: AccessibilityService, private val onLeft: Boolea
     }
 
     private companion object { const val WAIT = 10_000 }
+}
+
+/** The user's phrases, to choose one. */
+@SuppressLint("ViewConstructor")
+class PhraseList(s: AccessibilityService, onLeft: Boolean, all: List<String>, act: (String) -> Unit) : Card(s, onLeft) {
+    init {
+        for ((i, t) in all.withIndex()) {
+            if (i > 0) rule()
+            addView(object : TextView(s) { override fun getAccessibilityClassName(): CharSequence = Button::class.java.name }.apply {
+                look(15f, R.font.vazirmatn_medium)
+                text = t.replace('\n', ' ')
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
+                gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                textDirection = TEXT_DIRECTION_FIRST_STRONG
+                textAlignment = TEXT_ALIGNMENT_VIEW_START
+                minHeight = dp(48)
+                setPadding(dp(16), dp(8), dp(16), dp(8))
+                background = touch()
+                setOnClickListener { if (attached) { close(); act(t) } }
+            }, LayoutParams(MATCH_PARENT, WRAP_CONTENT))
+        }
+    }
 }
 
 /** Five fields; what is typed is kept at once. */

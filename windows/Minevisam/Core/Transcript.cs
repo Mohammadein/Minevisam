@@ -158,7 +158,7 @@ public sealed class Transcript(Settings s, Func<Speech, Engine.Session> open, Vo
     private volatile int _round;
     private bool _checker;
     /// <summary>Too little memory for two models.</summary>
-    private static readonly bool Small = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 3L << 30;
+    internal static readonly bool Small = GC.GetGCMemoryInfo().TotalAvailableMemoryBytes < 3L << 30;
 
     private static bool Fits(Item i) => i.Done && !i.Checked && i.Checking < 0 && i.Speech?.Language == "fa" && i.Message.Length == 0 && i.Text.Length > 0;
 

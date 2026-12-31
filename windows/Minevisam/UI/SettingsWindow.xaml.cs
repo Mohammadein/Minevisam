@@ -51,12 +51,9 @@ public partial class SettingsWindow : AppWindow, ITalk
             s.Language = Languages[i].Code;
             return null;
         });
-        Keys.Click += (_, _) => Ask(T("میان‌بر شروع و پایان", "Shortcut to start and stop"), Shortcut.Choices.Select(KeyName).ToArray(), Array.IndexOf(Shortcut.Choices, s.Shortcut), i =>
-        {
-            if (!setShortcut(Shortcut.Choices[i])) { setShortcut(s.Shortcut); return T("این میان‌بر دست یه برنامهٔ دیگه‌ست. یکی دیگه رو انتخاب کن.", "Another app uses this shortcut. Choose another one."); }
-            s.Shortcut = Shortcut.Choices[i];
-            return null;
-        });
+        _setShortcut = setShortcut;
+        Keys.Click += (_, _) => AskKeys();
+        Deactivated += (_, _) => { if (_catching) CloseSheet(); }; // the keys belong to another app now
         Shade.MouseLeftButtonUp += (_, _) => CloseSheet();
         More.Click += (_, _) => ShowMore(true);
         FromSound.Click += (_, _) => Open(Page.Sound);
@@ -88,6 +85,7 @@ public partial class SettingsWindow : AppWindow, ITalk
         foreach (var t in new[] { Heard, Written }) t.KeyDown += (_, e) => { if (e.Key == Key.Enter) AddWord(); };
         PreviewKeyDown += (_, e) =>
         {
+            if (_catching && Caught(e)) return;
             if (e.Key != Key.Escape) return;
             if (Over.IsVisible) CloseSheet(); else if (WordsPage.IsVisible) ShowWords(false); else if (MorePage.IsVisible) GoBack(); else return;
             e.Handled = true;
@@ -97,7 +95,82 @@ public partial class SettingsWindow : AppWindow, ITalk
     /// <summary>Tests: as a click on «ترجمه».</summary>
     internal void TranslateSaid() => _translateIt.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
 
-    private static string KeyName(string k) => k == "—" ? T("بدون میان‌بر", "No shortcut") : "\u2066" + k.Replace("+", " + ") + "\u2069";
+    private static string KeyName(string k) => k is "—" or "" ? T("بدون میان‌بر", "No shortcut") : "\u2066" + string.Join(" + ", k.Split('+').Select(KeyLabel)) + "\u2069";
+
+    private static string KeyLabel(string k) => k switch
+    {
+        "Return" => "Enter", "Back" => "Backspace", "Next" or "PageDown" => "Page Down", "Prior" or "PageUp" => "Page Up", "Left" => "←", "Right" => "→", "Up" => "↑", "Down" => "↓",
+        "Oem3" or "OemTilde" => "`", "OemMinus" => "-", "OemPlus" => "=", "OemComma" => ",", "OemPeriod" => ".", "Oem2" or "OemQuestion" => "/", "Oem1" or "OemSemicolon" => ";", "Oem7" or "OemQuotes" => "'",
+        "OemOpenBrackets" or "Oem4" => "[", "Oem6" or "OemCloseBrackets" => "]", "Oem5" or "OemPipe" => "\\", ['N', 'u', 'm', 'P', 'a', 'd', var c] => "Num " + c,
+        _ => k,
+    };
+
+    // ------------------------------------------------------------------ the user's own shortcut
+
+    private readonly Func<string, bool> _setShortcut;
+    private bool _catching;
+    private string _caught = "";
+    private TextBlock? _caughtText;
+    private Button? _keepKeys;
+
+    /// <summary>The user presses the keys, sees them, and keeps them.</summary>
+    internal void AskKeys()
+    {
+        SheetTitle.Text = T("میان‌بر شروع و پایان", "Shortcut to start and stop");
+        SheetError.Visibility = Visibility.Collapsed;
+        Choices.Children.Clear();
+        _setShortcut("—"); // or the old one would start a recording here
+        (_catching, _caught) = (true, "");
+        var how = Quiet(15);
+        (how.Text, how.TextWrapping) = (T("کلیدهایی رو که می‌خوای با هم فشار بده؛ مثلاً Ctrl و Alt و یه حرف.", "Press the keys you want together: Ctrl, Alt and a letter, for one."), TextWrapping.Wrap);
+        _caughtText = new TextBlock { Text = KeyName(_s.Shortcut), FontSize = 21, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 22) };
+        AutomationProperties.SetLiveSetting(_caughtText, AutomationLiveSetting.Assertive);
+        var box = new Border { BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Margin = new Thickness(0, 12, 0, 12), Focusable = true, FocusVisualStyle = null, Child = _caughtText };
+        box.SetResourceReference(Border.BorderBrushProperty, "Off");
+        AutomationProperties.SetName(box, T("کلیدهای میان‌بر", "Keys of the shortcut"));
+        _keepKeys = new Button { Style = (Style)FindResource("Go"), Content = T("همین خوبه", "Use these"), Margin = new Thickness(0, 0, 0, 8), IsEnabled = false, Opacity = 0.45 };
+        _keepKeys.Click += (_, _) => Keep(_caught);
+        var buttons = new WrapPanel();
+        foreach (var (name, keys) in new[] { (T("همون Ctrl + Shift + Space", "Back to Ctrl + Shift + Space"), "Ctrl+Shift+Space"), (T("بدون میان‌بر", "No shortcut"), "—") })
+        {
+            var b = new Button { Style = (Style)FindResource("Outlined"), Content = name, Margin = new Thickness(0, 0, 8, 8) };
+            b.Click += (_, _) => Keep(keys);
+            buttons.Children.Add(b);
+        }
+        foreach (var v in new UIElement[] { how, box, _keepKeys, buttons }) Choices.Children.Add(v);
+        Lift(1);
+    }
+
+    private void Wrong(string? t) => (SheetError.Text, SheetError.Visibility) = (t ?? "", Seen(t != null));
+
+    private void Keep(string keys)
+    {
+        if (!_setShortcut(keys)) { _setShortcut("—"); Wrong(T("این میان‌بر دست یه برنامهٔ دیگه‌ست. یکی دیگه رو امتحان کن.", "Another app uses this shortcut. Try another one.")); return; }
+        _s.Shortcut = keys;
+        Save();
+        CloseSheet();
+    }
+
+    /// <summary>False: the key is for the page.</summary>
+    private bool Caught(KeyEventArgs e)
+    {
+        var k = e.Key == Key.System ? e.SystemKey : e.Key == Key.ImeProcessed ? e.ImeProcessedKey : e.Key;
+        var held = Keyboard.Modifiers;
+        // to go through the buttons, press one, and close
+        if (held is ModifierKeys.None or ModifierKeys.Shift && k is Key.Tab or Key.Escape || held == ModifierKeys.None && k is Key.Return or Key.Space) return false;
+        e.Handled = true;
+        if (Shortcut.OnlyHeld(k)) return true;
+        Catch(Shortcut.Write(held, k));
+        return true;
+    }
+
+    internal void Catch(string keys)
+    {
+        var free = Shortcut.Free(keys);
+        (_caught, _caughtText!.Text) = (keys, KeyName(keys));
+        (_keepKeys!.IsEnabled, _keepKeys.Opacity) = (free, free ? 1 : 0.45);
+        Wrong(free ? null : T("این یکی جای دیگه لازم می‌شه. دو تا از Ctrl و Alt و Shift رو با یه کلید بزن، یا یکی از F1 تا F12.", "This one is needed elsewhere. Use two of Ctrl, Alt and Shift with a key, or one of F1 to F12."));
+    }
     private void Save() { _s.Save(); Fit(); _changed(); }
 
     /// <summary>Brings the values up to date.</summary>
@@ -130,7 +203,6 @@ public partial class SettingsWindow : AppWindow, ITalk
         _translateIt.Visibility = Visibility.Visible;
         if (on) { _text = ""; Put("", "Fg"); Said.Inlines.Add(Caret()); }
         else Idle();
-        Tip.BeginAnimation(OpacityProperty, new DoubleAnimation(on ? 0 : 1, Ms(180)));
     }
 
     public void Finishing() => Talk.State = TalkState.Finishing;
@@ -182,7 +254,6 @@ public partial class SettingsWindow : AppWindow, ITalk
         Head.Write();
         Talk.Unfold(Headline.Written);
         Mic.Arrive(Headline.Written);
-        Motion.Come(Tip, OpacityProperty, 0, 1, Headline.Written + 0.5, 0.5, Motion.Out);
         Come(HomeRows.Children.OfType<FrameworkElement>().SkipWhile(x => x != this.Lang), 0.35, 0.9, 0.05, 0.6);
     }
 
@@ -291,6 +362,7 @@ public partial class SettingsWindow : AppWindow, ITalk
 
     internal void CloseSheet()
     {
+        if (_catching) { _catching = false; _setShortcut(_s.Shortcut); }
         if (Home.IsEnabled) return;
         Home.IsEnabled = MorePage.IsEnabled = true;
         Shade.BeginAnimation(OpacityProperty, new DoubleAnimation(0, Ms(220)));

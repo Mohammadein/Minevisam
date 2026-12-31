@@ -13,6 +13,7 @@ rm -rf $M/assets $M/jniLibs
 mkdir -p $M/jniLibs/arm64-v8a $M/assets dist
 cp engine/core/target/aarch64-linux-android/release/libminevisam_core.so $M/jniLibs/arm64-v8a/
 cp engine/models/{en-fa.tzf,fa.tzf,silero_vad.onnx,{faen,enfa}.{model,lex,spm}} legal/{privacy-android,privacy-android.en,credits,credits.en,licenses}.txt design/help.json $M/assets/
+node android/icons.mjs
 (cd android && gradle --console=plain testDebugUnitTest lintRelease assembleRelease)
 cp android/app/build/outputs/apk/release/app-release.apk dist/Minevisam.apk
 ls -l dist/Minevisam.apk

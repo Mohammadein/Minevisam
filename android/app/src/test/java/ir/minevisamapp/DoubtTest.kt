@@ -31,4 +31,52 @@ class DoubtTest {
         assertEquals(81, places.sumOf { it.size })
         for ((p, w) in parts.zip(places)) for ((r, _) in w) assertEquals("گل", p.substring(r))
     }
+
+    /** An app's field with the caret at the end. */
+    private class Place(var text: String) : Caret {
+        override var field: Any? = "field"
+        override fun before(n: Int) = text.takeLast(n)
+        override fun replace(back: Int, add: String) { text = text.dropLast(back) + add }
+    }
+
+    @Test fun fixesInTheField() {
+        val whole = "یک گل سرخ و یک دل تنگ و بس"
+        val p = Place("خب")
+        val w = CaretWriter(p)
+        assertEquals("", w.finish(whole))
+        assertEquals("خب $whole", p.text)
+        assertEquals(whole, w.tail)
+        val f = Fixes.of(whole, w.tail, listOf(at(whole, "گل", "گلاب"), at(whole, "دل", "گل"), at(whole, "بس", "پس")))!!
+        for (k in listOf(2, 0, 1)) assertEquals(true, f.swap(k).let { (old, new) -> old != new && w.swap(new) })
+        assertEquals("خب یک گلاب سرخ و یک گل تنگ و پس", p.text)
+        assertEquals("دل", f.row(1).other)
+        for (k in listOf(1, 2, 0)) w.swap(f.swap(k).second)
+        assertEquals("خب $whole", p.text)
+        // the user has typed, or gone to another field
+        p.text += "!"
+        assertEquals(false, w.swap("هیچ"))
+        p.text = p.text.dropLast(1)
+        assertEquals(true, w.untouched())
+        p.field = "other"
+        assertEquals(false, w.swap("هیچ"))
+        assertEquals("خب $whole", p.text)
+    }
+
+    @Test fun onlyTheEndCanBeFixed() {
+        val whole = "یک گل سرخ و یک دل تنگ"
+        val all = listOf(at(whole, "گل", "گلاب"), at(whole, "دل", "گل"))
+        assertEquals("دل", Fixes.of(whole, "و یک دل تنگ", all)!!.row(0).now)
+        assertEquals(null, Fixes.of(whole, "تنگ", all))
+        assertEquals(null, Fixes.of(whole, "", all))
+        assertEquals(null, Fixes.of(whole, "چیز دیگر", all))
+    }
+
+    @Test fun aLongRecordingIsNotKept() {
+        val h = Heard()
+        repeat(119) { h.add(FloatArray(16000)) }
+        assertEquals(true, h.whole)
+        repeat(3) { h.add(FloatArray(16000)) }
+        assertEquals(false, h.whole)
+        assertEquals(0, h.all.size)
+    }
 }

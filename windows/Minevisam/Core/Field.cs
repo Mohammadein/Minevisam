@@ -8,8 +8,11 @@ internal static class Field
 {
     /// <summary>Longer texts are not a message but a document: their translation is copied, and nothing is replaced.</summary>
     private const int Most = 4000;
+    private static readonly string[] Terminals = ["WindowsTerminal", "cmd", "powershell", "pwsh", "conhost", "OpenConsole", "mintty", "putty"];
+    /// <summary>They take text, and do not call it a field.</summary>
+    public static bool IsTerminal(IntPtr window) => Terminals.Contains(FocusWatcher.App(window), StringComparer.OrdinalIgnoreCase);
     /// <summary>Where "select all" means a whole document or sheet.</summary>
-    private static readonly HashSet<string> Documents = new(StringComparer.OrdinalIgnoreCase) { "WINWORD", "EXCEL", "POWERPNT", "soffice", "soffice.bin", "wordpad", "devenv", "Code", "idea64", "studio64", "WindowsTerminal", "cmd", "powershell", "pwsh", "conhost", "OpenConsole", "mintty", "putty" };
+    private static readonly HashSet<string> Documents = ["WINWORD", "EXCEL", "POWERPNT", "soffice", "soffice.bin", "wordpad", "devenv", "Code", "idea64", "studio64", .. Terminals];
 
     [DllImport("user32.dll")] private static extern uint GetClipboardSequenceNumber();
 

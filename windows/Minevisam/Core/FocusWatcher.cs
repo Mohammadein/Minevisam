@@ -15,6 +15,8 @@ public sealed class FocusWatcher : IDisposable
     };
 
     public volatile FieldKind Field = FieldKind.None;
+    /// <summary>The app does not say what has the focus: it may take text or not.</summary>
+    public volatile bool Vague = true;
     public event Action? Changed;
     /// <summary>The window that was in front when the field was looked at.</summary>
     public IntPtr Window { get; private set; }
@@ -26,8 +28,8 @@ public sealed class FocusWatcher : IDisposable
         if (Interlocked.Exchange(ref _looking, 1) != 0) return;
         Task.Run(() =>
         {
-            try { Set(Kind(AutomationElement.FocusedElement)); }
-            catch (Exception e) { Debug.WriteLine(e); Set(FieldKind.None); }
+            try { See(AutomationElement.FocusedElement); }
+            catch (Exception e) { Debug.WriteLine(e); Vague = true; Set(FieldKind.None); }
             finally { _looking = 0; }
         });
     }
@@ -37,12 +39,23 @@ public sealed class FocusWatcher : IDisposable
         try
         {
             Automation.AddAutomationFocusChangedEventHandler(OnFocus);
-            Set(Kind(AutomationElement.FocusedElement));
+            See(AutomationElement.FocusedElement);
         }
         catch (Exception e) { Debug.WriteLine(e); }
     });
 
-    private void OnFocus(object sender, AutomationFocusChangedEventArgs e) => Set(Kind(sender as AutomationElement));
+    private void OnFocus(object sender, AutomationFocusChangedEventArgs e) => See(sender as AutomationElement);
+
+    private void See(AutomationElement? e)
+    {
+        var k = Kind(e);
+        var vague = false;
+        if (k == FieldKind.None)
+            try { vague = e == null || e.Current.ControlType is var t && (t == ControlType.Window || t == ControlType.Pane || t == ControlType.Custom); }
+            catch { vague = true; }
+        Vague = vague;
+        Set(k);
+    }
 
     private void Set(FieldKind k)
     {

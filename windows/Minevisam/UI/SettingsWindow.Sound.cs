@@ -112,20 +112,20 @@ public partial class SettingsWindow
         AutomationProperties.SetLiveSetting(status, AutomationLiveSetting.Polite);
         Rows.Children.Add(intro);
         Rows.Children.Add(status);
-        Pick(T("زبان گفتار", "Speech language"), Languages, _s.Language, v => _s.Language = v);
+        Pick("speech", T("زبان گفتار", "Speech language"), Languages, _s.Language, v => _s.Language = v);
         UIElement? note = null;
         if (_s.Language == "fa")
         {
-            Flag(T("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), _s.Doubts, v => { _s.Doubts = v; if (v) _t.Check(); else _t.Unmark(); });
+            Flag("doubt", T("کلمه‌های مشکوک رو رنگی کن", "Colour doubtful words"), _s.Doubts, v => { _s.Doubts = v; if (v) _t.Check(); else _t.Unmark(); });
             Note(T("هر فایل فارسی رو یه بار دیگه با یه مدل دیگه هم می‌خونم. جاهایی که دو تا مدل یه چیز نشنیدن رنگی می‌شن تا خودت نگاه کنی. متن زودتر آماده‌ست، ولی کار کامپیوتر حدوداً دو برابر می‌شه.",
                 "Each file in Persian is read once more by another model. Where the two did not hear the same, the words get a colour, for you to look at. The text is ready before that, but the computer has about twice as much to do."));
             note = Rows.Children[^1];
         }
 
         void Listen() { if (_t.Device() is { } i) Full(i); }
-        var go = new Button { Style = (Style)FindResource("Go"), Content = T("انتخاب فایل‌ها", "Choose files"), Margin = new Thickness(0, 8, 0, 0) };
+        var go = new Button { Style = (Style)FindResource("Go"), Content = Beside("folder", T("انتخاب فایل‌ها", "Choose files")), Margin = new Thickness(0, 8, 0, 0) };
         go.Click += (_, _) => Choose();
-        var begin = new StackPanel { Children = { go, Plain(T("نوشتن صدای خود کامپیوتر", "Write down the computer's own sound"), Listen) } };
+        var begin = new StackPanel { Children = { go, Plain("sound", T("نوشتن صدای خود کامپیوتر", "Write down the computer's own sound"), Listen) } };
         Rows.Children.Add(begin);
 
         var sound = Tool(T("صدای کامپیوتر", "Computer's sound"), SoundShape, Listen);
@@ -138,7 +138,7 @@ public partial class SettingsWindow
         var tip = Quiet();
         tip.Text = T("هر چند تا فایل خواستی با هم انتخاب کن، یا با موس بکش و همین‌جا ول کن؛ چند تاشون هم‌زمان نوشته می‌شن.", "Choose as many files as you like, or drag them here; several are written down at the same time.");
         tip.Margin = new Thickness(0, 14, 0, 0);
-        var clear = Plain(T("پاک کردن لیست", "Clear the list"), _t.Clear);
+        var clear = Plain("delete", T("پاک کردن لیست", "Clear the list"), _t.Clear);
         foreach (var v in new UIElement[] { tools, cards, tip, clear }) Rows.Children.Add(v);
 
         _update = () =>
@@ -467,7 +467,7 @@ public partial class SettingsWindow
             line.SetResourceReference(Border.BorderBrushProperty, "Rule");
             Choices.Children.Add(line);
         }
-        Choices.Children.Add(Plain(T("خودم می‌نویسم", "I'll write it"), () => Own(i, d, word)));
+        Choices.Children.Add(Plain("writing", T("خودم می‌نویسم", "I'll write it"), () => Own(i, d, word)));
         Lift(1);
         ((Border)Choices.Children[1]).Child.Focus();
     }

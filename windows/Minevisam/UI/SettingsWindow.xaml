@@ -9,6 +9,7 @@
           <DockPanel x:Name="Body" Margin="0,1,0,0">
             <Path x:Name="Go" DockPanel.Dock="Right" Width="20" Height="20" Data="M8,4.5 L13.4,10 L8,15.500 M20,20" Stroke="{TemplateBinding Foreground}" StrokeThickness="1.7" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" VerticalAlignment="Center"/>
             <TextBlock DockPanel.Dock="Right" Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="15" Foreground="{DynamicResource Mut}" Margin="12,0" VerticalAlignment="Center"/>
+            <ui:Glyph DockPanel.Dock="Left" NameOf="{TemplateBinding ui:Glyph.Kind}" TextElement.Foreground="{TemplateBinding Foreground}"/>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
         </Grid>
@@ -25,6 +26,7 @@
             <Border DockPanel.Dock="Right" BorderBrush="{DynamicResource Rule}" BorderThickness="1" CornerRadius="8" Padding="12,3" VerticalAlignment="Center">
               <TextBlock Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" FontSize="14"/>
             </Border>
+            <ui:Glyph DockPanel.Dock="Left" NameOf="{TemplateBinding ui:Glyph.Kind}" TextElement.Foreground="{TemplateBinding Foreground}"/>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
         </Grid>
@@ -42,6 +44,7 @@
               <Border x:Name="Track" CornerRadius="14" Background="{StaticResource On}" Opacity="0"/>
               <Ellipse Width="22" Height="22" Fill="White" HorizontalAlignment="Left" Margin="3,0"><Ellipse.RenderTransform><TranslateTransform x:Name="Knob"/></Ellipse.RenderTransform></Ellipse>
             </Grid>
+            <ui:Glyph DockPanel.Dock="Left" NameOf="{TemplateBinding ui:Glyph.Kind}" TextElement.Foreground="{TemplateBinding Foreground}"/>
             <ContentPresenter VerticalAlignment="Center" TextElement.FontWeight="Medium"/>
           </DockPanel>
         </Grid>
@@ -114,17 +117,16 @@
             <ui:Buddy x:Name="Mic" Width="72" Height="72" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,10,2,0" Fill="{DynamicResource Pill}"/>
           </Grid>
         </Grid>
-        <ui:TalkButton x:Name="Talk" Height="64" Margin="0,14,0,8" Fill="{DynamicResource Pill}"/>
-        <TextBlock x:Name="Tip" Text="{ui:T 'بزن روش و حرف بزن', 'Click it and speak'}" FontSize="15" FontWeight="Medium" Foreground="{DynamicResource Mut}" HorizontalAlignment="Center" Margin="0,0,0,14"/>
-        <Button x:Name="Lang" Style="{StaticResource Row}" Content="{ui:T 'زبان گفتار', 'Speech language'}"/>
-        <CheckBox x:Name="English" Content="{ui:T 'کلمه‌های انگلیسی وسط فارسی', 'English words inside Persian'}"/>
+        <ui:TalkButton x:Name="Talk" Height="64" Margin="0,14,0,20" Fill="{DynamicResource Pill}"/>
+        <Button x:Name="Lang" ui:Glyph.Kind="speech" Style="{StaticResource Row}" Content="{ui:T 'زبان گفتار', 'Speech language'}"/>
+        <CheckBox x:Name="English" ui:Glyph.Kind="english" Content="{ui:T 'کلمه‌های انگلیسی وسط فارسی', 'English words inside Persian'}"/>
         <TextBlock x:Name="EnglishNote" Text="{ui:T 'روشن: برنامه رو update کن&#10;خاموش: برنامه رو آپدیت کن', 'On: ⁧برنامه رو update کن⁩&#10;Off: ⁧برنامه رو آپدیت کن⁩'}" FontSize="14" LineHeight="23" Foreground="{DynamicResource Mut}" Margin="0,0,0,12"/>
-        <Button x:Name="WordsRow" Style="{StaticResource Row}" Content="{ui:T 'کلمه‌های من', 'My words'}"/>
-        <Button x:Name="Keys" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر', 'Shortcut'}"/>
-        <Button x:Name="FromSound" Style="{StaticResource Row}" Content="{ui:T 'صدا و فایل به متن', 'Sound and files to text'}"/>
-        <Button x:Name="Before" Style="{StaticResource Row}" Content="{ui:T 'سابقهٔ گفته‌ها', 'What I said'}"/>
-        <Button x:Name="HelpRow" Style="{StaticResource Row}" Content="{ui:T 'راهنما', 'Help'}"/>
-        <Button x:Name="More" Style="{StaticResource Row}" Content="{ui:T 'تنظیمات', 'Settings'}"/>
+        <Button x:Name="WordsRow" ui:Glyph.Kind="words" Style="{StaticResource Row}" Content="{ui:T 'کلمه‌های من', 'My words'}"/>
+        <Button x:Name="Keys" ui:Glyph.Kind="shortcut" Style="{StaticResource KeyRow}" Content="{ui:T 'میان‌بر', 'Shortcut'}"/>
+        <Button x:Name="FromSound" ui:Glyph.Kind="files" Style="{StaticResource Row}" Content="{ui:T 'صدا و فایل به متن', 'Sound and files to text'}"/>
+        <Button x:Name="Before" ui:Glyph.Kind="history" Style="{StaticResource Row}" Content="{ui:T 'سابقهٔ گفته‌ها', 'What I said'}"/>
+        <Button x:Name="HelpRow" ui:Glyph.Kind="help" Style="{StaticResource Row}" Content="{ui:T 'راهنما', 'Help'}"/>
+        <Button x:Name="More" ui:Glyph.Kind="settings" Style="{StaticResource Row}" Content="{ui:T 'تنظیمات', 'Settings'}"/>
         <DockPanel x:Name="Promise" Margin="0,14,0,0">
           <Path FlowDirection="LeftToRight" DockPanel.Dock="Left" Width="20" Height="20" Margin="0,2,10,0" VerticalAlignment="Top" Data="M6.2,8.7 h7.6 a2,2 0 0 1 2,2 v4.400 a2,2 0 0 1 -2,2 h-7.600 a2,2 0 0 1 -2,-2 v-4.400 a2,2 0 0 1 2,-2 z M6.700,8.700 V6.500 a3.300,3.300 0 0 1 6.600,0 v2.200" Stroke="{DynamicResource Mut}" StrokeThickness="1.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"/>
           <TextBlock FontSize="14" LineHeight="23" TextWrapping="Wrap" Foreground="{DynamicResource Mut}" Text="{ui:T 'این نرم‌افزار بدون اینترنت کار می‌کنه و تمام پردازش‌ها روی کامپیوتر خودت انجام می‌شه و صدات به هیچ جا فرستاده نمی‌شه.', 'This app works without the internet. All processing happens on your own computer, and your voice is never sent anywhere.'}"/>

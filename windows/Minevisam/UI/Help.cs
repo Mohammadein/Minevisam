@@ -6,6 +6,12 @@ namespace Minevisam.UI;
 /// <summary>One subject of the help. The texts are design/help.json, the same as on the website; the videos are only there.</summary>
 internal sealed record Help(string Id, string Title, string[] Paragraphs)
 {
+    public string Icon => Id switch
+    {
+        "start" => "download", "denied" or "offline" => "lock", "language" => "speech", "look" => "size",
+        _ => Glyph.Has(Id) ? Id : "help",
+    };
+
     public string Address => "https://minevisamapp.ir/#help/windows/" + Id;
 
     public static IReadOnlyList<Help> All
