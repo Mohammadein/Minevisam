@@ -1,6 +1,6 @@
 # The opening of the website
 
-The teaser, drawn live on a canvas for the size of the window (nothing here is a video). Wide windows: words on one side, picture on the other; narrow ones: one above the other. It waits for the visitor first: play in the middle (silent), a large button for playing with sound, or skip. Then 38.3 s, and the logo flies into the headline and the page is there. Try it: `python -m http.server` in the project's folder, then `/teaser/web/demo.html` (`?en`, `?rivals`, `?light`).
+The teaser, drawn live on a canvas for the size of the window (nothing here is a video). Wide windows: words on one side, picture on the other; narrow ones: one above the other. It waits for the visitor first: a large button in the middle plays it with sound; below are playing without sound and skip. Then 38.3 s, and the logo flies into the headline and the page is there. Try it: `python -m http.server` in the project's folder, then `/teaser/web/demo.html` (`?en`, `?rivals`, `?light`).
 
 ## Files for the site
 - `intro.js` (48 KB; written by `../build_intro.py`, change `../intro.src.js` or `../web-scenes.html` or, for the doubtful word, `../teaser.html` instead). It imports `./mascot.js`, which the site already has beside it.

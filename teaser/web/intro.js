@@ -334,24 +334,22 @@ function draw(t) {
   const next = button(tr('رد شدن', 'Skip'), () => skip())
   bar.append(next, speaker); bar.style.opacity = 0; bar.style.pointerEvents = 'none'; bar.inert = true
 
-  // ---------- before it starts: it waits for the visitor, who plays it silent, with sound, or not at all ----------
+  // ---------- before it starts: it waits for the visitor, who plays it with sound (the large button in the middle), silent, or not at all ----------
   const gate = document.createElement('div'), part = (css, ...all) => { const d = document.createElement('div'); d.style.cssText = css; d.append(...all); return d }
   gate.style.cssText = `position:absolute;inset:0;opacity:0;transition:opacity .3s;color:${FG};font:300 clamp(20px,5.600vw,30px)/1.6 ${F},sans-serif;text-align:center`
   const eyes = [0, 1].map(() => part('width:18px;height:18px;border-radius:50%;background:#1FA35B')), low = innerHeight < 480
-  const play1 = button('<svg width="40" height="40" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 5.500L18.500 12L8.500 18.500z"/></svg>', () => begin(false))
-  play1.setAttribute('aria-label', tr('پخش بی‌صدا', 'Play without sound')); play1.style.cssText += ';width:104px;height:104px;padding:0;justify-content:center;border-radius:50%'
-  const quiet = part(`font-size:15px;font-weight:400;color:${MUT};margin-top:8px`, tr('پخش بی‌صدا', 'Play without sound')); quiet.setAttribute('aria-hidden', 'true')
+  const quiet = button(`<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M8.500 5.500L18.500 12L8.500 18.500z"/></svg><span>${tr('پخش بی‌صدا', 'Play without sound')}</span>`, () => begin(false)); quiet.style.cssText += ';height:52px;padding:0 26px;border-radius:26px'
   const voice = button('', () => begin(true)), say2 = s => { voice.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/></svg><span>${s}</span>` }
-  say2(tr('با صدا پخش کن', 'Play with sound')); voice.style.cssText += `;height:68px;padding:0 34px;gap:12px;border-radius:34px;background:${FG};color:${BG};font-size:20px;font-weight:700;position:relative`
+  say2(tr('با صدا پخش کن', 'Play with sound')); voice.style.cssText += `;height:76px;padding:0 38px;gap:12px;border-radius:38px;background:${FG};color:${BG};font-size:22px;font-weight:700;position:relative`
   const pass = button(tr('رد شدن', 'Skip'), () => skip()); pass.style.cssText += `;background:none;color:${MUT}`
   gate.append(
-    part('position:absolute;inset-inline:24px;bottom:calc(50% + 72px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۴۰ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 40 seconds? Tap and I’ll show you what I do.'))),
-    part('position:absolute;inset-inline:0;top:calc(50% - 52px);display:flex;flex-direction:column;align-items:center', play1, ...low ? [] : [quiet]),
-    part(`position:absolute;inset-inline:0;bottom:max(${low ? 8 : 20}px,env(safe-area-inset-bottom));display:flex;flex-direction:${low ? 'row' : 'column'};gap:6px;align-items:center;justify-content:center`, voice, pass))
+    part('position:absolute;inset-inline:24px;bottom:calc(50% + 70px)', ...low ? [] : [part('display:flex;gap:14px;justify-content:center;margin-bottom:18px', ...eyes)], part('max-width:16em;margin:auto;text-wrap:balance', tr('۴۰ ثانیه وقت داری؟ بزن تا خودم رو نشونت بدم.', 'Got 40 seconds? Tap and I’ll show you what I do.'))),
+    part('position:absolute;inset-inline:0;top:calc(50% - 38px);display:flex;justify-content:center', voice),
+    part(`position:absolute;inset-inline:0;bottom:max(${low ? 8 : 20}px,env(safe-area-inset-bottom));display:flex;flex-direction:${low ? 'row' : 'column'};gap:6px;align-items:center;justify-content:center`, quiet, pass))
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     for (const x of eyes) x.animate([{ scale: '1 1' }, { scale: '1 1', offset: .95 }, { scale: '1 .1', offset: .975 }, { scale: '1 1' }], { duration: 3400, iterations: Infinity })
     // two soft rings leave the button for the sound, like a voice
-    for (const d of [0, 420]) { const ring = part(`position:absolute;inset:0;border-radius:34px;border:2px solid ${FG};opacity:0;pointer-events:none`); voice.append(ring); ring.animate([{ opacity: .7, scale: '1 1' }, { opacity: 0, scale: '1.16 1.5', offset: .5 }, { opacity: 0, scale: '1.16 1.5' }], { duration: 2400, delay: 700 + d, iterations: Infinity, easing: 'ease-out' }) }
+    for (const d of [0, 420]) { const ring = part(`position:absolute;inset:0;border-radius:38px;border:2px solid ${FG};opacity:0;pointer-events:none`); voice.append(ring); ring.animate([{ opacity: .7, scale: '1 1' }, { opacity: 0, scale: '1.16 1.5', offset: .5 }, { opacity: 0, scale: '1.16 1.5' }], { duration: 2400, delay: 700 + d, iterations: Infinity, easing: 'ease-out' }) }
   }
   /** Starts the show. With sound it waits a little for the music, so that both begin together. */
   async function begin(sound) {
