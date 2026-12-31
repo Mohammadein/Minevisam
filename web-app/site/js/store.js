@@ -1,7 +1,7 @@
 // Settings (localStorage) and what was said (IndexedDB); both only in this browser.
 const KEY = 'minevisam'
 const FIRST = {
-  ui: 'fa', theme: '', lang: 'fa', english: true, words: [], punctuation: true, lines: true, marks: false, digits: '', silence: 30,
+  ui: 'fa', theme: '', lang: 'fa', english: true, words: [], persian: [], punctuation: true, lines: true, marks: false, digits: '', silence: 30,
   saving: null, // null: not decided by the user; switched on by itself on a device that cannot keep up
   slow: false, history: true, translate: false, playful: true,
   phrases: [], // five places, '' for one that is free

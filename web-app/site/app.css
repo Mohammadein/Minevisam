@@ -209,7 +209,7 @@ body[data-page=home] { height: 100dvh }
 @media (max-width: 380px) { [data-page=home] .rows .go-on { display: none } }
 /* beside its icon the English name has no room; it stays for screen readers */
 @media (max-width: 400px) { [data-page=home][data-page] .rows label:lang(en) b { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) } [data-page=home] .rows label:lang(en) select { flex: 1; text-align: start; text-align-last: start } }
-@media (max-width: 340px) { .tabs svg, [data-page=home] .rows .down-on { display: none } [data-page=home] .rows select { padding: 0; margin: 0 } .rows b { white-space: nowrap } #acts button { padding: 0 7px } [data-page=home] .status { font-size: 13.5px } [data-page=home] .rows :is(.row:not(label) b, label b span) { font-size: 14.5px } [data-page=home] .rows [data-pick] { font-size: 14px } [data-page=home] .rows { column-gap: 18px } .rows .go-on { width: 16px; height: 16px } }
+@media (max-width: 340px) { .top .replay { margin-inline-end: 12px; font-size: 13px } .replay svg { display: none } .tabs svg, [data-page=home] .rows .down-on { display: none } [data-page=home] .rows select { padding: 0; margin: 0 } .rows label b { white-space: nowrap } #acts button { padding: 0 7px } [data-page=home] .status { font-size: 13.5px } [data-page=home] .rows :is(.row:not(label) b, label b span) { font-size: 14.5px } [data-page=home] .rows [data-pick] { font-size: 14px } [data-page=home] .rows { column-gap: 18px } .rows .go-on { width: 16px; height: 16px } }
 @media (min-width: 900px) and (max-width: 1099px) {
   [data-page] h1 { font-size: 44px }
   [data-page] .page { grid-template-columns: minmax(0, 1fr) 280px; gap: 56px }
@@ -289,6 +289,21 @@ form input { display: block; width: 100%; height: 52px; margin-top: 4px; border-
 form input::placeholder { color: var(--mut); opacity: 1 }
 form .go { grid-column: 1 / -1; margin-top: 4px }
 ul { padding: 0; list-style: none }
+/* plays the opening once more */
+.top > * { white-space: nowrap }
+.replay { display: none; align-items: center; gap: 6px; min-height: 44px; margin-inline-start: auto; margin-inline-end: 20px; color: var(--mut); font-size: 14px; font-weight: 500 }
+[data-page=home] .replay { display: flex }
+@media (hover: hover) and (pointer: fine) { .replay:hover { color: var(--fg) } }
+
+/* the default words */
+.known { margin-top: 40px }
+.known h3 { font-size: 19px; font-weight: 700; line-height: 28px }
+.find { display: flex; align-items: center; position: relative; margin: 12px 0 }
+.find svg { position: absolute; inset-inline-start: 15px; color: var(--mut); pointer-events: none }
+.find input { width: 100%; height: 52px; border-radius: 26px; border: 1px solid var(--off); background: var(--bg); color: var(--fg); padding: 0; padding-inline: 48px 16px; font-size: 16px }
+.find input::placeholder { color: var(--mut); opacity: 1 }
+#en:empty { display: none }
+.known .row bdi[lang=en] { font-weight: 600 }
 .word { display: flex; align-items: center; gap: 10px; min-height: 56px }
 .word b { font-weight: 600 }
 .word span { flex: 1; color: var(--mut) }

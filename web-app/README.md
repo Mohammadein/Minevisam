@@ -10,6 +10,7 @@
 - میکروفون بامزه: `site/js/mic.js`؛ شکل و حرکت‌هایش از `../design/mascot.js` می‌آید (`../design/MASCOT.md`).
 - راهنما: متن‌ها در `../design/help.json`، ویدیوها در `videos/` با اسم `android-menu.mp4` و مانند آن (`../design/HELP.md`). بعد از هر تغییر: `build.mjs`، `release.mjs`، `publish.py`. برای ویدیو `ffmpeg` لازم است.
 - انیمیشن آغاز: در `../teaser/web` ساخته می‌شود و `build.mjs` آن را به `site/js/intro.js` و `site/sound` می‌آورد. هر مرورگر یک بار خودش می‌بیند (`seen` در تنظیمات)؛ دوباره دیدنش در «تنظیمات» است. با «حرکت کمتر» پخش نمی‌شود.
+- کلمه‌های پیش‌فرض (در «کلمه‌های من»): از `../engine/core/src/english.tsv`. کلمه‌ی تازه آنجا اضافه می‌شود؛ بعد `sh engine/build.sh` و `node build.mjs`.
 - آیکون‌ها: از مجموعه‌ی مشترک `../design/icons`؛ `build.mjs` آن را در `site/js/icons.js` می‌گذارد و `pic('نام')` یکی را می‌کشد.
 - صفحه‌ی دانلود و لینک‌ها (`#download`): نشانی، نسخه و حجم (مگابایت) در `links.json`. لینکی که نشانی ندارد «به‌زودی» نشان داده می‌شود.
 - عبارت‌های پرکاربرد: `site/js/often.js`

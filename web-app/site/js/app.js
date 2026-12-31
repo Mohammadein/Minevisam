@@ -1,3 +1,4 @@
+import { English } from './english.js'
 import { S, save, said } from './store.js'
 import { pic, $, $$, tr, num, percent, esc, plain, copy, told, offer, paper, calm, glide, melt, GO, DOWN, BACK, COPY, CLOSE, EDIT, LOCK, TURN, STAR } from './common.js'
 import { E, watch, fetched, quit, take, tell, how, loading, old, megabytes } from './brain.js'
@@ -248,7 +249,7 @@ const PAGES = {
     <div class="give"><button class="go" id="choose">${pic('folder')}${tr('فایل‌ها رو انتخاب کن', 'Choose files')}</button><p class="drag">${tr('یا بکششون روی صفحه و ول کن.', 'Or drag them onto the page.')}</p></div><div class="only">${speech()}</div><div id="ftop"></div><ul id="fl"></ul><div id="fall"></div>`,
   words: () => title(tr('کلمه‌های من', 'My words')) + `<p>${tr('اگه یه کلمه رو درست نمی‌نویسم، اینجا بهم بگو درستش چیه.', 'If I do not write a word as you want it, tell me here what it should be.')}</p>
     <form id="wf"><label>${tr('من چی می‌نویسم', 'What I write')}<input id="w1" dir="rtl" required placeholder="فیگما" autocomplete="off"></label><label>${tr('باید چی باشه', 'What it should be')}<input id="w2" dir="auto" required placeholder="Figma" autocomplete="off"></label><button class="go">${pic('add')}${tr('اضافه کن', 'Add')}</button></form>
-    <ul>${S.words.map(([a, b], i) => `<li class="word"><b><bdi>${esc(b)}</bdi></b><span><bdi>${esc(a)}</bdi></span><button class="ic" data-del="${i}" aria-label="${tr('حذف', 'Remove')} ${esc(b)}">${CLOSE}</button></li>`).join('')}</ul>`,
+    <ul>${S.words.map(([a, b], i) => `<li class="word"><b><bdi>${esc(b)}</bdi></b><span><bdi>${esc(a)}</bdi></span><button class="ic" data-del="${i}" aria-label="${tr('حذف', 'Remove')} ${esc(b)}">${CLOSE}</button></li>`).join('')}</ul>${English.show()}`,
   phrases: () => title(tr('عبارت‌های پرکاربرد', 'Phrases I use a lot')) + Often.page(),
   help: () => title(tr('راهنما', 'Help')) + Help.show(),
   download: () => title(tr('دانلود و لینک‌ها', 'Downloads and links')) + Ways.show(),
@@ -456,6 +457,7 @@ function speak() {
   root.dir = S.ui == 'en' ? 'ltr' : 'rtl'
   document.title = tr('می‌نویسم: تو حرف بزن، من می‌نویسم', 'Minevisam: you talk, I write')
   $('.foot .down').innerHTML = pic('download', 18) + '<span data-t="links"></span>'
+  $('.replay').innerHTML = pic('play', 18) + `<span>${tr('پخش انیمیشن', 'Play intro')}</span>`
   const T = { tap: tr('بزن روش و حرف بزن', 'Tap it and speak'), links: tr('دانلود و لینک‌ها', 'Downloads'), maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
   for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t]
   text.setAttribute('aria-label', tr('متن', 'Text'))

@@ -1,4 +1,5 @@
 // The page's side of the engine: is it here, bring it, and who gets its answers.
+import { English } from './english.js'
 import MODEL from './model.js'
 import { S } from './store.js'
 import { num, tr } from './common.js'
@@ -77,5 +78,5 @@ tell('peek')
 export const how = file => ({
   lang: S.lang,
   style: [!S.punctuation && 'nopunct', S.lines && !file && 'lines', S.marks && !file && 'marks', (S.digits == 'latin' || S.lang == 'fa') && S.digits, S.english && 'english', (S.saving ?? S.slow) && 'low'].filter(Boolean).join(' '),
-  words: S.lang == 'fa' ? S.words.map(([fa, w]) => `${w} = ${fa}`).join('\n') : '',
+  words: S.lang == 'fa' ? [...S.words.map(([fa, w]) => `${w} = ${fa}`), ...English.lines()].join('\n') : '',
 })

@@ -36,6 +36,11 @@ for (const [name, b] of Object.entries(files)) {
 }
 fs.writeFileSync(path.join(site, 'js/model.js'), `// written by build.mjs\nexport default ${JSON.stringify(list)}\n`)
 
+// the English words the engine knows, for «کلمه‌های من»; the page must show the very list that is inside the engine
+const known = read(app, 'engine/core/src/english.tsv')
+for (const v of ['plain', 'relaxed']) if (!zlib.gunzipSync(files[v]).includes(known)) throw new Error('the list of English words has changed: sh engine/build.sh first')
+fs.writeFileSync(path.join(site, 'js/list.js'), `// written by build.mjs from engine/core/src/english.tsv\nexport default ${JSON.stringify(known.toString().split(/\r?\n/).filter(l => l && !/^[#!]/.test(l) && l.includes('\t')).map(l => l.split('\t')).map(([en, fa]) => [en, fa.split(/[,،]/).map(x => x.trim()).filter(Boolean)]))}\n`)
+
 // the microphone character is drawn once for the apps and the site
 fs.copyFileSync(path.join(app, 'design/mascot.js'), path.join(site, 'js/mascot.js'))
 

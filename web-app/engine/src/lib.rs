@@ -4,6 +4,7 @@
 //! Only what `engine/core/src/lib.rs` does with files, threads and C strings is done here in the browser's way.
 
 #[path = "../../../engine/core/src/english.rs"]
+#[allow(dead_code)]
 mod english;
 #[path = "../../../engine/core/src/style.rs"]
 #[allow(dead_code)]
