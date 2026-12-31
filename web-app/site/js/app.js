@@ -267,7 +267,7 @@ const PAGES = {
     row.sw('history', tr('نگه داشتن سابقه', 'Keep a history'), tr('متن حرف‌هات فقط توی همین مرورگر می‌مونه. صدات رو هیچ‌وقت نگه نمی‌دارم.', 'The text of what you say stays in this browser only. Your voice is never kept.')),
     row.go('phrases', tr('عبارت‌های پرکاربرد', 'Phrases I use a lot'), Often.count() ? num(Often.count()) : '', tr('تا ۵ تا؛ توی صفحه‌ی اول با یه ضربه کپی می‌شن.', 'Up to 5; on the first page a tap copies one.')),
     row.sw('playful', tr('انیمیشن‌های میکروفون', 'Microphone animations'), tr('میکروفون صفحه‌ی اول هر چند وقت یه بار یه حرکتی می‌کنه. خاموشش کنی، بی‌حرکت می‌مونه.', 'The microphone on the first page appears with a little jump and moves now and then. Turned off, it stays still.')),
-    `<button class="row" data-way="intro">${pic('play')}<b>${tr('انیمیشن آغاز سایت', 'The opening of the site')}<small>${tr('همونی که بار اول پخش شد؛ حدود ۳۵ ثانیه.', 'The one from your first visit; about 35 seconds.')}</small></b>${GO}</button>`,
+    `<button class="row" data-way="intro">${pic('play')}<b>${tr('انیمیشن آغاز سایت', 'The opening of the site')}<small>${tr('همونی که بار اول پخش شد؛ حدود ۴۰ ثانیه.', 'The one from your first visit; about 40 seconds.')}</small></b>${GO}</button>`,
     row.go('about', tr('درباره و مجوزها', 'About and licenses')),
   ].join(''),
   about: () => title(tr('درباره و مجوزها', 'About and licenses')) + `<div class="text"><p>${tr('می‌نویسم، نسخه‌ی وب ', 'Minevisam for the web, version ')}${num(+VERSION, { minimumFractionDigits: 1 })}</p>
