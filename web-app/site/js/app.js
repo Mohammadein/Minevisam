@@ -264,7 +264,7 @@ const PAGES = {
     row.sw('translate', tr('ترجمه‌ی خودکار', 'Translate by itself'), tr(`حرفت که تموم شد، ترجمه‌ش رو هم زیرش می‌نویسم. بار اول حدود ${more()} مگابایت دانلود می‌شه.`, `When you finish speaking, I write the translation under it. The first time, about ${more()} MB is downloaded.`)),
     row.sw('history', tr('نگه داشتن سابقه', 'Keep a history'), tr('متن حرف‌هات فقط توی همین مرورگر می‌مونه. صدات رو هیچ‌وقت نگه نمی‌دارم.', 'The text of what you say stays in this browser only. Your voice is never kept.')),
     row.go('phrases', tr('عبارت‌های پرکاربرد', 'Phrases I use a lot'), Often.count() ? num(Often.count()) : '', tr('تا ۵ تا؛ توی صفحه‌ی اول با یه ضربه کپی می‌شن.', 'Up to 5; on the first page a tap copies one.')),
-    row.sw('playful', tr('بازیگوشی میکروفون', 'A playful microphone'), tr('میکروفون کنار نوشته‌ی صفحه‌ی اول، هر چند وقت یه بار یه کاری می‌کنه.', 'The microphone beside the headline does something now and then.')),
+    row.sw('playful', tr('انیمیشن‌های میکروفون', 'Microphone animations'), tr('میکروفون صفحه‌ی اول هر چند وقت یه بار یه حرکتی می‌کنه. خاموشش کنی، بی‌حرکت می‌مونه.', 'The microphone on the first page moves now and then. Turned off, it stays still.')),
     row.go('about', tr('درباره و مجوزها', 'About and licenses')),
   ].join(''),
   about: () => title(tr('درباره و مجوزها', 'About and licenses')) + `<div class="text"><p>${tr('می‌نویسم، نسخه‌ی وب ', 'Minevisam for the web, version ')}${num(+VERSION, { minimumFractionDigits: 1 })}</p>
