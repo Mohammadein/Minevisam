@@ -39,7 +39,21 @@ const LOGO = ['M452 92C428.8 92 410 73.2 410 50C410 26.8 428.8 8 452 8C475.2 8 4
   'M350 472C311.1 472 282.6 436.3 284 396',
   'M284 396C285.4 357.2 289.5 312 256 312C235.6 312 242.4 404 222 404C201.6 404 208.4 334 188 334C167.6 334 174.4 404 154 404C133.6 404 140.4 320 120 320C99.6 320 106.4 404 86 404C65.6 404 72.4 334 52 334C31.6 334 38.4 404 18 404C6.7 404 -4.7 404 -16 404C-38.1 404 -56 386.1 -56 364C-56 341.9 -38.1 324 -16 324C6.1 324 24 341.9 24 364C24 386.1 6.1 404 -16 404C-42.6 404 -66 422.5 -66 448C-66 464.1 -64.8 480.2 -62 496']
 const shape = d => { const p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); p.setAttribute('d', d); return p }
-const sample = (d, n) => { const p = shape(d), L = p.getTotalLength(); return Array.from({ length: n }, (_, i) => { const q = p.getPointAtLength(L * i / (n - 1)); return [q.x, q.y] }) }
+// getPointAtLength begins at the start of the path each time, and a slow phone needs many seconds for all of them: each piece of the path is measured by itself
+const pieces = d => {
+  let x = 0, y = 0, X = 0, Y = 0; const all = []
+  const line = (a, b) => { const n = hypot(a - x, b - y), p = x, q = y; if (n) all.push({ n, at: s => [p + (a - p) * s / n, q + (b - q) * s / n] }); x = a; y = b }
+  for (const [, k, t] of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
+    const v = (t.match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g) || []).map(Number)
+    if (k == 'M') { [x, y] = [X, Y] = v; for (let i = 2; i < v.length; i += 2) line(v[i], v[i + 1]) }
+    else if (k == 'L') for (let i = 0; i < v.length; i += 2) line(v[i], v[i + 1])
+    else if (k == 'H') v.forEach(a => line(a, y)); else if (k == 'V') v.forEach(b => line(x, b)); else if (k == 'Z') line(X, Y)
+    else if (k == 'C' || k == 'A') for (let i = 0, m = k == 'C' ? 6 : 7; i < v.length; i += m) { const p = shape(`M${x} ${y}${k}${v.slice(i, i + m).join(' ')}`), n = p.getTotalLength(); all.push({ n, at: s => { const q = p.getPointAtLength(s); return [q.x, q.y] } }); [x, y] = v.slice(i + m - 2, i + m) }
+    else throw new Error('path: ' + k)
+  }
+  return all
+}
+const sample = (d, n) => { const all = pieces(d), L = all.reduce((a, p) => a + p.n, 0); let i = 0, from = 0; return Array.from({ length: n }, (_, j) => { const s = L * j / (n - 1); while (i < all.length - 1 && s > from + all[i].n) from += all[i++].n; return all[i].at(min(s - from, all[i].n)) }) }
 const word = []
 LOGO.forEach((d, k) => { const L = shape(d).getTotalLength(), n = Math.round(L / 3); sample(d, n).forEach(([x, y], i) => {
   if (k && !i) return
