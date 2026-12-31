@@ -45,6 +45,7 @@ export class Line {
     this.b = button
     this.voice = voice
     this.c = button.querySelector('canvas')
+    this.seat = button.querySelector('i') // where the resting line stands, beside the words
     this.mode = 'rest'
     this.m = this.p = this.way = this.mv = this.pv = 0
     this.tick = this.tick.bind(this)
@@ -85,7 +86,7 @@ export class Line {
     const c = cv.getContext('2d')
     c.setTransform(r, 0, 0, r, 0, 0)
     c.clearRect(0, 0, w, h)
-    const g = 78, right = (w + g) / 2 // at rest in the middle, with no words
+    const g = 78, s = this.seat, right = s ? s.offsetLeft + g : (w + g) / 2 // at rest in the middle, or beside the words of the button
     const x0 = mix(right - g, 26, m), x1 = mix(right, w - 62, m), waves = mix(3.5, 7, m), H = h * .34, t = now(), pt = [], born = this.born ? cl((t - this.born) / .9) : 1, seen = Math.round(N * (1 - (1 - born) ** 3)), rip = (t - this.rip) * 1.1 - .2
     const live = mode == 'live' || mode == 'busy' || mode == 'way' && this.way < 0
     for (let i = 0; i < N; i++) {

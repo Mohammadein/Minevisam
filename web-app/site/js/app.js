@@ -180,7 +180,7 @@ function status() {
     : p == 'rec' ? D.from == 'tab' ? tr('دارم صدای تب رو می‌نویسم. تموم شد، بزن.', 'Writing the sound of the tab. Tap to finish.') : tr('گوش می‌دم. حرفت تموم شد، بزن.', 'Listening. Tap to finish.')
       : E.state == 'no' ? tr(`بار اول حدود ${megabytes()} مگابایت دانلود می‌شه. صدات از این دستگاه بیرون نمی‌ره.`, `The first time downloads about ${megabytes()} MB. Your voice stays on this device.`)
         : tr('صدات از این دستگاه بیرون نمی‌ره.', 'Your voice never leaves this device.'))
-  const h = (message || p != 'idle' ? '' : `<b class="tap" aria-hidden="true">${tr('بزن روش و حرف بزن', 'Tap it and speak')}</b>${LOCK}`) + `<span>${esc(t)}</span>`
+  const h = (message || p != 'idle' ? '' : LOCK) + `<span>${esc(t)}</span>`
   if (el.dataset.h != h) { el.dataset.h = h; el.innerHTML = h; el.classList.toggle('runs', p == 'get') }
 }
 
@@ -207,7 +207,7 @@ function show() {
   // between two recordings the text can be put right by hand
   if (edit != text.isContentEditable) { if (edit) { try { text.contentEditable = 'plaintext-only' } catch { text.contentEditable = 'true' } } else text.contentEditable = 'false' }
   line.set({ get: 'way', rec: 'live', busy: 'busy' }[p] || 'rest', E.way)
-  $('#talk').setAttribute('aria-label', p == 'rec' ? tr('تمام', 'Finish') : p == 'busy' ? tr('یه لحظه', 'One moment') : p == 'get' ? tr('توقف دانلود', 'Stop the download') : tr('بزن و حرف بزن', 'Tap and speak'))
+  $('#talk').setAttribute('aria-label', p == 'rec' ? tr('تمام', 'Finish') : p == 'busy' ? tr('یه لحظه', 'One moment') : p == 'get' ? tr('توقف دانلود', 'Stop the download') : tr('بزن روش و حرف بزن', 'Tap it and speak'))
   $('[data-way=tab]')?.setAttribute('aria-disabled', p != 'idle')
   other?.paint()
   status()
@@ -264,7 +264,7 @@ const PAGES = {
     row.sw('translate', tr('ترجمه‌ی خودکار', 'Translate by itself'), tr(`حرفت که تموم شد، ترجمه‌ش رو هم زیرش می‌نویسم. بار اول حدود ${more()} مگابایت دانلود می‌شه.`, `When you finish speaking, I write the translation under it. The first time, about ${more()} MB is downloaded.`)),
     row.sw('history', tr('نگه داشتن سابقه', 'Keep a history'), tr('متن حرف‌هات فقط توی همین مرورگر می‌مونه. صدات رو هیچ‌وقت نگه نمی‌دارم.', 'The text of what you say stays in this browser only. Your voice is never kept.')),
     row.go('phrases', tr('عبارت‌های پرکاربرد', 'Phrases I use a lot'), Often.count() ? num(Often.count()) : '', tr('تا ۵ تا؛ توی صفحه‌ی اول با یه ضربه کپی می‌شن.', 'Up to 5; on the first page a tap copies one.')),
-    row.sw('playful', tr('انیمیشن‌های میکروفون', 'Microphone animations'), tr('میکروفون صفحه‌ی اول هر چند وقت یه بار یه حرکتی می‌کنه. خاموشش کنی، بی‌حرکت می‌مونه.', 'The microphone on the first page moves now and then. Turned off, it stays still.')),
+    row.sw('playful', tr('انیمیشن‌های میکروفون', 'Microphone animations'), tr('میکروفون صفحه‌ی اول هر چند وقت یه بار یه حرکتی می‌کنه. خاموشش کنی، بی‌حرکت می‌مونه.', 'The microphone on the first page appears with a little jump and moves now and then. Turned off, it stays still.')),
     row.go('about', tr('درباره و مجوزها', 'About and licenses')),
   ].join(''),
   about: () => title(tr('درباره و مجوزها', 'About and licenses')) + `<div class="text"><p>${tr('می‌نویسم، نسخه‌ی وب ', 'Minevisam for the web, version ')}${num(+VERSION, { minimumFractionDigits: 1 })}</p>
@@ -381,7 +381,7 @@ function view(move) {
   if (p == 'help') Help.reach()
   if (p == 'download') Ways.line()
   line.wake()
-  if (move && p == 'home' && !mic.last) mic.greet(1000)
+  if (move && p == 'home' && !mic.last) mic.greet(1300)
 }
 addEventListener('hashchange', () => view(true))
 
@@ -400,6 +400,7 @@ document.addEventListener('click', e => {
     S[d.sw] = on
     b.setAttribute('aria-checked', on)
     save()
+    if (d.sw == 'playful') $('#mic').classList.toggle('still', !on)
     if (d.sw == 'history' && !on) said.all().then(all => { if (all.length) offer(tr('حرف‌های قبلی هنوز هستن.', 'What was kept before is still there.'), tr('همه رو پاک کن', 'Delete all'), () => said.clear()) })
   }
   if (d.del) {
@@ -451,7 +452,7 @@ function speak() {
   root.lang = S.ui
   root.dir = S.ui == 'en' ? 'ltr' : 'rtl'
   document.title = tr('می‌نویسم: تو حرف بزن، من می‌نویسم', 'Minevisam: you talk, I write')
-  const T = { links: tr('دانلود و لینک‌ها', 'Downloads'), maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
+  const T = { tap: tr('بزن روش و حرف بزن', 'Tap it and speak'), links: tr('دانلود و لینک‌ها', 'Downloads'), maker: tr('محمدحسین جدیدی', 'Mohammadhossein Jadidi'), name: tr('می‌نویسم', 'Minevisam'), copy: tr('کپی', 'Copy'), clear: tr('پاک کن', 'Clear'), turn: tr('ترجمه', 'Translate'), drop: tr('همین‌جا ولش کن.', 'Drop it here.') }
   for (const el of $$('[data-t]')) el.textContent = T[el.dataset.t]
   text.setAttribute('aria-label', tr('متن', 'Text'))
   $('#hello a').innerHTML = tr('تازه اومدی؟ <u>راهنما رو ببین</u>', 'New here? <u>See how it works</u>')
@@ -464,6 +465,7 @@ function speak() {
 }
 $('#ui').onclick = () => { S.ui = S.ui == 'en' ? 'fa' : 'en'; save(); message = ''; melt(speak) }
 
+$('#mic').classList.toggle('still', !S.playful)
 look()
 speak()
 setTimeout(() => document.body.classList.remove('first'), 3600)
@@ -472,7 +474,7 @@ const unfold = $('#talk').getAnimations()[0]
 line.arrive(unfold ? (unfold.effect.getTiming().delay + 350 - (unfold.currentTime || 0)) / 1000 : 0)
 // the microphone comes when the headline is written, and waves
 const comes = $('#mic').getAnimations()[0]
-mic.greet(1000 + (comes ? Math.max(0, comes.effect.getTiming().delay - (comes.currentTime || 0)) : 0))
+mic.greet(1300 + (comes ? Math.max(0, comes.effect.getTiming().delay - (comes.currentTime || 0)) : 0))
 // while nobody has spoken yet, a wave runs along the line now and then
 $('#talk').addEventListener('pointerenter', e => { if (e.pointerType == 'mouse') line.ripple() })
 setInterval(() => { if (!document.hidden && page() == 'home' && D.phase == 'idle' && !written()) line.ripple() }, 7000)

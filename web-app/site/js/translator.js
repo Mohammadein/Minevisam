@@ -44,7 +44,7 @@ onmessage = ({ data: m }) => {
       bytes(p, s.length).set(s)
       ex.mt_translate(at, p, s.length)
       ex.mv_free(p, s.length)
-      say('text', { id: m.id, text: text() })
+      say('text', { id: m.id, text: text().replaceAll('الآن', 'الان') })
     } catch (e) { say('failed', { id: m.id, pair: m.pair, quit: !!quit?.signal.aborted, error: String(e?.message || e) }) }
   })
 }

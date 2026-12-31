@@ -58,7 +58,8 @@ class Take {
     ex.mv_free(p, x.length * 4)
     this.work += performance.now() - t
     this.heard += x.length / 16
-    return JSON.parse(new TextDecoder().decode(bytes(ex.mv_text(this.d), ex.mv_text_len(this.d))))
+    // «الآن» is right, but people type «الان»; both are as long, so no place in the text moves
+    return JSON.parse(new TextDecoder().decode(bytes(ex.mv_text(this.d), ex.mv_text_len(this.d))).replaceAll('الآن', 'الان'))
   }
   end() { ex.mv_end(this.d) }
 }
