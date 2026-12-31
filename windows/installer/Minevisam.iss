@@ -8,9 +8,9 @@
 [Setup]
 AppId={{6C0B6E5C-6B1E-4E0B-9C36-5F1B7B6A0E11}
 AppName={#AppTitle}
-AppVersion=3.2.0
+AppVersion=3.3.0
 AppVerName={#AppTitle}
-VersionInfoVersion=3.2.0
+VersionInfoVersion=3.3.0
 AppPublisher=Minevisam
 DefaultDirName={localappdata}\Programs\Minevisam
 UsePreviousAppDir=no

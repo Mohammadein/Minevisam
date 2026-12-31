@@ -27,8 +27,8 @@
     },
     {
       "id": "language",
-      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی صفحه‌ی اول روی فارسی یا انگلیسی بذار؛ از منوی دور دکمه هم عوض می‌شه.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن»."],
-      "en": ["Language and English words", "Set “Speech language” to Persian or English on the first page; the menu around the button changes it, too.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters."]
+      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی صفحه‌ی اول روی فارسی یا انگلیسی بذار؛ از منوی دور دکمه هم عوض می‌شه.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن». حرف‌های انگلیسی هم همین‌طورن: بگو «آر یا ام» تا R یا M نوشته بشه."],
+      "en": ["Language and English words", "Set “Speech language” to Persian or English on the first page; the menu around the button changes it, too.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters. The same goes for English letters: say «آر یا ام» and it is written “R یا M”."]
     },
     {
       "id": "marks",
@@ -104,8 +104,8 @@
     },
     {
       "id": "language",
-      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی پنجره‌ی برنامه روی فارسی یا انگلیسی بذار.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن»."],
-      "en": ["Language and English words", "Set “Speech language” to Persian or English in the window of the app.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters."]
+      "fa": ["زبان گفتار و کلمه‌های انگلیسی", "«زبان گفتار» رو توی پنجره‌ی برنامه روی فارسی یا انگلیسی بذار.", "اگه وسط فارسی کلمه‌ی انگلیسی می‌گی، خودت انتخاب کن چطوری بنویسم: «برنامه رو update کن» یا «برنامه رو آپدیت کن». حرف‌های انگلیسی هم همین‌طورن: بگو «آر یا ام» تا R یا M نوشته بشه."],
+      "en": ["Language and English words", "Set “Speech language” to Persian or English in the window of the app.", "If you use English words inside Persian, choose whether they are written in English or in Persian letters. The same goes for English letters: say «آر یا ام» and it is written “R یا M”."]
     },
     {
       "id": "marks",
@@ -171,8 +171,8 @@
     },
     {
       "id": "words",
-      "fa": ["کلمه‌های من", "اگه یه اسم یا کلمه رو همیشه اشتباه می‌نویسم، توی «کلمه‌های من» بگو چی می‌نویسم و باید چی باشه.", "از اون به بعد همونی رو می‌نویسم که خودت گفتی.", "کلمه‌های انگلیسی هم اون پایین لیست شدن. هر کدوم رو خواستی فارسی بمونه، پیداش کن و خاموشش کن."],
-      "en": ["My words", "If a name or a word is always written wrongly, tell “My words” what is written and what it should be.", "From then on it is written your way.", "The English words are listed there too. Find one and turn it off to have it in Persian letters."]
+      "fa": ["کلمه‌های من", "اگه یه اسم یا کلمه رو همیشه اشتباه می‌نویسم، توی «کلمه‌های من» بگو چی می‌نویسم و باید چی باشه.", "از اون به بعد همونی رو می‌نویسم که خودت گفتی.", "کلمه‌های انگلیسی هم اون پایین لیست شدن. هر کدوم رو خواستی فارسی بمونه، پیداش کن و خاموشش کن. حرف‌های انگلیسی هم همین‌طورن: بگو «آر یا ام» تا R یا M نوشته بشه."],
+      "en": ["My words", "If a name or a word is always written wrongly, tell “My words” what is written and what it should be.", "From then on it is written your way.", "The English words are listed there too. Find one and turn it off to have it in Persian letters. The same goes for English letters: say «آر یا ام» and it is written “R یا M”."]
     },
     {
       "id": "marks",
